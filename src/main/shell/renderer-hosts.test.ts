@@ -22,7 +22,7 @@ vi.mock('electron', () => {
 vi.mock('./surface-guard', () => ({ isSurfaceLocked: (wc: { surface?: boolean }) => wc.surface === true }))
 
 const { Browser } = await import('./browser')
-const { rendererHosts } = await import('./renderer-hosts')
+const { profileReader, rendererHosts } = await import('./renderer-hosts')
 const shell = methodsOf(Browser.prototype)
 
 afterEach(() => {
@@ -191,5 +191,13 @@ describe('what Electron tells of the other renderers (rendererHosts)', () => {
     fake.contents.push(broken)
     expect((await rendererHosts(input())).get(60)).toEqual([{ kind: 'extension', name: 'MerciApp' }])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('[task manager]'), 'Render frame was disposed')
+  })
+
+  it('says which extension of which profile a process runs, when the profile of its session is known', async () => {
+    const work = { ...session({ extensions: { [EXT]: 'Lourde' }, workers: [{ scope: `chrome-extension://${EXT}/`, renderProcessId: 7 }] }), storagePath: '/x/Partitions/profile-work' }
+    fake.contents.push(contents(70, 7, `chrome-extension://${EXT}/popup.html`, work))
+    const host = { kind: 'extension', name: 'Lourde', id: EXT, profileId: 'Work' }
+    expect((await rendererHosts(input({ profileOf: profileReader(['default', 'Work']) }))).get(70)).toEqual([host, host])
+    expect((await rendererHosts(input({ profileOf: profileReader(['default']) }))).get(70)).toEqual([{ kind: 'extension', name: 'Lourde' }, { kind: 'extension', name: 'Lourde' }])
   })
 })

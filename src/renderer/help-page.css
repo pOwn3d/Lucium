@@ -1,0 +1,50 @@
+/* The help page (Aide → Premiers pas): the summary fixed at the left, the README at its right. Under 760 px the summary is behind a button. */
+.help { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; background: var(--surface); color: var(--text); font: var(--t-m)/1.55 var(--font); user-select: text; }
+.help-menu { display: none; }
+
+.help-nav { overflow-y: auto; padding: 16px 10px; background: var(--surface-2); border-right: 1px solid var(--line); user-select: none; }
+.help-nav h1 { margin: 0; padding: 0 8px 10px; font-size: var(--t-l); }
+.help-nav ul { margin: 0; padding: 0; list-style: none; }
+.help-nav li button { display: block; width: 100%; min-height: 30px; margin-bottom: 1px; padding: 6px 8px; border-radius: 7px; text-align: left; line-height: 16px; }
+.help-nav li button:hover { background: var(--hover); }
+.help-nav li button[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+
+.help-scroll { overflow: auto; padding: 28px 32px; }
+.help-doc { max-width: 680px; overflow-wrap: break-word; }
+.help-doc h1 { margin: 0 0 12px; font-size: var(--t-2xl); line-height: 28px; }
+.help-doc h2 { margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: var(--t-xl); }
+.help-doc h3 { margin: 20px 0 6px; font-size: var(--t-l); }
+.help-doc :is(h2, h3) { scroll-margin-top: 20px; } /* a section reached from the summary keeps some air above it */
+.help-doc p, .help-doc ul, .help-doc ol { margin: 0 0 12px; }
+.help-doc ul, .help-doc ol { padding-left: 20px; }
+.help-doc li { margin-bottom: 5px; }
+.help-doc a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.help-doc a.help-out::after { content: ' ↗'; font-size: var(--t-xs); }
+.help-doc code { padding: 1px 4px; border-radius: 4px; background: var(--tile); font: var(--t-s) var(--mono); }
+.help-doc blockquote { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface-2); color: var(--text-2); }
+
+.help-code { position: relative; margin: 0 0 14px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-3); }
+.help-code pre { margin: 0; padding: 12px 88px 12px 12px; overflow-x: auto; font: var(--t-s)/1.6 var(--mono); }
+.help-code button { position: absolute; top: 8px; right: 8px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font-size: var(--t-s); }
+
+.help-table { margin: 0 0 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); }
+.help-table table { width: 100%; border-collapse: collapse; }
+.help-table th, .help-table td { min-width: 120px; padding: 7px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.help-table td:first-child:nth-last-child(2) { width: 45%; }
+.help-table th { border-top: 0; background: var(--surface-2); color: var(--text-2); font-size: var(--t-s); }
+
+.help :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.help-scroll:focus { outline: none; } /* focused on opening so that the arrows scroll: the whole pane, not a control */
+
+.help-failed { margin: 0; padding: 32px; color: var(--text); }
+
+@media (max-width: 760px) {
+  .help { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .help-menu { display: flex; align-items: center; gap: 8px; justify-self: start; min-height: 32px; margin: 16px 20px 0; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font-size: var(--t-s); }
+  .help-nav { display: none; }
+  .help-open .help-nav { display: block; border-right: 0; }
+  /* Hidden, not removed: a section chosen in the summary is scrolled to while the text still has its place. */
+  .help-open .help-scroll { visibility: hidden; }
+  .help-nav, .help-scroll { grid-row: 2; grid-column: 1; }
+  .help-scroll { padding: 20px; }
+}

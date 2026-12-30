@@ -140,3 +140,13 @@ describe('the copies of the state kept beside it', () => {
     expect(kept).not.toHaveBeenCalled()
   })
 })
+
+describe('every kind of copy kept beside the state is reached by an erasure', () => {
+  it.each(['corrupt-1700000000000', 'future-1700000000000', 'avant-restauration-1700000000000', 'version-change-2026-12-01T10-00-00-from-1.1.28', 'daily-2026-12-01'])('%s', (suffix) => {
+    const place = setup()
+    const copy = `${place.statePath}.${suffix}`
+    writeFileSync(copy, stateText)
+    expect(new KeptCopies(place).forget({ kind: 'profiles', profileIds: new Set(['work']) }, new Set())).toBe(true)
+    expect(readFileSync(copy, 'utf8')).not.toContain('gone.example/')
+  })
+})

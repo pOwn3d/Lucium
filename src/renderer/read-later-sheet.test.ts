@@ -34,12 +34,12 @@ afterEach(() => {
   mounted = null
 })
 
-describe('« Lire plus tard » as a sheet', () => {
+describe('« Liste de lecture » as a sheet', () => {
   it('is one named dialog: the title, the count as plain text, « Fermer » as the one button of the right of the foot', () => {
     const container = panel(two)
     const dialog = container.querySelector('[role="dialog"]')!
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(dialog.querySelector('h2')?.textContent).toBe('Lire plus tard')
+    expect(dialog.querySelector('h2')?.textContent).toBe('Liste de lecture')
     expect(dialog.querySelector('.lu-counter')?.textContent).toBe('2')
     const foot = [...container.querySelectorAll('.lu-sheet-foot > button')]
     expect(foot.map((node) => node.textContent)).toEqual(['Fermer'])

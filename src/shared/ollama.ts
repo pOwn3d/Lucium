@@ -1,8 +1,7 @@
 import { LENGTH_CHARS, summaryPrompt, type SummaryLength } from './summary-prompt'
-// The page summary by Ollama, on this Mac or on a computer of the local network: every request goes to a loopback address, to a private IP
-// address or to a `.local` name (`isOllamaAddress`), and to nothing else. Never to a public host. A name is whatever a resolver answers: the
-// main process resolves it at each request, refuses an answer that is not a private address, and connects to the address it checked
-// (main/shell/ollama-fetch.ts).
+// The page summary by Ollama, on this computer only: every request goes to a loopback address (`isOllamaAddress`) and to nothing else, neither
+// another computer of the local network nor a public host. It is the second principle of GOVERNANCE.md: the model « is asked only at an address of
+// that computer ».
 // Ollama API: https://github.com/ollama/ollama/blob/main/docs/api.md
 
 /** The way a request leaves the application: the main process passes Electron's net.fetch, which uses the proxy and the DNS of the session. */
@@ -43,7 +42,7 @@ export const ollamaTemperature = (value: unknown): number => bounded(value, 0, O
 
 /**
  * The configuration of a saved file, field by field: a field of the wrong kind or out of its bounds gets its default (or its bound). An address
- * that is neither one of this Mac nor one of the local network (a public host, a name of the internet, a damaged file) gets the default address and
+ * that is not one of this computer (one of the local network, accepted up to 1.1.30, a public host, a damaged file) gets the default address and
  * switches Ollama off: the summary then waits for the user to turn it on again. Fields it does not know are left out.
  */
 export function cleanOllamaConfig(raw: unknown): OllamaConfig {
@@ -61,11 +60,11 @@ export function cleanOllamaConfig(raw: unknown): OllamaConfig {
 }
 
 /**
- * The one way a request of this file leaves: to `path` of an address of this Mac or of the local network, and nowhere else. Any other address
- * throws before any request, and a redirect is an error, not followed: a program answering on the port cannot send the page text elsewhere.
+ * The one way a request of this file leaves: to `path` of an address of this computer, and nowhere else. Any other address throws before any
+ * request, and a redirect is an error, not followed: a program answering on the port cannot send the page text elsewhere.
  */
 async function askOllama(fetcher: Fetcher, url: string, path: string, init: RequestInit): Promise<Response> {
-  if (!isOllamaAddress(url)) throw new Error('the address of Ollama is neither one of this Mac nor one of the local network')
+  if (!isOllamaAddress(url)) throw new Error('the address of Ollama is not one of this computer')
   return fetcher(`${url.replace(/\/$/, '')}${path}`, { ...init, redirect: 'error' })
 }
 
@@ -99,9 +98,9 @@ export async function testOllamaConnection(url: string, fetcher: Fetcher = fetch
 
 /**
  * The model a summary runs with: the wanted one when Ollama has it installed, else the smallest installed (its full name, tag included).
- * `unreachable` when the server does not answer, `none` when it has no model at all, `refused` when its name does not lead to a private address.
+ * `unreachable` when the server does not answer, `none` when it has no model at all.
  */
-export async function resolveOllamaModel(url: string, wanted: string, fetcher: Fetcher = fetch): Promise<{ ok: true; model: string } | { ok: false; reason: 'unreachable' | 'none' | 'refused' }> {
+export async function resolveOllamaModel(url: string, wanted: string, fetcher: Fetcher = fetch): Promise<{ ok: true; model: string } | { ok: false; reason: 'unreachable' | 'none' }> {
   try {
     const response = await askOllama(fetcher, url, '/api/tags', { signal: AbortSignal.timeout(5000) })
     if (!response.ok) return { ok: false, reason: 'unreachable' }
@@ -113,15 +112,16 @@ export async function resolveOllamaModel(url: string, wanted: string, fetcher: F
     const smallest = [...models].sort((a, b) => (a.size ?? Infinity) - (b.size ?? Infinity))[0]
     return { ok: true, model: smallest!.name }
   } catch (error) {
-    // A name that leads to a public address is not a server that is down: the caller says so, in its own words.
-    return { ok: false, reason: error instanceof OllamaNameRefused ? 'refused' : 'unreachable' }
+    // The page of the summary says it (« Vérifiez qu’Ollama tourne »); the log keeps the reason.
+    console.warn('[ai] Ollama could not be asked for its models:', error)
+    return { ok: false, reason: 'unreachable' }
   }
 }
 
 /**
  * A summary of the page text by the Ollama of the configuration. The request carries the instruction, the text (cut at the length's limit) and the
- * address given (the caller gives the origin and path only, `addressForSummary`): nothing else of the page. An address that is neither one of
- * this Mac nor a private one of the local network gets no request.
+ * address given (the caller gives the origin and path only, `addressForSummary`): nothing else of the page. An address that is not one of this
+ * computer gets no request.
  */
 export async function summarizeWithOllama(config: OllamaConfig, request: SummaryRequest, fetcher: Fetcher = fetch): Promise<SummaryResponse | null> {
   if (!config.enabled || !config.model || !isOllamaAddress(config.url)) return null
@@ -176,58 +176,13 @@ function ollamaHostOf(value: string): string | null {
   }
 }
 
-/** Whether an address is one of this Mac: localhost, 127.0.0.1 or [::1], and nothing that only looks like them. The page text then stays here. */
-export function isLocalOllamaAddress(value: string): boolean {
-  const host = ollamaHostOf(value)
-  return host !== null && isLoopbackHost(host)
-}
-
 /**
- * Whether an address is one the model may be asked at: a web address of this Mac, or of a computer of the local network named by its private IP
- * address (`isPrivateNetworkAddress`) or by a `.local` name (`ollamaNameOf`). A file, a scheme of the application, a public address and every
- * other host name are refused. A `.local` name is accepted here for what it is written as; what it leads to is checked at each request.
+ * Whether an address is one the model may be asked at: a web address of this computer (localhost, 127.0.0.1 or [::1]), and nothing that only looks
+ * like them. Another computer is refused, on the local network or not: the text of the page would leave this one.
  */
 export function isOllamaAddress(value: string): boolean {
   const host = ollamaHostOf(value)
-  return host !== null && (isLoopbackHost(host) || isPrivateNetworkAddress(host) || LOCAL_NAME.test(host))
-}
-
-/** A name of the local network, as `URL` writes it: labels of letters, digits and hyphens that end in `.local`, with no dot after it. */
-const LOCAL_NAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+local$/
-
-/**
- * The `.local` name an accepted address names its computer by, or null (an address of this Mac, an IP address, a refused address). Such an
- * address is sent to only once the name is resolved and the answer is a private address.
- */
-export function ollamaNameOf(value: string): string | null {
-  const host = ollamaHostOf(value)
-  return host !== null && host.length <= 253 && LOCAL_NAME.test(host) ? host : null
-}
-
-/** A `.local` name that does not lead to a private address at the time of a request: nothing was sent. The message is the sentence for the user. */
-export class OllamaNameRefused extends Error {
-  override name = 'OllamaNameRefused'
-}
-
-/** Whether a host name of an address is this Mac: localhost, 127.0.0.1 or [::1], and nothing that only looks like them. */
-function isLoopbackHost(host: string): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '::1'
-}
-
-/**
- * Whether an IP address is a private one, written as `URL` writes a host or as a resolver answers (an IPv4 address in four decimal numbers,
- * an IPv6 one in lower case): 10/8, 172.16/12, 192.168/16, the shared range 100.64/10 (the addresses a private mesh network such as Tailscale
- * gives its computers), or an IPv6 unique local address (fc00::/7). Not a link-local address (an IPv6 one needs a zone an address cannot
- * carry), not an IPv4 address written inside an IPv6 one, and no name.
- */
-export function isPrivateNetworkAddress(host: string): boolean {
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
-  if (v4) {
-    const [a, b, c, d] = [Number(v4[1]), Number(v4[2]), Number(v4[3]), Number(v4[4])]
-    if (a > 255 || b > 255 || c > 255 || d > 255) return false
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
-  }
-  return /^f[cd][0-9a-f]{2}:/.test(host) && !host.includes('.') && !host.includes('%')
 }
 
 /** Whether two names are the same Ollama model: Ollama reads a name without a tag as its `:latest` (`mistral` is `mistral:latest`). */
@@ -299,36 +254,19 @@ export interface SummarySettings {
 }
 
 /**
- * Where the text of a page goes when a summary is asked, with the settings as they are:
- * `off` the summary is switched off; `none` the model is not ready (Ollama off, or an address that is refused); `local` Ollama on this Mac;
- * `network` Ollama on the computer of the local network at `host`: the page text then leaves this Mac, in clear when `clear` (http).
- * There is no other place.
+ * What happens to a page with the settings as they are: `off` the summary is switched off; `none` the model is not ready (Ollama off, or an address
+ * that is refused); `local` Ollama on this computer summarizes it. There is no other place.
  */
-export type SummaryDestination = { kind: 'off' } | { kind: 'none' } | { kind: 'local' } | { kind: 'network'; host: string; clear: boolean }
+export type SummaryDestination = 'off' | 'none' | 'local'
 
 export function summaryDestination(settings: SummarySettings): SummaryDestination {
-  if (!settings.aiSummary) return { kind: 'off' }
+  if (!settings.aiSummary) return 'off'
   const config = settings.ollamaConfig
-  if (!config.enabled || !isOllamaAddress(config.url)) return { kind: 'none' }
-  if (isLocalOllamaAddress(config.url)) return { kind: 'local' }
-  const address = new URL(config.url)
-  return { kind: 'network', host: address.host, clear: address.protocol === 'http:' }
+  return config.enabled && isOllamaAddress(config.url) ? 'local' : 'none'
 }
 
 /**
- * The summary can be asked for (the entries « Résumer… » of the menus exist only then): Ollama is on, at an address of this Mac or of the local
- * network. `privatePage`: the page is of a private window, a guest window or a private tab. Its text never leaves the Mac: only Ollama on this
- * Mac summarizes it, never another computer.
+ * The summary can be asked for (the entries « Résumer… » of the menus exist only then): Ollama is on, at an address of this computer. The page of a
+ * private window, of a guest window or of a private tab has it too: its text does not leave the computer.
  */
-export function summaryAvailable(settings: SummarySettings, privatePage = false): boolean {
-  const kind = summaryDestination(settings).kind
-  return kind === 'local' || (kind === 'network' && !privatePage)
-}
-
-/**
- * The entries « Résumer… » of the File menu are greyed out: the window has them (it is not a private one), and the tab on screen is a private
- * tab whose text would leave the Mac. The menu is one for all the tabs of its window, so the entries stay where they are and say no.
- */
-export function summaryGreyed(settings: SummarySettings, privateTab: boolean): boolean {
-  return privateTab && summaryAvailable(settings) && !summaryAvailable(settings, true)
-}
+export const summaryAvailable = (settings: SummarySettings): boolean => summaryDestination(settings) === 'local'

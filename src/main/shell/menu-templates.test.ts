@@ -202,6 +202,7 @@ function fakeBrowser(state: SidebarState, own: Record<string, unknown> = {}) {
 function menuActions(rich: boolean): MenuActions {
   return {
     importDialog: () => {},
+    openFile: () => {},
     showFirstLaunch: () => {},
     showWhatsNew: () => {},
     exportBookmarks: () => {},

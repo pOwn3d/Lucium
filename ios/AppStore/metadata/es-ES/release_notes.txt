@@ -1,0 +1,12 @@
+La primera versión de Lucium para iPhone y iPad.
+
+• Espacios, cada uno con sus pestañas, pestañas fijadas y carpetas, y perfiles que no comparten cookies
+• Una barra inferior al alcance del pulgar, una hoja de pestañas y una barra de comandos, y una barra lateral fija en un iPad en horizontal
+• Un bloqueador integrado de anuncios, rastreadores y avisos de cookies
+• HTTPS primero, la señal Global Privacy Control y sin parámetros de seguimiento
+• Pestañas privadas y borrado de los datos de navegación
+• Marcadores, «Leer más tarde», un historial local que puedes desactivar, búsqueda en la página y zoom
+• Temas preparados para tus espacios
+• Sincronización opcional con Lucium en tu Mac, por tu red local o una VPN que tú gestionas, desactivada por defecto
+• Descargas en la app Archivos, compartir una página y guardarla en PDF
+• Bloqueo con Face ID, Touch ID o tu código, para un espacio o toda la app

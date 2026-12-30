@@ -156,6 +156,17 @@ export function giveTabs(shared: SidebarState, ids: Iterable<string>, key: strin
   return tabs.some((tab, i) => tab !== shared.tabs[i]) ? splitsOfOneWindow({ ...shared, tabs }) : shared
 }
 
+/** The ids of the tabs that belong to the window `key` alone, to be given back to it at the next launch (window-session.ts). None while the windows share their tabs, no pinned tab (they are everybody's) and no private one (no file names it). */
+export const ownTabIds = (shared: SidebarState, key: string): string[] =>
+  windowsAreIndependent(shared) ? shared.tabs.filter((tab) => !tab.pinned && tab.private !== true && ownerOfTab(tab) === key).map((tab) => tab.id) : []
+
+/** The shared state with the tabs a window had at the last session made its own again, under the key it has now. A tab that is gone, or pinned since, is left alone. Same object when there is nothing to give. */
+export function giveSavedTabs(shared: SidebarState, ids: readonly string[], key: string): SidebarState {
+  if (!windowsAreIndependent(shared) || ids.length === 0) return shared
+  const pinned = new Set(shared.tabs.filter((tab) => tab.pinned).map((tab) => tab.id))
+  return giveTabs(shared, ids.filter((id) => !pinned.has(id)), key)
+}
+
 /** The shared state with the tabs of the window `key` handed to the first window (the window closed). Same object when it owned none. */
 export function handOverTabs(shared: SidebarState, key: string): SidebarState {
   if (key === MAIN_WINDOW_KEY || !shared.tabs.some((tab) => tab.windowKey === key)) return shared

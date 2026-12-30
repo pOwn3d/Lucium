@@ -13,7 +13,7 @@ import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
 import { canTidy } from '@shared/tab-grouping'
-import { favoritesOfSpace } from '@shared/favorite-scope'
+import { favoritesOfSpace, favoriteToggle } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
 import { TREE_DRAWN_DEPTH, foldedAncestors, foldedAway, treeRows } from '@shared/tab-tree'
@@ -65,8 +65,9 @@ import { Favicon, FolderBlock, FolderField, Section, SidebarUiContext, SplitRow,
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
-import { menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
+import { menuBarShown, menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotMark } from './ProxyPilotMark'
+import { versionWaiting } from './update-mark'
 import './sidebar.css'
 import './sidebar-interactions.css'
 import './sidebar-states.css'
@@ -309,6 +310,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const isMac = snapshot.platform === 'darwin'
   // The keys of ⌃⌘S (« Coller ou déplier la barre latérale »), as the user set them, for the bubble of « Plier la barre ».
   const platform = platformOf(snapshot.platform)
+  const waitingMark = versionWaiting(snapshot)
+  const waitingSuffix = waitingMark ? `\n${waitingMark.said}` : ''
   const dockKeys = acceleratorKeys(effectiveAccelerator('dockSidebar', state.settings.keyBindings, platform), platform)
   // The tab tree (off: none of this is computed and the rows are the default ones): how the Today rows are drawn, and the ones a folded branch hides.
   const tree = state.settings.tabTree
@@ -626,10 +629,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // "Ranger les onglets…" has something to work on when two Today tabs can be put in order (the proposal itself says what it makes of them). Not in a private window: it has no folder.
   const tidyable = !snapshot.private && canTidy(state, space.id)
   const draggingTabs = drag?.kind === 'tabs'
+  // The strip of a profile with no favourite says what goes there, until the first one or its cross.
+  const favoritesHint = favorites.length === 0 && workViews.length === 0 && snapshot.private !== true && !state.settings.favoritesHintSeen
   // Tabs of another window only show the zone to pin while the pointer is over this list: nothing here moves for a drag that never comes this way.
   const showPinZone = draggingTabs || (foreign !== null && foreignOver)
 
-  // Today has a line of its own, "Aujourd’hui · 5" with "Tout archiver" always in view (it was the broom that showed at the pointer on the line between the pinned tabs and Today).
+  // Today has a line of its own, "Aujourd’hui · 5" with "Tout fermer" always in view (it was the broom that showed at the pointer on the line between the pinned tabs and Today).
   const key = (command: string): string | undefined => effectiveAccelerator(command, state.settings.keyBindings, platform)
   const newTabKeys = key('newTab')
   // The right click on a part of the sidebar that has a menu of its own (MENUS.md § 1.9 to 1.11): the page of the part is the main process's to build.
@@ -639,16 +644,15 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     // The floating copy is a view of its own: a place measured in it is not a place of the window, so its menu opens at the pointer.
     act.showMenu({ kind: 'part', id, ...(button && !FLOATING ? { anchor: rectOf(button) } : {}) })
   }
-  // The five buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
+  // The three buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
   const showFootMenu = (event: MouseEvent | ReactKeyEvent): void => {
-    const hit = (event.target as HTMLElement).closest('.footer-archive, .footer-history, .footer-library, .footer-downloads, .footer-new-space')
+    const hit = (event.target as HTMLElement).closest('.footer-library, .footer-downloads, .footer-new-space')
     if (!hit) return
     if (hit.classList.contains('footer-new-space') && snapshot.private) return
-    const part = (['archive', 'history', 'library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
+    const part = (['library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
     showPartMenu(event, part, hit)
   }
   const archiveKeys = key('archive')
-  const readLaterKeys = key('readLaterList')
   const hint = (accelerator: string | undefined): string => (accelerator ? formatAccelerator(accelerator, platform) : '')
   const tip = (label: string, accelerator: string | undefined): string => (accelerator ? `${label} · ${hint(accelerator)}` : label)
   // The footer's spaces are tabs of one list: the arrows move between them, the focus follows the one that is current.
@@ -668,7 +672,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today, the tabs of its folders included.
   const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id), snapshot.private === true)
-  // « Tout archiver » is its icon when its words do not fit in the header (measured, not a width of the sidebar), and the count is then the bare number.
+  // « Tout fermer » is its icon when its words do not fit in the header (measured, not a width of the sidebar), and the count is then the bare number.
 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
@@ -691,10 +695,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <div className={showToolbar ? 'toolbar' : 'toolbar wraps'}>
           {/* The word « Menu » stands beside it (mock-up W08) unless the row also holds the arrows and the extensions, with the toolbar hidden. */}
           {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
-          {(controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
+          {!menuBarShown(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings) && (controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
           <button
-            className="icon sidebar-toggle"
-            title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}
+            className={waitingMark ? 'icon sidebar-toggle update-waiting' : 'icon sidebar-toggle'}
+            aria-description={waitingMark?.said}
+            title={`${tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}${waitingSuffix}`}
             aria-label={t('sidebar.masquer-la-barre-laterale')}
             onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })}
           >
@@ -717,13 +722,13 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               <browser-action-list key={actionListKey(`persist:profile-${space.profileId}`, space.profileId, snapshot.extensions)} partition={`persist:profile-${space.profileId}`} alignment="bottom right" />
               <div className="nav-buttons">
                 <button className="icon" title={t('sidebar.precedent')} aria-label={t('sidebar.precedent')} disabled={!runtime.canGoBack && !runtime.backCloses} onClick={() => act.nav('back')}>
-                  <span aria-hidden="true">‹</span>
+                  <Icon name="back" />
                 </button>
                 <button className="icon" title={t('sidebar.suivant')} aria-label={t('sidebar.suivant')} disabled={!runtime.canGoForward} onClick={() => act.nav('forward')}>
-                  <span aria-hidden="true">›</span>
+                  <Icon name="forward" />
                 </button>
                 <button className="icon" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act.nav('reload')}>
-                  <span aria-hidden="true">↻</span>
+                  <Icon name="reload" />
                 </button>
               </div>
             </>
@@ -756,12 +761,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 className="icon"
                 title={isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')}
                 aria-label={isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')}
-                onClick={() => {
-                  const existing = favorites.find((f) => f.url === current.url)
-                  void act.dispatch(existing ? { type: 'favorite/remove', id: existing.id } : { type: 'favorite/add', url: current.url, title: current.title, faviconUrl: current.faviconUrl, spaceId: space.id })
-                }}
+                onClick={() => void act.dispatch(favoriteToggle(state, current))}
               >
-                {isFavorite ? '★' : '☆'}
+                <Icon name={isFavorite ? 'star-filled' : 'star'} />
               </button>
             )}
           </div>
@@ -769,13 +771,20 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
 
         <CallElsewhere state={state} tabId={runtime.callElsewhere} onReturn={(id) => void act.dispatch({ type: 'tab/select', id })} />
 
-        {(favorites.length > 0 || workViews.length > 0 || draggingTabs) && (
+        {(favorites.length > 0 || workViews.length > 0 || draggingTabs || favoritesHint) && (
           <div
-            className={`favorites ${state.settings.favoriteNames ? 'named' : ''} ${favorites.length === 0 && workViews.length === 0 ? 'empty-drop' : ''} ${favorites.length === 0 ? markClass(mark, 'favorites') : ''}`}
+            className={`favorites ${state.settings.favoriteNames ? 'named' : ''} ${favorites.length === 0 && workViews.length === 0 ? `empty-drop${draggingTabs ? '' : ' hint'}` : ''} ${favorites.length === 0 ? markClass(mark, 'favorites') : ''}`}
             onDragOver={(e) => hoverTarget(e, drag ? locateInFavorites(e.currentTarget, e.clientX, e.clientY) : null)}
             onDrop={(e) => dropOn(e, drag ? locateInFavorites(e.currentTarget, e.clientX, e.clientY) : null)}
           >
-            {favorites.length === 0 && workViews.length === 0 && t('sidebar.ajouter-aux-favoris')}
+            {favorites.length === 0 && workViews.length === 0 && (draggingTabs ? t('sidebar.ajouter-aux-favoris') : favoritesHint && (
+              <>
+                <span className="favorites-hint">{state.settings.toolbarLayout.hidden.includes('star') ? t('sidebar.favoris-vides-glisser') : t('sidebar.favoris-vides')}</span>
+                <button className="favorites-hint-close" aria-label={t('sidebar.fermer-la-bande-des-favoris')} {...tipProps(t('sidebar.fermer-la-bande-des-favoris'))} onClick={() => void act.dispatch({ type: 'settings/update', patch: { favoritesHintSeen: true } })}>
+                  <Icon name="close" />
+                </button>
+              </>
+            ))}
             {favorites.map((f) => (
               <button
                 key={f.id}
@@ -818,6 +827,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <div
           ref={list}
           className="scroll"
+          // The card of a tab says its whole title: the capsule of a cut name (tip-delegate.ts) would repeat it.
+          data-carded={state.settings.tabCard ? 'yes' : undefined}
           onDragOver={(e) => hoverTarget(e, locateList(e.currentTarget, e.clientY))}
           onDrop={(e) => dropOn(e, locateList(e.currentTarget, e.clientY))}
           onClick={(e) => {
@@ -873,7 +884,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   <span className="space-header-emoji">
                     <SpaceMark space={space} className="header" />
                   </span>
-                  <span className="space-header-name">{space.name}</span>
+                  <span className="space-header-name" title={space.name}>{space.name}</span>
                   <ChevronDownGlyph />
                 </button>
             ))}
@@ -1102,25 +1113,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             )}
           </div>
           )}
-          {/* Row 2 (§ 5.5): the tools, then « Nouvel espace » at the right. The archive had no button (only the menu and ⌥⌘A); the bubbles are immediate and name the shortcut. */}
-          <div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>
-            <button className="footer-side footer-archive" data-tip={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={tip(t('sidebar.bottom.archive'), archiveKeys)} onClick={() => act.openOverlay({ panel: 'archive' })}>
-              <Icon name="archive" />
-            </button>
-            {/* A private window keeps no history and no file library: neither button. */}
+          {/* Row 2 (§ 5.5): the tools, then « Créer » at the right. Their capsules open over the row of the name of the space, which they leave readable. */}
+          <div className="footer-tools" data-tip-above="" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>
+            {/* « Bibliothèque »: one button for the places where Lucium keeps what was seen (the archive, the history, the reading list, the files); their names are read in its
+                menu, where five icons side by side had to be learnt. A private window keeps none of them. */}
             {!snapshot.private && (
-              <button className="footer-side footer-history" data-tip={tip(t('sidebar.bottom.history'), key('history'))} aria-label={tip(t('sidebar.bottom.history'), key('history'))} onClick={() => act.openOverlay({ panel: 'history' })}>
-                <Icon name="history" />
-              </button>
-            )}
-            {/* "Lire plus tard" had no way in but the menu: the list opens from here (a private window keeps none). */}
-            {!snapshot.private && (
-              <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
-                <Icon name="book" />
-              </button>
-            )}
-            {!snapshot.private && (
-              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} aria-haspopup="menu" onClick={(event) => showPartMenu(event, 'places', event.currentTarget)}>
                 <Icon name="library" />
               </button>
             )}
@@ -1144,8 +1142,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 a private tab or window, a split view), which have no other button. A private window has no popover: the plus opens the command bar. */}
             <button
               className={`footer-side footer-plus footer-new-space ${foldedPlayers || snapshot.private ? '' : 'footer-tail'} ${snapshot.plusOpen ? 'open' : ''}`}
-              data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.bottom.new-space')}
-              aria-label={snapshot.private ? t('sidebar.nouveau-2') : t('sidebar.bottom.new-space')}
+              data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.bottom.create')}
+              aria-label={snapshot.private ? t('sidebar.nouveau-2') : t('sidebar.bottom.create')}
               aria-expanded={snapshot.plusOpen === true}
               onClick={(e) => {
                 if (snapshot.private) return act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })

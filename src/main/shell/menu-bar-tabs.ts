@@ -1,5 +1,5 @@
-// The menus of the bar about what the sidebar holds: Espaces (the spaces, their profiles, the web panels, a space put aside, the lock), Onglets
-// (the tab on screen, its folder and its branch, the ⌘1 … ⌘9 rows). Page, Historique and Outils are in menu-bar-page.ts. Built from what menu-bar-kit.ts reads once for the whole bar.
+// The menu Onglets of the bar: the tab on screen, its folder and its branch, the ⌘1 … ⌘9 rows, and the spaces the tabs live in (their profiles, the web
+// panels, a space put aside). Page and Historique are in menu-bar-page.ts. Built from what menu-bar-kit.ts reads once for the whole bar.
 
 import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab, stepSpace } from '@shared/sidebar'
@@ -8,18 +8,16 @@ import { tabStep } from '@shared/tab-step'
 import { spaceGlyph } from '@shared/space-icon'
 import { asideRefusal, asideSessions } from '@shared/sessions'
 import { newFolderRefusal } from '@shared/lock'
-import { spaceTransferRefusal } from '@shared/space-transfer'
 import { t } from '@shared/i18n'
 import { moveTabsToSpace } from './context-menus'
-import { asideSpace, withEveryWindowsTabs } from './space-aside'
-import { exportSpace, importSpace } from './space-transfer'
+import { asideSpace } from './space-aside'
 import { webPanelMenuItems } from './web-panel-menu'
 import type { MenuBarKit } from './menu-bar-kit'
 
-export function spacesMenu({ browser, store, actions, options, state, acc, kept, withSecondKey }: MenuBarKit): MenuItemConstructorOptions {
+/** Onglets › Espaces: everything about the spaces, which was a menu of its own. */
+function spacesMenu({ browser, store, actions, options, state, acc, kept, withSecondKey }: MenuBarKit): MenuItemConstructorOptions {
   const profiles = [...new Set(['default', ...state().spaces.map((sp) => sp.profileId)])]
   const currentSpace = state().spaces.find((sp) => sp.id === state().activeSpaceId)
-  const transferRefusal = spaceTransferRefusal(withEveryWindowsTabs(store), state().activeSpaceId, options.lockedSpaces ?? [])
   const profileName = (id: string) => state().settings.profileNames[id] ?? (id === 'default' ? t('menu.profil-par-defaut') : id)
 
   const spaceItems: MenuItemConstructorOptions[] = state().spaces.slice(0, 9).flatMap((space, i) =>
@@ -73,20 +71,14 @@ export function spacesMenu({ browser, store, actions, options, state, acc, kept,
             : asideSessions(state())
                 .slice(0, 20)
                 .map((session): MenuItemConstructorOptions => ({ label: `${spaceGlyph(session.space!.space)} ${session.name}`, click: () => browser.dispatch({ type: 'space/reopen', id: session.id }) }))
-      },
-      // One space with its tabs to another Mac, as a file (no cookies, no passwords): see space-transfer.ts.
-      // Greyed out, with the reason under the pointer, while the space on screen is locked (it would leave in the clear) or too large.
-      { label: t('space-transfer.exporter-cet-espace'), enabled: options.private !== true && transferRefusal === null, ...(transferRefusal === null ? {} : { toolTip: transferRefusal }), click: () => void exportSpace(browser, store, actions.window(), state().activeSpaceId) },
-      { label: t('space-transfer.importer-un-espace'), enabled: options.private !== true, click: () => void importSpace(browser, store, actions.window()) },
-      // Locks the application again, and the spaces that are set to be locked.
-      ...(actions.lockNow && options.private !== true
-        ? ([{ type: 'separator' }, { label: t('menu.verrouiller-maintenant'), accelerator: acc('lockNow'), click: actions.lockNow }] satisfies MenuItemConstructorOptions[])
-        : [])
+      }
     ]
   }
 }
 
-export function tabsMenu({ browser, store, actions, options, state, acc, kept, onTab, facts, tabNow, dispatch, withTab, toggleOverlay }: MenuBarKit): MenuItemConstructorOptions {
+/** Onglets: the tabs, their folders, and the spaces they live in. */
+export function tabsMenu(kit: MenuBarKit): MenuItemConstructorOptions {
+  const { browser, store, actions, options, state, platform, acc, kept, onTab, facts, tabNow, dispatch, withTab, toggleOverlay, withSecondKey } = kit
   // The functions of the library are optional: their entries are hidden (and their shortcuts dead) while the function is off, and in a private window, which keeps nothing.
   const liveFoldersOn = options.private !== true && state().settings.liveFolders
   // A new folder (a live one too) lands in the space on screen: while that space is locked, the lock refuses it, so its entries are greyed out
@@ -120,6 +112,18 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
       if (tab) browser.dispatch({ type: 'tab/select', id: tab.id })
     }
   }))
+  // ⌃Tab and ⇧⌃Tab belong to the key events of the window (browser-base.ts `cycleKey`: a menu never sees ⌃ released): the entries show the keys and
+  // answer the pointer. A key that reaches the menu all the same (macOS registers whatever it shows) is left alone: the key events refused it.
+  const recentTab = (id: 'recentTab' | 'recentTabBack', direction: 1 | -1): MenuItemConstructorOptions => ({
+    label: t(id === 'recentTab' ? 'keybindings.onglet-suivant-utilisation-recente' : 'keybindings.onglet-precedent-utilisation-recente'),
+    accelerator: acc(id),
+    registerAccelerator: platform.id === 'darwin',
+    click: (_item, _window, event) => {
+      if (event?.triggeredByAccelerator !== true) browser.goToRecentTab(direction)
+    }
+  })
+  // Absent while the setting is off: their key is the page's own then, and a greyed-out entry of macOS would take it.
+  const recentTabs = state().settings.tabCycleRecent ? [recentTab('recentTab', 1), recentTab('recentTabBack', -1)] : []
   return {
     label: t('menu.onglets'),
     submenu: [
@@ -136,8 +140,9 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
       { label: t('menu.nouveau-dossier'), accelerator: acc('newFolder'), enabled: options.private !== true && folderRefusal === null, ...newFolder, click: dispatch({ type: 'folder/create', name: t('menu.nouveau-dossier-2') }) },
       { label: t('menu.nouveau-dossier-en-direct'), accelerator: acc('newLiveFolder'), visible: liveFoldersOn, enabled: liveFoldersOn && folderRefusal === null, ...newFolder, click: () => browser.openOverlay({ panel: 'livefolder' }) },
       { type: 'separator' },
-      { label: t('menu.onglet-suivant'), accelerator: acc('nextTab'), click: () => browser.stepTab(1) },
-      { label: t('menu.onglet-precedent'), accelerator: acc('previousTab'), click: () => browser.stepTab(-1) },
+      ...withSecondKey('nextTab', { label: t('menu.onglet-suivant'), accelerator: acc('nextTab'), click: () => browser.stepTab(1) }),
+      ...withSecondKey('previousTab', { label: t('menu.onglet-precedent'), accelerator: acc('previousTab'), click: () => browser.stepTab(-1) }),
+      ...recentTabs,
       { label: t('menu.reveler-l-onglet-dans-la-barre-laterale'), accelerator: acc('revealTab'), ...onTab, click: () => browser.revealActiveTab() },
       { label: t('menu.dupliquer-l-onglet'), accelerator: acc('duplicateTab'), enabled: tabNow !== undefined, click: withTab((tab) => browser.dispatch({ type: 'tab/duplicate', id: tab.id })) },
       // "Mute" is greyed out for a page that makes no sound; a muted tab always can be given its sound back.
@@ -173,8 +178,9 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
         { label: t('menu.deplacer-l-onglet-vers-le-bas'), accelerator: acc('moveTabDown'), ...onTab, click: moveTabStep(1) },
         ]
       },
-      { type: 'separator' },
       { label: t('menu.aller-a-un-element'), submenu: tabShortcuts },
+      { type: 'separator' },
+      spacesMenu(kit),
       { type: 'separator' },
       { label: t('menu.vider-les-onglets-du-jour'), accelerator: acc('clearToday'), click: dispatch({ type: 'today/clear' }) },
       { label: t('menu.reinitialiser-tous-les-onglets-epingles-de'), accelerator: acc('resetPinned'), ...kept, click: dispatch({ type: 'tabs/reset-pinned' }) }

@@ -209,11 +209,11 @@ describe('a lock that went off because its file is gone or unreadable', () => {
     const reason = t('lock-service.le-fichier-de-la-phrase-du-verrou-est-introuvable')
     const { message, detail } = noticeDialog({ kind: 'lock-off', reason })
     expect(message).toBe('Le verrouillage est désactivé')
-    expect(detail).toBe(frenchSpaces('Le fichier de la phrase du verrou est introuvable ou illisible : le verrouillage a été désactivé.\n\nVos espaces et vos onglets ne sont plus protégés par une phrase. Pour remettre le verrou, choisissez une nouvelle phrase dans Réglages › Vie privée et sécurité › Verrouillage.'))
+    expect(detail).toBe(frenchSpaces('Le fichier du code de verrouillage est introuvable ou illisible : le verrouillage a été désactivé.\n\nVos espaces et vos onglets ne sont plus protégés par un code de verrouillage. Pour remettre le verrou, choisissez un nouveau code de verrouillage dans Réglages › Vie privée et sécurité › Verrouillage.'))
     setLanguage('en')
     const english = noticeDialog({ kind: 'lock-off', reason: t('lock-service.le-fichier-de-la-phrase-du-verrou-est-introuvable') })
     expect(english.message).toBe('The lock is turned off')
-    expect(english.detail).toBe('The lock passphrase file is missing or unreadable: the lock has been turned off.\n\nYour Spaces and tabs are no longer protected by a passphrase. To turn the lock back on, choose a new passphrase in Settings › Privacy and security › Locking.')
+    expect(english.detail).toBe('The lock code file is missing or unreadable: the lock has been turned off.\n\nYour Spaces and tabs are no longer protected by a lock code. To turn the lock back on, choose a new lock code in Settings › Privacy and security › Locking.')
   })
 
   it('waits for the first window like the notices of the files, and is what the lock is wired to', () => {
@@ -244,7 +244,7 @@ describe('the whole French text of every notice', () => {
       ---
       Le fichier « state.json » est illisible (R). Il n’a pas été supprimé, mais mis de côté ici : « B ». Lucium a démarré avec des données neuves.
 
-      Le fichier mis de côté peut être réparé à la main ; Aide › Restaurer les données… accepte une sauvegarde au bon format. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
+      Le fichier mis de côté peut être réparé à la main ; Fichier › Importer et exporter › Restaurer les données… accepte une sauvegarde au bon format. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
         "Données d’une version plus récente de Lucium
       ---
       Le fichier « state.json » (vos espaces, onglets et réglages) a été écrit par une version plus récente de Lucium que celle-ci (R). Il n’est ni abîmé ni supprimé, mais mis de côté tel quel ici : « B ». Cette version démarre avec des données neuves.

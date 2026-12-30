@@ -185,7 +185,7 @@ describe('the popovers at the side (the site, the downloads)', () => {
     expect(backdrop.style.getPropertyValue('--sb-left')).toBe(`${window.innerWidth - 323}px`)
     // The card of the downloads opens towards the page, its right end past the button (downloads-popover.ts).
     expect(backdrop.classList.contains('popover-end')).toBe(true)
-    expect(backdrop.style.getPropertyValue('--dl-right')).toBe(`${323 - 167}px`)
+    expect(backdrop.style.getPropertyValue('--dl-right')).toBe(`${323 - 71}px`)
     expect(backdrop.style.getPropertyValue('--dl-width')).toBe('400px')
   })
 })
@@ -226,7 +226,7 @@ describe('the notes panel, asked with or without a scope', () => {
     return host({ getSnapshot: async () => snapshot, notes: async () => ({ ok: true, notes }) })
   }
 
-  it('opens on « Cette page » for the request of Outils › Notes, and on « Toutes » for the toolbar’s « Toutes les notes » (the scope reaches the panel)', async () => {
+  it('opens on « Cette page » for the request of Page › Outils › Notes, and on « Toutes » for the toolbar’s « Toutes les notes » (the scope reaches the panel)', async () => {
     const container = onPage()
     await settle(() => show({ panel: 'notes' }))
     expect(checked(container)).toBe(t('notes.cette-page'))

@@ -49,7 +49,15 @@ describe('the page « Hors ligne »', () => {
     expect(host.reload).not.toHaveBeenCalled()
   })
 
-  it.each(['ERR_CONNECTION_REFUSED', 'ERR_NETWORK_CHANGED'])('watches nothing for %s', async (description) => {
+  it.each(['ERR_NETWORK_CHANGED', 'ERR_NAME_NOT_RESOLVED'])('asks again once the network is back after %s, the failures a lost network gives', async (description) => {
+    const { host } = await failed(description)
+    await later()
+    network.online = true
+    await later()
+    expect(host.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['ERR_CONNECTION_REFUSED'])('watches nothing for %s', async (description) => {
     const { host } = await failed(description)
     await later()
     network.online = true

@@ -56,7 +56,7 @@ test('contact details are written only after the box is accepted, and only into 
     }) as typeof dialog.showMessageBox
   })
 
-  /** Right click in the first field, then the entry of the menu, with `answer` for the box (0 cancels, 1 fills). */
+  /** Right click in the first field, then the entry of the menu, with `answer` for the box (0 fills, 1 cancels: the action comes first). */
   const ask = async (answer: number): Promise<void> => {
     await running.app.evaluate((_electron, response) => {
       const caught = (globalThis as unknown as { caught: Caught }).caught
@@ -70,12 +70,12 @@ test('contact details are written only after the box is accepted, and only into 
   const boxes = () => running.app.evaluate(() => (globalThis as unknown as { caught: Caught }).caught.boxes)
   const values = () => page.evaluate(() => ['given', 'mail', 'clipped', 'far'].map((id) => (document.getElementById(id) as HTMLInputElement).value))
 
-  await ask(0)
+  await ask(1)
   await expect.poll(async () => (await boxes()).length).toBe(1)
-  expect((await boxes())[0]).toMatchObject({ defaultId: 0, cancelId: 0, noLink: true })
+  expect((await boxes())[0]).toMatchObject({ defaultId: 1, cancelId: 1, noLink: true })
   expect((await boxes())[0]!.detail).not.toContain('camille')
   await expectStays(values, ['', '', '', ''], 'a cancelled box writes nothing', 1000)
 
-  await ask(1)
+  await ask(0)
   await expect.poll(values, { timeout: 10_000 }).toEqual(['Camille', 'camille@example.org', '', ''])
 })

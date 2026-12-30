@@ -30,7 +30,7 @@ import { hostOf } from '@shared/url'
 import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { omniboxSessionsOf } from './omnibox-sessions'
-import type { ActionMenuEntry, Page } from '../engine/types'
+import type { ActionMenuEntry, Page, OpenedWindow } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
 import { askContactFill } from './contact-fill-box'
 import { runDevTools } from './devtools-command'
@@ -38,6 +38,8 @@ import { copySelection, exportPage, savePage, type MarkdownTarget } from './mark
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
 import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import { formatBytes } from '@shared/cookies'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
@@ -49,6 +51,9 @@ import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
 import { noteExport } from './file-library'
 
+/** The most of a selection a quotation takes: the script runs in the page's own world, which answers what it likes. */
+export const COPIED_SELECTION_MAX = 100_000
+
 export abstract class BrowserCommands extends BrowserOverlay {
   /** The question before the cache of a site is cleared is on screen: another press asks nothing more. */
   protected cacheAsking = false
@@ -57,6 +62,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
     // In a split view: the pane the user is in (see `followPaneFocus`), as for every command of the page below.
     this.followPaneFocus()
     const page = this.activePage()
+    // ⌘R on a page that waits for the user since the launch: it is loaded.
+    if (!page && command === 'reload') return this.releaseHeld(activeTab(this.store.get())?.id ?? '')
     if (!page) return
     if (command === 'back') {
       // A tab opened from a link, still on its first page: Back closes it and returns to the tab it came from.
@@ -65,8 +72,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
       else page.goBack()
     } else if (command === 'forward') page.goForward()
     // A site in Developer Mode reloads without the HTTP cache: what a developer wants after editing a file.
-    else if (command === 'reload') this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
-    else if (command === 'purge') void this.clearSiteCacheAndReload()
+    else if (command === 'reload') {
+      if (page.tellFormKept?.() !== true) this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
+    } else if (command === 'purge') void this.clearSiteCacheAndReload()
     else if (command === 'reader') void this.toggleReader().catch((error: unknown) => console.error('[toolbar] reader mode failed:', error instanceof Error ? error.message : String(error)))
     else if (command === 'float') this.floatActivePage()
     else page.stop()
@@ -142,7 +150,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
         return this.toastCounter
       },
       dismissToast: (id) => this.dismissToastById(id),
-      openPanel: () => this.openOverlay({ panel: 'passwords' })
+      openPanel: () => this.openOverlay({ panel: 'passwords' }),
+      offerChanged: () => this.publish()
     })
   }
 
@@ -316,9 +325,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
-   * « Vider le cache et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
+   * « Vider le cache du site et actualiser » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
    * workers of its origin), then a reload past the cache. The person is asked first, here, so that no way in skips the question. Cookies, storage, sign-ins and history stay: every kind erased is named. The menu entry
-   * « Effacer le cache et actualiser » empties the whole HTTP cache instead.
+   * « Vider tout le cache et actualiser » empties the whole HTTP cache instead.
    */
   async clearSiteCacheAndReload(): Promise<void> {
     this.followPaneFocus()
@@ -514,7 +523,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const tab = activeTab(this.store.get())
     // The address of a tab the lock hides is not given away by the menu either.
     if (!tab || this.isTabLocked(tab)) return
-    const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
+    const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '').slice(0, COPIED_SELECTION_MAX) : ''
     await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
     this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'), undefined, undefined, { done: true })
   }
@@ -764,6 +773,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
    * the new windows.
    */
   changeWindowSidebar(change: WindowSidebarChange): void {
+    // The column comes from the width of the window: the choice is not touched, and the full sidebar slides over the page, or goes when it is there.
+    if ((change.op === 'toggle-dock' || (change.op === 'dock' && !change.docked)) && this.sidebarNarrowed()) return this.hotEdge(!this.floatVisible)
     const { own, show } = changeWindowSidebar(this.sidebarChoice, change, this.store.get().settings)
     this.sidebarTrace.during(windowSidebarCause(change), () => {
       if (show) this.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
@@ -790,7 +801,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /** Registers how to open a mini window (set once the shell has created the machinery). */
-  setLittleOpener(opener: (url: string, origin?: LittleOrigin) => void): void {
+  setLittleOpener(opener: (url: string, origin?: LittleOrigin, window?: OpenedWindow) => void): void {
     this.littleOpener = opener
   }
 
@@ -842,5 +853,16 @@ export abstract class BrowserCommands extends BrowserOverlay {
   toggleSidebar(): void {
     const visible = this.store.get().settings.sidebarVisible
     this.sidebarTrace.during('toggleSidebar', () => this.dispatch({ type: 'settings/update', patch: { sidebarVisible: !visible } }))
+    if (visible) this.sayHowToShowSidebar()
+  }
+
+  /** Once: a hand that wanted to save the page (⌘S, everywhere else) sees every tab go. Not when the key is one the person chose. */
+  private sayHowToShowSidebar(): void {
+    const { sidebarKeyNoticeSeen, keyBindings } = this.store.get().settings
+    const platform = platformOf(process.platform)
+    const keys = effectiveAccelerator('toggleSidebar', keyBindings, platform)
+    if (sidebarKeyNoticeSeen || this.isPrivate() || !keys || keyBindings['toggleSidebar'] !== undefined) return
+    this.dispatch({ type: 'settings/update', patch: { sidebarKeyNoticeSeen: true } })
+    this.showToast(t('browser.barre-laterale-masquee', { keys: formatAccelerator(keys, platform) }), { label: t('browser.changer-ce-raccourci'), run: () => this.openOverlay({ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' }) }, 12_000)
   }
 }

@@ -1,4 +1,5 @@
 import type { SidebarState } from './model'
+import { favoriteOfTab } from './favorite-scope'
 import type { CallChoice } from './call-window'
 import { activeTab, splitFor } from './sidebar'
 import { isDeveloperUrl } from './developer-mode'
@@ -6,7 +7,7 @@ import { siteReadableOf } from './readable-mode'
 import { isAutoReloadable } from './auto-reload'
 import { spaceGlyph } from './space-icon'
 import { asideRefusal, asideSessions } from './sessions'
-import { summaryAvailable, summaryGreyed } from './ollama'
+import { summaryAvailable } from './ollama'
 
 /** What the menu greys out depending on the page on screen (it is not in the saved state). */
 export interface MenuFacts {
@@ -85,7 +86,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     // The glyph, not the emoji: a space that wears letters is listed by its letters.
     spaces: state.spaces.map((s) => [s.id, spaceGlyph(s), s.name, s.profileId]),
     active: state.activeSpaceId,
-    // Espaces › Mettre l’espace de côté… (greyed out for the only space, or past the limit) and the spaces that are waiting to be reopened.
+    // Onglets › Espaces › Mettre l’espace de côté… (greyed out for the only space, or past the limit) and the spaces that are waiting to be reopened.
     aside: [asideRefusal(state, state.activeSpaceId), asideSessions(state).map((s) => [s.id, s.name, spaceGlyph(s.space!.space)])],
     // File › Nouvel onglet dans un conteneur: the containers it lists. Only while the function is on, so that the key of a browser that never uses it is unchanged.
     ...(state.settings.tabContainers ? { containers: state.settings.containers.map((c) => [c.id, c.name]) } : {}),
@@ -97,6 +98,8 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     hasTabs: state.tabs.length > 0,
     inSplit: tab ? splitFor(state, tab.id) !== undefined : false,
     pinned: tab?.pinned === true,
+    // Page › Ajouter aux favoris / Retirer des favoris.
+    favorite: tab ? favoriteOfTab(state, tab) !== undefined : false,
     // Tabs › Replier / déplier le dossier de l’onglet: the folder the tab sits in, and whether it is folded.
     folder: tab?.folderId ? [tab.folderId, state.folders.find((f) => f.id === tab.folderId)?.collapsed === true] : null,
     // Fenêtre › Nommer la fenêtre… exists only while the setting is on.
@@ -107,7 +110,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.tabTree ? { tree: tab ? [tab.parentId !== undefined, state.tabs.some((t) => t.parentId === tab.id), tab.treeCollapsed === true] : null } : {}),
     // View › Recharger automatiquement: greyed out for a page that cannot be reloaded, checks the interval of the tab on screen.
     autoReload: tab ? [tab.autoReload?.seconds ?? null, isAutoReloadable(tab.url)] : null,
-    // A private tab on screen: what would keep or send its page (watching it, a summary that leaves the Mac) is greyed out or hidden.
+    // A private tab on screen: what would keep or send its page (watching it) is greyed out or hidden.
     ...(tab?.private === true ? { privateTab: true } : {}),
     // The page: shareable (a web page), and in Developer Mode (the entry says which of the two it does).
     web: tab ? /^https?:\/\//i.test(tab.url) : false,
@@ -122,19 +125,18 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.cookieManager ? {} : { noCookieManager: true }),
     // The web tools that add menu entries: their entries come and go with their switches.
     tools: [state.settings.qrCode, state.settings.jsonFormatter, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
-    // Outils › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
+    // Page › Outils › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
     ...(state.settings.passwordManager ? { passwordManager: true } : {}),
     // The library functions (bookmarks, live folders, sites as applications): their entries come and go with their switches.
     library: [state.settings.bookmarkManager, state.settings.liveFolders, state.settings.webAppWindows],
     // Historique › Rappels d’onglets lists what waits (the ids stand for their titles and times, which never change); absent with the function off or nothing waiting.
     ...(state.settings.tabReminders && state.tabReminders.length > 0 ? { reminders: state.tabReminders.map((r) => r.id) } : {}),
     ...(state.settings.tabReminders ? {} : { noReminders: true }),
-    // Outils › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
+    // Page › Outils › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
     ...(state.settings.notes ? {} : { noNotes: true }),
     // Page › Résumer la page… comes once the local model is ready; Page › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.
     // With Ollama on another computer they are greyed out while a private tab is on screen: the key says so only then.
     ...(summaryAvailable(state.settings) ? { summary: true } : {}),
-    ...(summaryGreyed(state.settings, tab?.private === true) ? { summaryGreyed: true } : {}),
     ...(state.settings.annotateGlobalShortcut ? { annotateGlobal: true } : {}),
     extensions: extensionIds,
     extra

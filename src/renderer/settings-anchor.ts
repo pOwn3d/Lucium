@@ -72,7 +72,7 @@ export function landOnGroup(content: LandingContent, group: LandingGroup | null,
 }
 
 /**
- * Where the focus goes once a link has landed on a group (Aide › État de Lucium…, a menu, the command bar): its title, reached by the script and not by
+ * Where the focus goes once a link has landed on a group (Aide › Dépannage › État de Lucium…, a menu, the command bar): its title, reached by the script and not by
  * Tab, so that a screen reader says where the link led and Tab goes on into the group. A group without a title gives it to its first control.
  */
 export function focusLanding(group: { querySelector(selector: string): HTMLElement | null }): HTMLElement | null {

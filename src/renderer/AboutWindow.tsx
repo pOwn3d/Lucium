@@ -4,12 +4,13 @@
 // Nothing is sent anywhere, no account: a link is a word the main process turns into a tab (or the folder of the licences).
 
 import { useEffect, useState } from 'react'
-import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState } from '@shared/about'
+import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutShowsCheckNote, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState } from '@shared/about'
 import { t } from '@shared/i18n'
 import { api } from './api'
 // The logo, in its default version (the icon of the application): Vite gives the file of resources/app-icons its address.
 import ICON_PICTURE from '../../resources/app-icons/clair.png'
 import './about.css'
+import { Button } from './ui/controls'
 import { SizedIcon } from './ui/SizedIcon'
 
 const NO_ENGINE: AboutEngine = { chromium: '', electron: '', platform: '' }
@@ -111,17 +112,17 @@ export function AboutWindow() {
             <span>{aboutCheckedLine(update, Date.now())}</span>
           </div>
           {update?.kind === 'ready' ? (
-            <button type="button" className="about-btn primary about-restart" onClick={() => api().aboutRestartUpdate()}>
+            <Button variant="primary" dataAction="restart" onClick={() => api().aboutRestartUpdate()}>
               {t('about.redemarrer')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="about-btn about-check" aria-label={t('about-window.rechercher-les-mises-a-jour')} aria-busy={checking} disabled={checking} onClick={check}>
+            <Button dataAction="check" ariaLabel={t('about-window.rechercher-les-mises-a-jour')} busy={checking} onClick={check}>
               {checking ? t('about-window.recherche') : t('about.verifier')}
-            </button>
+            </Button>
           )}
         </div>
-        {/* A copy that does not look for itself (the Microsoft Store, a run from the sources) says how it is updated. */}
-        {(engine?.updatesByStore || engine?.updatesByHand) && <p className="about-note">{aboutCheckNote(engine)}</p>}
+        {/* The Microsoft Store says it updates the copy; Windows and Linux ask to check by hand. */}
+        {aboutShowsCheckNote(engine) && <p className="about-note">{aboutCheckNote(engine)}</p>}
         <div className="about-card about-links">
           {LINKS.map(({ target, icon }) => (
             <button key={target} type="button" className="about-link-row" aria-label={nameOf(target)} onClick={() => api().openAbout(target)}>
@@ -132,10 +133,9 @@ export function AboutWindow() {
             </button>
           ))}
         </div>
-        <button type="button" className="about-btn about-copy" disabled={!ready} onClick={copyReport}>
-          <SizedIcon name="copy" size={12} />
+        <Button dataAction="copy" icon="copy" disabled={!ready} onClick={copyReport}>
           {copy === 'done' ? t('about-window.copie') : t('about.copier-les-informations')}
-        </button>
+        </Button>
         <div className="about-engine">{engine === null ? ' ' : aboutEngineLabel(engine)}</div>
         <p className="about-status" role="status">
           {copy === 'failed' ? t('about-window.copie-impossible') : ''}
@@ -145,6 +145,8 @@ export function AboutWindow() {
       <footer className="about-foot">
         <button type="button" className="about-company" aria-label={nameOf('site')} onClick={() => api().openAbout('site')}>
           {t('about.logiciel-libre')} · {t('about-window.droits', { year: ABOUT_YEAR, company: ABOUT_COMPANY })}
+          <br />
+          {t('about.sans-garantie')}
         </button>
       </footer>
     </main>

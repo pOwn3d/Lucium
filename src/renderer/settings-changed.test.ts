@@ -21,9 +21,9 @@ let dispatch: ReturnType<typeof vi.fn<(action: Action) => Promise<void>>>
 function snapshotWith(patch: Partial<Settings> = {}, profile?: Record<string, unknown>): UiSnapshot {
   const state = createInitialState({ now: 1, newId: () => 'space' })
   const settings = { ...state.settings, ...patch }
-  if (profile === undefined) return { state: { ...state, settings }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
+  if (profile === undefined) return { state: { ...state, settings }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin', protectedVideos: {} } as unknown as UiSnapshot
   const spaces = state.spaces.map((space) => ({ ...space, profileId: 'perso' }))
-  return { state: { ...state, spaces, settings: { ...settings, profileNames: { perso: 'Perso' }, profiles: { perso: profile } } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
+  return { state: { ...state, spaces, settings: { ...settings, profileNames: { perso: 'Perso' }, profiles: { perso: profile } } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin', protectedVideos: {} } as unknown as UiSnapshot
 }
 
 /** The window at an address, mounted once the change of address has been told (the document tells it later, as a browser does). */
@@ -185,8 +185,8 @@ describe('« Réglages modifiés »', () => {
     const window = await open('#general', snapshotWith(settings), 'modified')
     const shown = new Set(shownKeys(window))
     // A row drawn only in a build that carries a test channel; a row drawn only while the local translation is on (the switches are all flipped here); the update
-    // switch of Windows, drawn on Windows alone, and the menu bar's, on Linux alone (this window is a Mac's).
-    const drawnOnlyWhen = new Set(['updateChannel', 'translateSystemEngine', 'windowsAutoUpdate', 'showMenuBar'])
+    // switch of Windows, drawn on Windows alone, and the menu bar's, on Linux and Windows alone (this window is a Mac's).
+    const drawnOnlyWhen = new Set(['updateChannel', 'translateSystemEngine', 'windowsAutoUpdate', 'showMenuBar', 'windowsMenuBar'])
     expect(changed.filter((key) => !shown.has(key) && !drawnOnlyWhen.has(key))).toEqual([])
   })
 
@@ -231,6 +231,6 @@ describe('a profile made before « Renforcée »', () => {
   it('is told apart from a profile made since, which began at « Renforcée » and shows the Standard it chose as changed', async () => {
     const window = await open('#protection', snapshotWith({ ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: 'renforcee' }))
     expect(rowOf(window, 'blockCookieBanners').querySelector('.pref-changed')).not.toBeNull()
-    expect(dotsOf(window)).toEqual([['protection', '4 réglages modifiés']])
+    expect(dotsOf(window)).toEqual([['protection', '5 réglages modifiés']])
   })
 })

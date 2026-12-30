@@ -239,7 +239,7 @@ export type Action =
   | { type: 'extension/set-noise'; profileId: string; mark: string; known: boolean }
   /** `shownElsewhere`: the tabs the other windows show (selected in a space of theirs), spared as the ones on screen here; the main process fills it (Browser.dispatch). */
   | { type: 'today/clear'; spaceId?: string; shownElsewhere?: readonly string[] }
-  | { type: 'archive/sweep'; shownElsewhere?: readonly string[] }
+  | { type: 'archive/sweep'; shownElsewhere?: readonly string[]; only?: readonly string[] }
   /** `back`: « Annuler » of the task manager, which asks the main process to put the tab back in the window and at the place it was closed from. */
   | { type: 'archive/restore'; id: string; back?: boolean }
   /** `count` tabs come back, in the order they were archived in; one by default. */
@@ -464,6 +464,12 @@ export type Action =
   | { type: 'permission/visit'; origin: string; day: number }
   /** Forgets the days of last visit of `host` (and its subdomains when asked), or all of them without a host: sent with « Effacer l'historique » (the main process only). */
   | { type: 'permission/forget-visits'; host?: string; subdomains?: boolean }
+  /**
+   * Forgets what was chosen for a site from its pages (zoom, language, permissions… site-own-settings.ts): for `host` (and its subdomains when asked), or for
+   * every site but `keepHosts` without a host. Sent by an erasure the person confirmed (the main process only).
+   */
+  | { type: 'site/forget-settings'; host: string; subdomains?: boolean }
+  | { type: 'site/forget-settings'; host?: undefined; keepHosts: readonly string[] }
   /** Takes back the answers of the sites not visited for `forgetUnusedPermissionsDays` days as of `day`; nothing while that setting is 0. */
   | { type: 'permission/sweep'; day: number }
   /**
@@ -474,6 +480,8 @@ export type Action =
   /** Puts a favourite at `toIndex` of its profile's favourites counted without it (drag and drop). */
   | { type: 'favorite/place'; id: string; toIndex: number }
   | { type: 'favorite/remove'; id: string }
+  /** « Annuler » of the notice of a removal: the tile comes back where it was. Main process only. */
+  | { type: 'favorite/restore'; favorite: Favorite; index: number }
   /**
    * Opens a favourite: its page is the tab of the space that no list shows (the tile stands for it), selected; a second click on the tile shows that
    * page again instead of making another. One page per favourite and space (a space may be another profile, with other cookies). A favourite is only
@@ -518,14 +526,14 @@ export type Action =
   | { type: 'session/rename'; id: string; name: string }
   | { type: 'session/delete'; id: string }
   /**
-   * Espaces › Mettre l’espace de côté… : the space and everything in it become a session named after it, and the space leaves the sidebar
+   * Onglets › Espaces › Mettre l’espace de côté… : the space and everything in it become a session named after it, and the space leaves the sidebar
    * (its pages are closed). Refused for the only space, past 100 sessions, and for a space of more than 1000 tabs: nothing is ever dropped.
    */
   | { type: 'space/aside'; id: string }
   /** Rouvrir: the space of the session `id` (a space put aside) comes back as it was and is shown; the session is spent. */
   | { type: 'space/reopen'; id: string }
   /**
-   * Espaces › Importer un espace… : the space a transfer file holds (space-transfer.ts) is added after the others, with its folders, tabs, split views and
+   * Fichier › Importer et exporter › Importer un espace… : the space a transfer file holds (space-transfer.ts) is added after the others, with its folders, tabs, split views and
    * archive, and shown. Every id the state already has is made anew. Main process only: the file is read and cleaned there.
    */
   | { type: 'space/import'; aside: AsideSpace }

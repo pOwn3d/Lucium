@@ -49,7 +49,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({})
     expect(markup).toContain('title="Masquer la barre latérale · ⌘S"')
     expect(markup).toContain('title="Infos et protection du site · ⇧⌘I"')
-    expect(markup).toContain('title="Tout archiver · ⇧⌘K"')
+    expect(markup).toContain('title="Tout fermer · ⇧⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⇧⌘J"')
     expect(sidebar({}, { private: true })).toContain('data-tip="Nouvel onglet · ⌘T"')
   })
@@ -58,7 +58,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: 'CmdOrCtrl+Shift+L', siteInfo: 'CmdOrCtrl+Alt+Y', clearToday: 'CmdOrCtrl+Alt+K', downloads: 'CmdOrCtrl+Alt+L' })
     expect(markup).toContain('title="Masquer la barre latérale · ⇧⌘L"')
     expect(markup).toContain('title="Infos et protection du site · ⌥⌘Y"')
-    expect(markup).toContain('title="Tout archiver · ⌥⌘K"')
+    expect(markup).toContain('title="Tout fermer · ⌥⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⌥⌘L"')
     expect(sidebar({ newTab: 'CmdOrCtrl+Alt+T' }, { private: true })).toContain('data-tip="Nouvel onglet · ⌥⌘T"')
   })
@@ -67,7 +67,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: '', siteInfo: '', clearToday: '', downloads: '' })
     expect(markup).toContain('title="Masquer la barre latérale"')
     expect(markup).toContain('title="Infos et protection du site"')
-    expect(markup).toContain('title="Tout archiver"')
+    expect(markup).toContain('title="Tout fermer"')
     expect(markup).toContain('data-tip="Téléchargements"')
     expect(sidebar({ newTab: '' }, { private: true })).toContain('data-tip="Nouvel onglet"')
   })
@@ -87,8 +87,8 @@ describe('a name followed by the shortcut of its command', () => {
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: shortcutSuffix('developerMode', { developerMode: 'Ctrl+Alt+D' }, 'darwin') })).toMatch(/^Mode développeur pour ce site \(⌃⌥D\) : /)
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: '' })).toMatch(/^Mode développeur pour ce site : /)
     // The notes entry moved from File to Tools with the twelve menus of the menu bar (MENUS.md § 3).
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Outils › Notes (⇧⌘E) l’ouvre sur celles de la page')
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Outils › Notes l’ouvre sur celles de la page')
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Page › Outils › Notes (⇧⌘E) l’ouvre sur celles de la page')
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Page › Outils › Notes l’ouvre sur celles de la page')
   })
 
   it('is what the mini window, the site panel, the setting of the notes and the empty window hand their texts', () => {
@@ -109,13 +109,13 @@ describe('the texts of the interface', () => {
    */
   const WRITTEN_KEYS = new Set([
     // Keys that are not commands of the table: the editors of the annotation and of the notes, the find panel, the fixed entries of the menus.
-    'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
+    'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
     // The line under the find field: Return and its reverse are fixed; the keys of « next » and « previous » are variables, as the user set them.
     'panels.aide-recherche',
     'annotate-sheet.au-clavier', 'boost-editor.tab-indente-sortie',
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
-    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
-    'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
+    'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
+    'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
     'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
     // The keys of a list of the Settings, not commands of the table.
     'tab-card.clavier',
@@ -130,9 +130,8 @@ describe('the texts of the interface', () => {
     'features.un-clic-sur-un-lien-avec-enfoncees-ouvre-une', 'arc-guide.coup-d-oeil-texte', 'features.coup-d-oeil-avec-maj-clic-sur-un-lien', 'settings.coup-d-oeil-avec-maj-clic-sur-un-lien', 'little-arc-settings.le-delai-avant-l-archivage-d-une-fenetre', 'little-arc-settings.maintenez-et-en-cliquant-sur-un-lien', 'little-arc-settings.ouvrir-un-lien-dans-une-mini-fenetre-avec-clic',
     'settings.ouvrir-en-arriere-plan-les-liens-ouverts', 'little-arc-settings.liens-nouvel-onglet-en-mini-fenetre-aide', 'features.liens-nouvel-onglet-en-mini-fenetre', 'key-ext-settings.keys-les-touches-sont-laissees-a-la-page',
     // Sentences of the Settings and of the list of the functions that explain a function by its default key.
-    'features.la-barre-de-commandes-en-mode-onglets-sur-tous-les', 'features.les-liens-copies-c-menus-perdent-utm-fbclid-et', 'features.panneau-de-vignettes-tenu-tant-que-est-enfonce', 'features.tab-dans-l-ordre-d-utilisation-recente',
-    'features.une-feuille-qui-liste-les-raccourcis-par-contexte', 'search-settings.info-regex', 'settings.agrandit-la-barre-laterale-la-barre-d', 'settings.garde-avec-l-archive-jusqu-a-20-adresses',
-    'settings.sur-la-premiere-page-d-un-onglet-ouvert', 'settings-shortcuts.ctrl-tab-ordre-recent-aide', 'settings-shortcuts.raccourcis-du-systeme-repris',
+    'features.les-liens-copies-c-menus-perdent-utm-fbclid-et', 'features.panneau-de-vignettes-tenu-tant-que-est-enfonce', 'features.tab-dans-l-ordre-d-utilisation-recente',
+    'search-settings.info-regex', 'settings.agrandit-la-barre-laterale-la-barre-d', 'settings-shortcuts.ctrl-tab-ordre-recent-aide', 'settings-shortcuts.raccourcis-du-systeme-repris',
     'site-privacy-settings.desactive-par-defaut-quand-le-dernier', 'spaces-settings.la-fenetre-est-inversee-barre-laterale',
     // The one line of help of a row whose whole text above names the same key: a fixed key (⌥⌘M from any application, ⌥⌘-click), a modifier held
     // (the Vim keys), or the key the setting is about (⌃Tab, against ⌘Tab of macOS).

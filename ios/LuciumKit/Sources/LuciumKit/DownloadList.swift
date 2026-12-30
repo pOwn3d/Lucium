@@ -1,8 +1,8 @@
 import Foundation
 
 /// One line of the list of downloads.
-public struct DownloadItem: Equatable, Identifiable, Sendable {
-    public enum Phase: Equatable, Sendable { case running, finished, failed, cancelled }
+public struct DownloadItem: Equatable, Identifiable, Codable, Sendable {
+    public enum Phase: String, Equatable, Codable, Sendable { case running, finished, failed, cancelled }
 
     public let id: String
     /// The name of the file in the downloads folder; empty until the destination is chosen.
@@ -20,6 +20,14 @@ public struct DownloadItem: Equatable, Identifiable, Sendable {
     public var failure: String?
     /// Whether WebKit gave back what a resumption needs.
     public var canResume: Bool
+    /// Asked by a private tab: the line is never written to disk and goes with the last private tab.
+    public var isPrivate = false
+    /// Whether the file of this name in the folder is still the one of this line. False once its partial file is gone, or another line took the name:
+    /// removing such a line must not touch the file. Nil in a list written before the flag existed.
+    public var ownsFile: Bool?
+
+    /// Whether the line may open or remove the file it names.
+    public var holdsFile: Bool { !fileName.isEmpty && ownsFile != false }
 
     /// How far the download is, from 0 to 1; `nil` while the size is unknown.
     public var fraction: Double? {
@@ -36,6 +44,8 @@ public struct DownloadItem: Equatable, Identifiable, Sendable {
 /// turn a finished line into a running one or a cancelled one into a failed one.
 public struct DownloadList: Equatable, Sendable {
     public private(set) var items: [DownloadItem] = []
+    /// The file the list is kept in from one launch to the next.
+    public static let fileName = "downloads.json"
 
     public init() {}
 
@@ -46,10 +56,10 @@ public struct DownloadList: Equatable, Sendable {
     public var hasEnded: Bool { items.contains { $0.phase != .running } }
 
     /// A download starts: it goes to the top.
-    public mutating func begin(id: String, source: String, spaceId: String = "") {
+    public mutating func begin(id: String, source: String, spaceId: String = "", isPrivate: Bool = false) {
         guard item(id) == nil else { return }
         items.insert(DownloadItem(id: id, fileName: "", source: source, spaceId: spaceId, phase: .running, receivedBytes: 0, totalBytes: 0, failure: nil,
-                                  canResume: false), at: 0)
+                                  canResume: false, isPrivate: isPrivate), at: 0)
     }
 
     /// The lines the person may see: those of the spaces `isCovered` does not name. Everything that shows downloads reads this, never `items`.
@@ -58,7 +68,30 @@ public struct DownloadList: Equatable, Sendable {
     }
 
     /// The destination is chosen. Also used when a download is resumed under the same line.
-    public mutating func named(id: String, fileName: String) { change(id) { $0.fileName = fileName } }
+    /// An older line of the same name (the volume does not tell `a.pdf` from `A.PDF`) no longer owns the file: a name is only given again when nothing
+    /// is at it.
+    public mutating func named(id: String, fileName: String) {
+        guard item(id) != nil else { return }
+        for index in items.indices where items[index].id != id && items[index].fileName.lowercased() == fileName.lowercased() {
+            drop(at: index)
+        }
+        change(id) {
+            $0.fileName = fileName
+            $0.ownsFile = true
+        }
+    }
+
+    /// The file of a line is gone (its partial file was removed, or never written).
+    public mutating func lostFile(id: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        drop(at: index)
+    }
+
+    /// Without its file there is nothing to resume into either.
+    private mutating func drop(at index: Int) {
+        items[index].ownsFile = false
+        items[index].canResume = false
+    }
 
     public mutating func progress(id: String, received: Int64, total: Int64) {
         change(id, onlyWhileRunning: true) {
@@ -103,6 +136,40 @@ public struct DownloadList: Equatable, Sendable {
         items[index].phase = .running
         items[index].failure = nil
         items[index].canResume = false
+    }
+
+    /// The lines of private tabs go (the last private tab was closed).
+    public mutating func forgetPrivate() { items.removeAll { $0.isPrivate } }
+
+    /// What is written to disk: nothing of a private tab.
+    public var kept: [DownloadItem] { items.filter { !$0.isPrivate } }
+
+    /// Whether what is on disk no longer says the list as it is. The bytes received do not count: they change many times a second.
+    public func differsOnDisk(from earlier: DownloadList) -> Bool {
+        func written(_ list: DownloadList) -> [String] { list.kept.map { "\($0.id)\u{0}\($0.phase.rawValue)\u{0}\($0.fileName)\u{0}\($0.canResume)\u{0}\($0.holdsFile)" } }
+        return written(self) != written(earlier)
+    }
+
+    /// The list of a previous run. A line that was running then did not survive it: it failed, and can be taken up again only when `resumable` holds
+    /// what a resumption needs.
+    public init(restoring kept: [DownloadItem], resumable: (String) -> Bool) {
+        var owned: Set<String> = []  // newest first: the first line of a name is the one whose file is there
+        items = kept.filter { !$0.isPrivate }.map { line in
+            var line = line
+            // A list written before `ownsFile`: a line that was running has its partial file; one that had failed for good had it removed.
+            if line.ownsFile == nil, line.phase == .running { line.ownsFile = true }
+            if line.ownsFile == nil, line.phase == .failed, !line.canResume, !resumable(line.id) { line.ownsFile = false }
+            if line.phase == .running { line.phase = .failed }
+            if line.holdsFile, !owned.insert(line.fileName.lowercased()).inserted { line.ownsFile = false }
+            line.canResume = line.phase == .failed && line.ownsFile != false && resumable(line.id)
+            return line
+        }
+    }
+
+    /// A failed line has what a resumption needs.
+    public mutating func canBeResumed(id: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }), items[index].phase == .failed else { return }
+        items[index].canResume = true
     }
 
     public mutating func remove(id: String) { items.removeAll { $0.id == id } }

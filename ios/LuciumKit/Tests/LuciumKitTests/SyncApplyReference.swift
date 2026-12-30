@@ -284,17 +284,25 @@ enum SyncApplyReference {
             }
         }
         let spacesBefore = Set(lists.spaces.map(\.id))
+        var unpinned: [String] = []
         for removal in patch.removals {
             switch removal.kind {
             case .space:
                 // A state is never left with no space: the last one stays, whatever the merge says.
                 if lists.spaces.count > 1 { remove(&lists.spaces, removal) }
             case .folder: remove(&lists.folders, removal)
-            case .tab: remove(&lists.tabs, removal)
+            case .tab:
+                // A pinned tab goes to the archive once the lists are read back (`finish`), or with its space (below).
+                if let tab = lists.tabs.first(where: { SyncCanonical.identical($0.id, removal.id) }), unchanged(tab.fields, expect: removal.expect, names: removal.expect.keys) { unpinned.append(tab.id) }
             case .favorite: remove(&lists.favorites, removal)
             case .archived: remove(&lists.archive, removal)
             case .todayTab: break
             }
+        }
+        let spacesGone = spacesBefore.subtracting(lists.spaces.map(\.id))
+        lists.tabs.removeAll { slot in
+            guard unpinned.contains(slot.id), case .string(let space)? = slot.fields["spaceId"] else { return false }
+            return spacesGone.contains(space)
         }
         keepOpenTabsOfRemovedSpaces(&lists, removed: spacesBefore.subtracting(lists.spaces.map(\.id)), active: state.activeSpaceId, now: now)
         for key in patch.order.keys.sorted(by: { SyncCanonical.compare($0, $1) < 0 }) { applyOrder(key, ids: patch.order[key] ?? [], to: &lists) }
@@ -306,7 +314,7 @@ enum SyncApplyReference {
             if case .string(let name)? = slot.fields["profileId"] { profile = name }
             return seen.insert(profile + "\u{0}" + url).inserted
         }
-        return finish(lists, patch: patch, state: state, rejected: rejected)
+        return finish(lists, patch: patch, state: state, unpinned: unpinned, now: now, rejected: rejected)
     }
 
     /// The open tabs (the ones of Today: pinned tabs are synchronised, and went with the space on the other device too) of the spaces a patch has removed go to the archive before the
@@ -336,7 +344,7 @@ enum SyncApplyReference {
     }
 
     /// What the typed lists and the settings become, and what no longer points at anything is cut.
-    private static func finish(_ lists: Lists, patch: SyncPatch, state: BrowserState, rejected: [String]) -> Outcome {
+    private static func finish(_ lists: Lists, patch: SyncPatch, state: BrowserState, unpinned: [String], now: Double, rejected: [String]) -> Outcome {
         var rejected = rejected
         var next = state
         func fold<T>(_ list: [Slot<T>], _ read: ([String: JSONValue]) -> T?, label: String) -> [T] {
@@ -371,6 +379,7 @@ enum SyncApplyReference {
         if folders != state.folders { next.folders = folders }
         if favorites != state.favorites { next.favorites = favorites }
         if archive != state.archive { next.archive = archive }
+        for id in unpinned.sorted(by: { a, b in (next.tabs.firstIndex { $0.id == a } ?? 0) < (next.tabs.firstIndex { $0.id == b } ?? 0) }) { next.archive(tabIds: [id], source: .sync, now: now) }
         applySettings(patch.settings, to: &next, rejected: &rejected)
         for id in spaceIDs where next.activeTabBySpace[id] == nil { next.activeTabBySpace[id] = .some(nil) }
         for id in next.activeTabBySpace.keys.filter({ !spaceIDs.contains($0) }) { next.activeTabBySpace[id] = nil }

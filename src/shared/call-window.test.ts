@@ -94,7 +94,7 @@ describe('what the band and the keys may ask', () => {
 describe('the shortcuts of the menus that would hang up, pressed in the mini window', () => {
   const press = (key: string, extra: Partial<{ meta: boolean; control: boolean; shift: boolean; alt: boolean }> = {}) => ({ type: 'keyDown', key, code: '', meta: true, control: false, shift: false, alt: false, ...extra })
 
-  it('closes the mini window on the shortcut the user gave « Archiver l’onglet », and still on ⌘W', () => {
+  it('closes the mini window on the shortcut the user gave « Fermer l’onglet », and still on ⌘W', () => {
     expect(callKey(press('e'), 'darwin', { closeTab: 'CmdOrCtrl+E' })).toBe('close')
     expect(callKey(press('w'), 'darwin', { closeTab: 'CmdOrCtrl+E' })).toBe('close')
     expect(callKey(press('e'), 'darwin')).toBeNull()
@@ -112,7 +112,7 @@ describe('the shortcuts of the menus that would hang up, pressed in the mini win
     expect(callKey(press('r'), 'darwin', { reload: 'CmdOrCtrl+J' })).toBeNull()
   })
 
-  it('keeps « Tout archiver » and the clearing of the site’s data, which unload the tab too', () => {
+  it('keeps « Fermer les onglets d’Aujourd’hui » and the clearing of the site’s data, which unload the tab too', () => {
     expect(callKey(press('K', { shift: true }), 'darwin')).toBe('swallow')
     expect(callKey(press('X', { shift: true }), 'darwin')).toBe('swallow')
   })

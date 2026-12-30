@@ -4,9 +4,10 @@ export const WEB_SCHEMES = ['http', 'https'] as const
 
 /**
  * What a request to make Lucium the default browser came to. `done`: the system took it (macOS asks for a confirmation of its own). `system-settings`: the
- * system does not let an application choose for the user (Windows), so Settings was opened on Lucium and the choice is the user's to make. `failed`: nothing happened.
+ * system does not let an application choose for the user (Windows), so Settings was opened on Lucium and the choice is the user's to make. `failed`: nothing happened;
+ * `failed-appimage`: the same from an AppImage, which installs no desktop entry the system could name.
  */
-export type DefaultBrowserOutcome = 'done' | 'system-settings' | 'failed'
+export type DefaultBrowserOutcome = 'done' | 'system-settings' | 'failed' | 'failed-appimage'
 
 /**
  * The schemes the running application may register for. None from a development copy of Electron (`pnpm dev`, `pnpm start`): its generic identifier

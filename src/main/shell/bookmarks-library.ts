@@ -3,7 +3,6 @@
 // only its links are kept, as data), and the entries go to the reducer, which checks each one again. A private window keeps no library, so it
 // neither imports nor exports. What the file holds is hostile: see parseNetscapeBookmarks for the bounds on tags, depth and number of elements.
 
-import { writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { dialog, type BrowserWindow } from 'electron'
@@ -18,6 +17,7 @@ import { decodeFileText } from '../importers/text-encoding'
 import { fileFailureMessage, readBoundedText } from './bounded-file'
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
+import { replaceFileDurably } from '../durable-write'
 import { noteExport } from './file-library'
 
 /** The largest bookmarks file read: browsers write a few hundred kilobytes for tens of thousands of bookmarks. */
@@ -103,7 +103,7 @@ async function exportLibrary(target: LibraryTarget): Promise<BookmarksTransferRe
   })
   if (saved.canceled || !saved.filePath) return { ok: false, message: '' }
   try {
-    await writeFile(saved.filePath, html, 'utf8')
+    replaceFileDurably(saved.filePath, html)
     noteExport(saved.filePath)
   } catch (error) {
     console.error(`[bookmarks] cannot write ${saved.filePath}:`, error)

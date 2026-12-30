@@ -25,3 +25,20 @@ public enum DownloadPolicy {
         !canShowMIMEType || isAttachment(contentDisposition: contentDisposition)
     }
 }
+
+/// What the person is asked before a file is downloaded: a page, or a frame in it, never puts a file on the phone by itself.
+public struct DownloadQuestion: Equatable, Sendable {
+    public let name: String
+    public let host: String
+    /// The size the server announced, or nil when it said none.
+    public let bytes: Int64?
+    /// The space of the page that asked: the question names the file and the site, so it goes when the lock covers that space.
+    public let spaceId: String
+
+    public init(name: String, host: String, expectedLength: Int64, spaceId: String) {
+        self.name = name
+        self.host = host
+        bytes = expectedLength > 0 ? expectedLength : nil
+        self.spaceId = spaceId
+    }
+}

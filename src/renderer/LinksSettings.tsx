@@ -8,7 +8,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { LinkRoute, Settings } from '@shared/model'
 import { routeTargetLabel } from '@shared/sessions'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
-import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
+import { pageToggleShortcut } from '@shared/page-annotate'
 import { platformOf } from '@shared/platform'
 import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
@@ -107,7 +107,7 @@ export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
       label={t('settings.annoter-depuis-toute-application')}
       hint={withCaution(t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre'), muted)}
       more={t('settings.annoter-depuis-toute-application-aide')}
-      shortcut={acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platformOf(snapshot.platform))}
+      shortcut={acceleratorKeys(pageToggleShortcut(platformOf(snapshot.platform)), platformOf(snapshot.platform))}
       checked={snapshot.state.settings.annotateGlobalShortcut}
       onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}
     />

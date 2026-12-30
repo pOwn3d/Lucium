@@ -7,7 +7,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, sy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { replaceFileDurably, writeAllSync, writeDurableFile } from './durable-write'
+import { replaceFileDurably, writeAllSync, writeDurableFile, writeDurableFileAsync } from './durable-write'
 import { expectMode } from './windows.test-support'
 import { LockStore } from './lock-store'
 import { PasswordVault, VaultError } from './password-vault'
@@ -19,7 +19,21 @@ import { record } from '@shared/download-resume-support'
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
-  return { ...actual, writeSync: vi.fn(actual.writeSync), linkSync: vi.fn(actual.linkSync) }
+  return { ...actual, writeSync: vi.fn(actual.writeSync), linkSync: vi.fn(actual.linkSync), fsyncSync: vi.fn(actual.fsyncSync), closeSync: vi.fn(actual.closeSync), renameSync: vi.fn(actual.renameSync) }
+})
+// The same for the asynchronous writer: what it does to its file handle is noted, in order.
+const asyncCalls = vi.hoisted(() => [] as string[])
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>()
+  const open: typeof actual.open = async (...args) => {
+    const file = await actual.open(...args)
+    for (const name of ['writeFile', 'sync', 'close'] as const) {
+      const call = (file[name] as (...given: unknown[]) => Promise<void>).bind(file)
+      Object.assign(file, { [name]: (...given: unknown[]) => (asyncCalls.push(name), call(...given)) })
+    }
+    return file
+  }
+  return { ...actual, open }
 })
 const real = await vi.importActual<typeof nodeFs>('node:fs')
 
@@ -37,6 +51,9 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'lucium-durable-'))
   vi.mocked(nodeFs.writeSync).mockImplementation(real.writeSync)
   vi.mocked(nodeFs.linkSync).mockImplementation(real.linkSync)
+  vi.mocked(nodeFs.fsyncSync).mockImplementation(real.fsyncSync)
+  vi.mocked(nodeFs.closeSync).mockImplementation(real.closeSync)
+  vi.mocked(nodeFs.renameSync).mockImplementation(real.renameSync)
 })
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
@@ -95,6 +112,27 @@ describe('writeDurableFile', () => {
     } finally {
       real.closeSync(fd)
     }
+  })
+})
+
+// fsync waits for the disk: on a loaded machine the default 5 s is passed.
+describe('on the disk before it takes the place of the file', { timeout: 30_000 }, () => {
+  it('writes, flushes, closes, then renames', () => {
+    const order: string[] = []
+    vi.mocked(nodeFs.writeSync).mockImplementation(((...args: Parameters<typeof real.writeSync>) => (order.push('write'), real.writeSync(...args))) as typeof nodeFs.writeSync)
+    vi.mocked(nodeFs.fsyncSync).mockImplementation((fd) => (order.push('fsync'), real.fsyncSync(fd)))
+    vi.mocked(nodeFs.closeSync).mockImplementation((fd) => (order.push('close'), real.closeSync(fd)))
+    vi.mocked(nodeFs.renameSync).mockImplementation((from, to) => (order.push('rename'), real.renameSync(from, to)))
+    replaceFileDurably(join(dir, 'state.json'), 'text')
+    // The folder is flushed after the rename (not on Windows, where a folder cannot be opened).
+    expect(order).toEqual(['write', 'fsync', 'close', 'rename', ...(process.platform === 'win32' ? [] : ['fsync', 'close'])])
+  })
+
+  it('the asynchronous writer too', async () => {
+    asyncCalls.length = 0
+    await writeDurableFileAsync(join(dir, 'state.json.tmp'), 'text')
+    // The caller renames once this resolves: everything is flushed and closed by then.
+    expect(asyncCalls).toEqual(['writeFile', 'sync', 'close'])
   })
 })
 

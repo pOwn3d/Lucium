@@ -430,7 +430,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
       ['suggestTabs', 'zzsrc open', (r) => r.label === 'zzsrc open' && !r.detail.includes('·')],
       ['suggestHistory', 'zzsrc history', (r) => r.label === 'zzsrc history' && r.detail.startsWith('Historique')],
       ['suggestArchive', 'zzsrc archived', (r) => r.label === 'zzsrc archived' && r.detail.startsWith('Archivé')],
-      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('Lire plus tard')]
+      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('Liste de lecture')]
     ]
     // the pages of the history are asked of the main process, which this counts
     const realHistory = browser.searchHistory.bind(browser)
@@ -496,7 +496,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     const swc = sw?.webContents
     if (swc) {
       await waitFor(() => evaluate<boolean>(swc, OPEN_MORE_SETTINGS), 6000)
-      const wanted = ['Pages de l’historique', 'Onglets ouverts', 'Onglets archivés', 'Pages à lire plus tard', 'Suggestions du moteur pendant la frappe', frenchSpaces('Mots-clés avec « ! » (!w planète)'), 'Calculatrice (12*(3+4))', 'Proposer d’ajouter la recherche d’un site']
+      const wanted = ['Pages de l’historique', 'Onglets ouverts', 'Onglets archivés', 'Pages de la liste de lecture', 'Suggestions du moteur pendant la frappe', frenchSpaces('Mots-clés avec « ! » (!w planète)'), 'Calculatrice (12*(3+4))', 'Proposer d’ajouter la recherche d’un site']
       const switches = () => evaluate<string[]>(swc, `[...document.querySelectorAll('.settings-content input[role="switch"]')].map((e) => e.getAttribute('aria-label') ?? '')`)
       await waitFor(async () => {
         const now = await switches()

@@ -379,17 +379,19 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
       notify: () => true,
       remember: () => undefined
     })
+    // The two timers the gate of the function starts, whatever their callbacks look like.
+    const UPDATE_TIMERS = /^gate:auto-update\n(timeout|interval)\n/
     set({ [autoUpdateKey(process.platform)]: false })
     // No wait: the gate decides as it is made (feature-gate.ts), and the feed is asked only from the two timers it would start, counted here.
     gateAutoUpdate(gates, updater)
-    check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(/this\.check\(\)/) === 0, `${feed.hits.length} ${tracker.describe(/this\.check\(\)/)}`)
+    check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(UPDATE_TIMERS) === 0, `${feed.hits.length} ${tracker.describe(UPDATE_TIMERS)}`)
     set({ [autoUpdateKey(process.platform)]: true })
-    check('auto-update: switched on, it owns its two timers', tracker.count(/this\.check\(\)/) === 2, tracker.describe(/this\.check\(\)/))
+    check('auto-update: switched on, it owns its two timers', tracker.count(UPDATE_TIMERS) === 2, tracker.describe(UPDATE_TIMERS))
     check('auto-update: …and asks the feed soon, then again at each period', await waitFor(() => feed.hits.length >= 2, 4000), `${feed.hits.length} requests`)
     // No wait: switching off clears the two timers at once (auto-update.ts, `stop`), and they are the only way the feed is asked.
     set({ [autoUpdateKey(process.platform)]: false })
     const asks = feed.hits.length
-    check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(/this\.check\(\)/) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(/this\.check\(\)/)}`)
+    check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(UPDATE_TIMERS) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(UPDATE_TIMERS)}`)
     set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on again, it asks again', await waitFor(() => feed.hits.length > asks, 4000), `${feed.hits.length}/${asks}`)
     set({ [autoUpdateKey(process.platform)]: false })
@@ -453,7 +455,7 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     const back = { sleep: madeBy('sleep', 'sleepSweep'), archive: madeBy('auto-archive', 'archiveSweepTick'), little: madeBy('little-archive', 'littleArcSweep'), cards: madeBy('hover-cards', 'Thumbnails'), favicons: madeBy('favicons', 'FaviconService'), backups: madeBy('auto-backup', 'SessionBackups') }
     check('all on again: the same features are back', Object.values(back).every((pattern) => tracker.count(pattern) >= 1), JSON.stringify(Object.fromEntries(Object.entries(back).map(([name, pattern]) => [name, tracker.count(pattern)]))))
     gates.disposeAll()
-    check('the exit of the application stops what the gates started', tracker.count(back.backups) === 0 && tracker.count(/this\.check\(\)/) === 0 && win.listenerCount('resize') === baseline.resize, tracker.describe(back.backups))
+    check('the exit of the application stops what the gates started', tracker.count(back.backups) === 0 && tracker.count(UPDATE_TIMERS) === 0 && win.listenerCount('resize') === baseline.resize, tracker.describe(back.backups))
 
     // ---- 9. the switches in the Settings window ----
     await smokePane(ctx, check, set)
@@ -530,19 +532,19 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   check('Vie privée et sécurité is shown', await show('protection'), JSON.stringify(await current()))
   const lockRow = await run<{ switches: number; button: boolean } | null>(
     wc,
-    `(() => { const group = document.querySelector('.pref-section#lock'); const row = group?.querySelector('.pref-row[data-setting~="lockEnabled"]'); return row ? { switches: group.querySelectorAll('input[role=switch]').length, button: [...row.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Choisir une phrase…') } : null })()`
+    `(() => { const group = document.querySelector('.pref-section#lock'); const row = group?.querySelector('.pref-row[data-setting~="lockEnabled"]'); return row ? { switches: group.querySelectorAll('input[role=switch]').length, button: [...row.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Choisir un code de verrouillage…') } : null })()`
   )
   check('the lock has its row in the group “Verrouillage”, with a button that asks for a phrase and no switch', lockRow?.switches === 0 && lockRow.button === true, JSON.stringify(lockRow))
   const pressIn = (scope: string, text: string) => run<boolean>(wc, `(() => { const b = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); if (!b || b.disabled) return false; b.click(); return true })()`)
   // The phrase is asked by a sheet of its own (§ 12.2), next to the group and not inside it.
   const phraseSheet = '[data-sheet="lock-phrase"]'
-  const asksPhrase = `[...document.querySelectorAll('${phraseSheet} label')].some((l) => l.textContent === 'Nouvelle phrase' && l.control?.type === 'password')`
-  const asked = (await pressIn('.pref-section#lock', 'Choisir une phrase…')) && (await waitFor(() => run<boolean>(wc, asksPhrase), 3000))
+  const asksPhrase = `[...document.querySelectorAll('${phraseSheet} label')].some((l) => l.textContent === 'Nouveau code de verrouillage' && l.control?.type === 'password')`
+  const asked = (await pressIn('.pref-section#lock', 'Choisir un code de verrouillage…')) && (await waitFor(() => run<boolean>(wc, asksPhrase), 3000))
   // The witness: what the click sent, it sent while it ran; a question asked after it on the same channel is answered once the main process has handled it.
   await run(wc, 'window.lucium.getSnapshot().then(() => 0)')
   check('…a click on it asks for the phrase and changes nothing by itself', asked && settings().lockEnabled === lockBefore)
   await pressIn(phraseSheet, 'Annuler')
-  check('…and “Annuler” puts the button back', await waitFor(() => run<boolean>(wc, `!document.querySelector('${phraseSheet}') && [...document.querySelectorAll('.pref-section#lock button')].some((b) => b.textContent.trim() === 'Choisir une phrase…')`), 3000))
+  check('…and “Annuler” puts the button back', await waitFor(() => run<boolean>(wc, `!document.querySelector('${phraseSheet}') && [...document.querySelectorAll('.pref-section#lock button')].some((b) => b.textContent.trim() === 'Choisir un code de verrouillage…')`), 3000))
 
   // Each control writes the setting of its feature. The sleep is a preset (PresetSettings.tsx): a group of radio buttons named as the feature, one
   // button per level, at the top of its group.

@@ -6,10 +6,12 @@ import './forced-colors.css'
 import './private'
 import { lockDocumentDrops } from './surface'
 import { api } from './api'
+import { installTips } from './tip-delegate'
 import { cycleKeyRelay } from './cycle-key-relay'
 import { keepEarlyRequests } from './overlay-requests'
 
 lockDocumentDrops()
+installTips()
 // A panel asked for before the layer is mounted is drawn once it is (overlay-requests.ts).
 keepEarlyRequests()
 

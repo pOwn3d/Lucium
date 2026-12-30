@@ -67,6 +67,6 @@ describe('the menus the answers of the search name', () => {
 
   it('would see a menu that does not exist', () => {
     expect(find(menuBar(), ['Fichier', 'Importer depuis un autre navigateur…'])).toBeUndefined()
-    expect(find(menuBar(), ['Lucium', 'Importer depuis un autre navigateur…'])).toBeDefined()
+    expect(find(menuBar(), ['Fichier', 'Importer et exporter', 'Importer depuis un autre navigateur…'])).toBeDefined()
   })
 })

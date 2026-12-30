@@ -276,7 +276,8 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     const actions = parseSessionActions(raw)
     if (!actions) return console.warn(`[media] page ${this.id} reported something that is not a list of actions`)
     this.trackActions = actions
-    this.callSession = parseCallSession(raw)
+    // A page says it is in a call by itself: only one that was given the camera, the microphone or a screen is believed.
+    this.callSession = this.capturing ? parseCallSession(raw) : null
     this.events.update({ trackActions: actions, callSession: this.callSession })
   }
   async controlMedia(command: 'play' | 'pause' | 'previous' | 'next' | 'rewind' | 'forward' | CallControlKind): Promise<boolean> {

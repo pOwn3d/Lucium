@@ -25,6 +25,7 @@ import { ExtensionLedger } from './extension-ledger'
 import { type EceRouter } from './ece-router'
 import { WebStore } from './web-store'
 import { ExtensionPreloads } from './extension-runtime'
+import { extensionLogWanted } from '../runtime'
 import { SwitchedPreload } from './switched-preload'
 import { SIGN_IN_PRELOAD_EXCLUDES } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
@@ -78,7 +79,7 @@ export function normalizeTabCall(arg: unknown): unknown {
 }
 
 /** Diagnostics switch: print the console of extension workers and pages (LUCIUM_EXT_LOG=1). */
-export const EXTENSION_LOG = process.env['LUCIUM_EXT_LOG'] === '1'
+export const EXTENSION_LOG = extensionLogWanted()
 
 export const LOG_START = Date.now()
 
@@ -525,6 +526,8 @@ export abstract class ElectronEngineBase {
     // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
     // A server's login for a window that is not a tab is answered by the extensions of its session, or left to be refused (http-login.ts).
     app.on('login', (event, contents, details, info, callback) => {
+      // A popup has no `login` listener of its own (popup-windows.ts) and is upgraded like a tab: HTTPS first is told here, for it too.
+      if (contents && !info.isProxy) this.upgrades.loginAsked(contents.id, details.url)
       const question = { preventDefault: () => event.preventDefault(), contents, details, info, callback }
       if (!answerServerLogin(question, (ses, url) => listenerLogins.take(ses, url, Date.now()))) this.proxyPilots.login(question)
     })
@@ -602,6 +605,8 @@ export abstract class ElectronEngineBase {
 
   /** The sessions that already load `window.chrome.app` into their pages. */
   protected readonly chromeAppSessions = new WeakSet<Session>()
+  /** The channel of a refused protected playback has its listener. */
+  protected protectedPlaybackHeard = false
 
   /** The sessions that load the password bridge into their pages now (the bridge is registered only while the password manager is on). */
   protected readonly passwordSessions = new Set<Session>()

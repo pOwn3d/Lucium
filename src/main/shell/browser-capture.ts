@@ -6,12 +6,14 @@ import type { StoreViewRect } from '@shared/store-view'
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
 import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
+import { tabHistory } from '../tab-history-store'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { paneContent } from '@shared/split'
 import type { HistoryEntry, TabItem } from '@shared/model'
 import { exportableHistory } from '@shared/history-csv'
 import { internalPageUrl, type ExtensionsTarget } from '@shared/extension-page'
-import { isInternalPageUrl } from '@shared/internal-page'
+import { HELP_PAGE_URL, isHelpPageUrl, isInternalPageUrl } from '@shared/internal-page'
+import type { HelpSection } from '@shared/help-document'
 import { t } from '@shared/i18n'
 import type { InternalTabFacts } from './internal-page-ipc'
 import type { PictureSize } from '@shared/annotate'
@@ -33,7 +35,7 @@ import { getLockService } from '../lock-service'
 import { historyRangeBounds, purgeCutoff, type HistoryRange } from '@shared/history-range'
 
 /** The pages of a profile last visited from `from` to `to` forgotten, with their trace in the page index and in the ranking of the command bar. */
-function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId: string, what: string): number {
+function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId: string, what: string, iconsBefore?: number): number {
   if (!knownProfiles(browser['store'].get()).includes(profileId)) {
     console.warn(`[history] ${what} was to be forgotten in the profile ${JSON.stringify(profileId.slice(0, 64))}, which does not exist: nothing is forgotten`)
     return 0
@@ -42,8 +44,12 @@ function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId
   // The pages leave the ranking of the command bar with the history: read before they go, the same ones (those the lock lets be read).
   const urls = log.between(from, to).map((page) => page.url)
   const gone = log.removeBetween(from, to)
+  tabHistory().forgetUrls(profileId, urls)
+  browser['forgetDownloads']({ profileId, from, to })
   for (const url of urls) getPageIndex()?.of(profileId).remove(url)
   if (urls.length > 0) browser['dispatch']({ type: 'commandbar/forget', profileId, urls })
+  // Whatever the span held: a profile that keeps no history has copies of icons all the same.
+  browser['forgetSiteIcons'](profileId, iconsBefore)
   return gone
 }
 
@@ -273,6 +279,8 @@ export abstract class BrowserCapture extends BrowserReload {
     let aside = false
     if (undoable) aside = log.removeKept(url)
     else log.remove(url)
+    tabHistory().forgetUrls(id, [url])
+    this.forgetSiteIcons(id)
     if (aside) forgottenRanking.keep(id, url, count)
     else forgottenRanking.drop(id, url)
     if (count > 0) this.dispatch({ type: 'commandbar/forget', profileId: id, urls: [url] })
@@ -289,6 +297,7 @@ export abstract class BrowserCapture extends BrowserReload {
       return false
     }
     const back = this.history.of(profileId).putBack(url)
+    if (back) tabHistory().recallUrl(profileId, url)
     // Taken in every case: a page the history no longer gives back (the time is up, a wider erasure took it) does not come back in the ranking.
     const count = forgottenRanking.take(profileId, url)
     if (back && count > 0) this.dispatch({ type: 'commandbar/put-back', profileId, url, count })
@@ -314,7 +323,7 @@ export abstract class BrowserCapture extends BrowserReload {
     const cutoff = purgeCutoff(state.settings.historyKeepDays, now)
     if (cutoff === null) return 0
     let gone = 0
-    for (const profileId of knownProfiles(state)) gone += forgetSpan(this, 0, cutoff, profileId, 'old pages')
+    for (const profileId of knownProfiles(state)) gone += forgetSpan(this, 0, cutoff, profileId, 'old pages', cutoff)
     return gone
   }
 
@@ -376,7 +385,15 @@ export abstract class BrowserCapture extends BrowserReload {
     const scope: ClosedPagesScope = { profileId, ...(site ? { site } : {}) }
     // The lists kept in memory for the sleeping tabs of the profile are history too.
     this.leader.slept.forgetPages(scope)
+    tabHistory().forgetPages(scope)
+    this.forgetDownloads(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
+    this.forgetSiteIcons(profileId)
+    // The hosts held to strict transport security are a record of visits too.
+    const name = site?.host.replace(/:\d+$/, '')
+    void (async () => this.engine.forgetStrictHosts(profileId, name === undefined ? undefined : [name, `www.${name}`]))().catch((error: unknown) => {
+      console.error('[history] the hosts held to strict transport security could not be forgotten:', error)
+    })
     try {
       if ((getSessionBackups()?.forgetPages(scope)?.left ?? 0) === 0) return true
     } catch (error) {
@@ -384,6 +401,15 @@ export abstract class BrowserCapture extends BrowserReload {
     }
     this.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
     return false
+  }
+
+  /** The copies of the icons of sites on the disk, after history was forgotten (see `Engine.forgetSiteIcons`). A private window has none. Never throws. */
+  protected forgetSiteIcons(profileId: string, before?: number): void {
+    if (this.isPrivate()) return
+    void (async () => this.engine.forgetSiteIcons(profileId, before))().catch((error: unknown) => {
+      console.error('[history] the copies of the icons of sites could not be erased:', error)
+      this.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
+    })
   }
 
   // ---- overlay panels ----
@@ -401,7 +427,18 @@ export abstract class BrowserCapture extends BrowserReload {
   openExtensionsTab(target: ExtensionsTarget = { view: 'list' }): void {
     if (this.isPrivate()) return this.showToast(t('browser.les-extensions-ne-fonctionnent-pas-dans-une'))
     const url = internalPageUrl(target)
-    const existing = this.store.get().tabs.find((tab) => isInternalPageUrl(tab.url) && tab.private !== true)
+    this.showInternalTab(url, (tab) => !isHelpPageUrl(tab))
+  }
+
+  /** The help page (Aide → Premiers pas): the internal page at `/help`, a tab like the Extensions one, opened at `section`. */
+  openHelpTab(section: HelpSection = 'start'): void {
+    if (this.isPrivate()) return
+    this.showInternalTab(`${HELP_PAGE_URL}#${section}`, isHelpPageUrl)
+  }
+
+  /** Selects the tab that already shows an internal page of this kind, sending it to `url`, or opens one in the active space. */
+  private showInternalTab(url: string, kind: (address: string) => boolean): void {
+    const existing = this.store.get().tabs.find((tab) => isInternalPageUrl(tab.url) && kind(tab.url) && tab.private !== true)
     if (!existing) return this.dispatch({ type: 'tab/open', url, allowInternalPages: true })
     // The state first, so that a tab with no page yet (asleep) loads the view asked for when it wakes; a live page is sent there too.
     if (existing.url !== url) {

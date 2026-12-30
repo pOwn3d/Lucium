@@ -228,7 +228,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
 
       savePath = join(work, 'weak.json')
       const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court', confirmation: 'court' })`)
-      check('export: a passphrase that is too short is refused with a sentence, and no file is written', weak.ok === false && /au moins 8/.test(weak.message ?? '') && !existsSync(savePath), JSON.stringify(weak))
+      check('export: a passphrase that is too short is refused with a sentence, and no file is written', weak.ok === false && /au moins 12/.test(weak.message ?? '') && !existsSync(savePath), JSON.stringify(weak))
       const unconfirmed = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)} })`)
       const mistyped = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)}, confirmation: ${JSON.stringify(`${EXPORT_PHRASE}x`)} })`)
       check('export: a passphrase without its confirmation, or with a different one, is refused and no file is written', unconfirmed.ok === false && unconfirmed.reason === 'confirmation-missing' && mistyped.ok === false && mistyped.reason === 'confirmation-different' && !existsSync(savePath), JSON.stringify([unconfirmed, mistyped]))
@@ -244,20 +244,20 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       browser.openOverlay({ panel: 'settings', pane: 'files' })
       await waitFor(() => settingsWindow() !== undefined)
       const sw = settingsWindow()!.webContents
-      await waitFor(async () => (await evaluate<boolean>(sw, `!!document.querySelector('input[aria-label="Chiffrer l’export avec une phrase secrète"]')`)) === true)
+      await waitFor(async () => (await evaluate<boolean>(sw, `!!document.querySelector('input[aria-label="Chiffrer l’export avec un mot de passe"]')`)) === true)
       await waitFor(() => evaluate<boolean>(sw, OPEN_MORE_SETTINGS), 3000)
-      check('export: Settings › Téléchargements et fichiers offers to seal the export, and no passphrase field is there until it is asked for', (await evaluate<boolean>(sw, `!document.querySelector('input[aria-label="Phrase secrète"]')`)) === true)
-      await clickOn(sw, 'input[aria-label="Chiffrer l’export avec une phrase secrète"]')
-      const fieldsShown = await waitFor(async () => (await evaluate<boolean>(sw, `!!document.querySelector('input[aria-label="Phrase secrète"]') && !!document.querySelector('input[aria-label="Confirmer la phrase secrète"]')`)) === true)
+      check('export: Settings › Téléchargements et fichiers offers to seal the export, and no passphrase field is there until it is asked for', (await evaluate<boolean>(sw, `!document.querySelector('input[aria-label="Mot de passe du fichier"]')`)) === true)
+      await clickOn(sw, 'input[aria-label="Chiffrer l’export avec un mot de passe"]')
+      const fieldsShown = await waitFor(async () => (await evaluate<boolean>(sw, `!!document.querySelector('input[aria-label="Mot de passe du fichier"]') && !!document.querySelector('input[aria-label="Confirmer le mot de passe du fichier"]')`)) === true)
       check('export: ticking the box shows the two password fields', fieldsShown)
-      await clickOn(sw, 'input[aria-label="Phrase secrète"]')
+      await clickOn(sw, 'input[aria-label="Mot de passe du fichier"]')
       await typeKeys(sw, EXPORT_PHRASE)
-      await clickOn(sw, 'input[aria-label="Confirmer la phrase secrète"]')
+      await clickOn(sw, 'input[aria-label="Confirmer le mot de passe du fichier"]')
       await typeKeys(sw, `${EXPORT_PHRASE}x`)
       await clickOn(sw, 'button', 'Exporter les données')
       const mismatch = await waitFor(async () => /ne sont pas identiques/.test(await evaluate<string>(sw, `document.querySelector('.pref-error')?.textContent ?? ''`)))
       check('export: two different phrases are refused in the panel, before anything is sent', mismatch && !existsSync(savePath))
-      await clickOn(sw, 'input[aria-label="Confirmer la phrase secrète"]')
+      await clickOn(sw, 'input[aria-label="Confirmer le mot de passe du fichier"]')
       await pressKey(sw, 'End')
       await pressKey(sw, 'Backspace')
       await clickOn(sw, 'button', 'Exporter les données')
@@ -288,7 +288,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       await typeKeys(overlay, 'une mauvaise phrase')
       trace(`typed in the passphrase panel: ${await evaluate<number>(overlay, `document.querySelector('input[name="passphrase"]')?.value.length ?? -1`)} characters`)
       await pressKey(overlay, 'Return')
-      const again = await waitFor(async () => browser.currentPanel() === 'passphrase' && /incorrecte/.test(await panelText()))
+      const again = await waitFor(async () => browser.currentPanel() === 'passphrase' && /incorrect/.test(await panelText()))
       check('restore: a wrong passphrase brings the panel back, saying so', again, await panelText())
       await typeKeys(overlay, EXPORT_PHRASE)
       await pressKey(overlay, 'Return')
@@ -387,8 +387,8 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       browser.dispatch({ type: 'tab/close', id: d.id })
       mine.delete(d.id)
 
-      // A tab put to sleep has no page to read: its entry keeps the address alone, and nothing fails.
-      trace('A tab put to sleep has no page to read: its entry keeps the address al')
+      // A tab put to sleep has no page to read: its entry takes the list its page left when it went (slept-history.ts), and nothing fails.
+      trace('A tab put to sleep has no page to read: its entry takes the list kept')
       const e = await plainTab('/s1')
       await navigate(e, '/s2')
       // The tab on screen is never put to sleep: another one takes its place.
@@ -397,7 +397,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       const warningsBefore = errors.length
       browser.dispatch({ type: 'tab/archive', id: e })
       mine.delete(e)
-      check('reopen: a tab that was asleep is archived with its address alone', slept && !browser.livePageIds().includes(e) && store.get().archive[0]?.history === undefined && store.get().archive[0]?.url === `${base}/s2` && errors.length === warningsBefore, JSON.stringify({ slept, history: store.get().archive[0]?.history, url: store.get().archive[0]?.url, errors: errors.length - warningsBefore }))
+      check('reopen: a tab that was asleep is archived with the pages it had been to', slept && !browser.livePageIds().includes(e) && store.get().archive[0]?.history?.entries.map((entry) => entry.url).join() === `${base}/s1,${base}/s2` && store.get().archive[0]?.history?.index === 1 && store.get().archive[0]?.url === `${base}/s2` && errors.length === warningsBefore, JSON.stringify({ slept, history: store.get().archive[0]?.history, url: store.get().archive[0]?.url, errors: errors.length - warningsBefore }))
 
       browser.dispatch({ type: 'tab/close', id: elsewhere })
       mine.delete(elsewhere)
@@ -577,7 +577,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       await clickOn(ui, '.lock-field')
       await typeKeys(ui, 'une mauvaise phrase')
       await pressKey(ui, 'Return')
-      const wrongShown = await waitFor(async () => /incorrecte/.test(await evaluate<string>(ui, `document.querySelector('.lock-message')?.textContent ?? ''`)))
+      const wrongShown = await waitFor(async () => /incorrect/.test(await evaluate<string>(ui, `document.querySelector('.lock-message')?.textContent ?? ''`)))
       check('lock: a wrong phrase typed on the lock screen is refused, saying how many tries are left', wrongShown && browser.visibleTabIds().length === 0)
       await unlockCall({ target: { scope: 'space', spaceId: lockedSpace }, phrase: 'encore une mauvaise' })
       await unlockCall({ target: { scope: 'space', spaceId: lockedSpace }, phrase: 'et une troisième' })
@@ -709,13 +709,13 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       await waitFor(async () => (await evaluate<boolean>(sw2, `document.querySelector('.pref-section#lock .pref-title')?.textContent === 'Verrouillage'`)) === true)
       // The note says one line; the rest of it (what is not encrypted, how to recover the phrase) waits behind « En savoir plus », in the same section.
       const lockNote = await evaluate<string>(sw2, `[...document.querySelectorAll('.pref-section#lock .pref-note, .pref-section#lock > h3 .pref-more-text p')].map((note) => note.textContent).join(' ')`)
-      check('lock: Settings says it is a lock of the interface, that it does not encrypt cookies, profiles or files, and how to recover a forgotten phrase', /verrou de l’interface/.test(lockNote) && /ne chiffre ni vos cookies, ni vos profils/.test(lockNote) && /supprimez ce fichier/.test(lockNote), lockNote.slice(0, 120))
-      // The group is in Vie privée et sécurité, with the password manager right after it (the part "Verrouillage et mots de passe" of the category).
+      check('lock: Settings says it is a lock of the interface, that it encrypts nothing, and how to recover a forgotten phrase', /masque vos onglets/.test(lockNote) && /ne chiffre rien/.test(lockNote) && /Supprimez .{1,3}lock\.json/.test(lockNote), lockNote.slice(0, 120))
+      // The group is in Vie privée et sécurité, after « Sites et mots de passe » and before the network.
       const place = await evaluate<{ category: string | null; heading: string; next: string }>(
         sw2,
         `(() => { const names = [...document.querySelectorAll('.settings-content .pref-section')].map((s) => s.querySelector(':scope > h3 .pref-title')?.textContent ?? '').filter(Boolean); return { category: document.querySelector('.settings-cat[aria-current=page]')?.getAttribute('data-cat') ?? null, heading: document.querySelector('#pane-heading')?.textContent ?? '', next: names[names.indexOf('Verrouillage') + 1] ?? '' } })()`
       )
-      check('lock: the group is in Vie privée et sécurité, right before the password manager', place.category === 'protection' && place.heading === 'Vie privée et sécurité' && place.next === 'Mots de passe', JSON.stringify(place))
+      check('lock: the group is in Vie privée et sécurité, right before the network', place.category === 'protection' && place.heading === 'Vie privée et sécurité' && place.next === 'Réseau et listes de filtres', JSON.stringify(place))
       settingsWindow()?.close()
 
       // A restart: a new service over the same files starts as the settings and the file say.

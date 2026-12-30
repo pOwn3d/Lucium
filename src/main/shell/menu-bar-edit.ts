@@ -2,11 +2,12 @@
 // the search in the page, spelling, substitutions, transformations, speech and the format of the selection. Built from what menu-bar-kit.ts
 // reads once for the whole bar.
 
-import { webContents, type MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
 import { undoableArchive } from '@shared/menu-state'
 import { EDITING_SCRIPT } from '@shared/text-format'
 import { t } from '@shared/i18n'
 import { formatSelection, isSpellChecking, jumpToSelection, setSpellChecking, transformSelection, useSelectionToFind } from './page-commands'
+import { focusedContents } from './focused-contents'
 import { menuSymbol } from './menu-icons'
 import type { MenuBarKit } from './menu-bar-kit'
 
@@ -15,7 +16,7 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
   const openFind = (replace: boolean) => browser.openOverlay({ panel: replace ? 'findreplace' : 'find' })
   // Edit › Undo: the text of the field being typed in, else the last tab archived.
   const undo = async () => {
-    const focused = webContents.getFocusedWebContents()
+    const focused = focusedContents()
     const editing = focused
       ? await focused.executeJavaScript(EDITING_SCRIPT).catch((error: unknown) => {
           console.warn('[menu] cannot tell whether a text field has the focus:', error)
@@ -27,7 +28,6 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
     else if (undoArchive) browser.dispatch({ type: 'archive/restore-last' })
   }
 
-  const disabled = (label: string): MenuItemConstructorOptions => ({ label, enabled: false })
   return {
     label: t('menu.edition'),
     submenu: [
@@ -44,11 +44,11 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
       { ...menuSymbol('trash'), role: 'delete', label: t('menu.supprimer') },
       { ...menuSymbol('character.cursor.ibeam'), role: 'selectAll', label: t('menu.tout-selectionner') },
       { type: 'separator' },
-      { ...menuSymbol('magnifyingglass'),
-        label: t('menu.rechercher'),
+      { ...menuSymbol('magnifyingglass'), label: t('menu.rechercher-2'), accelerator: acc('find'), ...onTab, click: () => openFind(false) },
+      { ...menuSymbol('arrow.left.arrow.right'), label: t('menu.trouver-et-remplacer'), accelerator: acc('findReplace'), ...onTab, click: () => openFind(true) },
+      { ...menuSymbol('text.magnifyingglass'),
+        label: t('menu.plus-de-recherche'),
         submenu: [
-          { label: t('menu.rechercher-2'), accelerator: acc('find'), ...onTab, click: () => openFind(false) },
-          { label: t('menu.trouver-et-remplacer'), accelerator: acc('findReplace'), ...onTab, click: () => openFind(true) },
           { label: t('menu.occurrence-suivante'), accelerator: acc('findNext'), enabled: facts.finding, click: () => browser.stepFind(true) },
           { label: t('menu.occurrence-precedente'), accelerator: acc('findPrevious'), enabled: facts.finding, click: () => browser.stepFind(false) },
           { label: t('menu.utiliser-la-selection-pour-rechercher'), accelerator: acc('useSelectionToFind'), ...onTab, click: () => void useSelectionToFind(browser).catch(report('use selection to find')) },
@@ -57,28 +57,12 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
       },
       { ...menuSymbol('textformat.abc.dottedunderline'),
         label: t('menu.orthographe-et-grammaire'),
-        submenu: [
-          // The system's panel and its document check work on a native text view, which a web page is not.
-          disabled(t('menu.afficher-l-orthographe-et-la-grammaire')),
-          disabled(t('menu.verifier-le-document-maintenant')),
-          { type: 'separator' },
-          { label: t('menu.verifier-l-orthographe-lors-de-la-saisie'), type: 'checkbox', checked: isSpellChecking(), click: (item) => setSpellChecking(item.checked) },
-          disabled(t('menu.verifier-la-grammaire-avec-l-orthographe')),
-          disabled(t('menu.corriger-l-orthographe-automatiquement'))
-        ]
+        // The system's spelling panel, its document check and its smart substitutions work on a native text view, which a web page is not: they are not listed.
+        submenu: [{ label: t('menu.verifier-l-orthographe-lors-de-la-saisie'), type: 'checkbox', checked: isSpellChecking(), click: (item) => setSpellChecking(item.checked) }]
       },
       { ...menuSymbol('arrow.2.squarepath'),
         label: t('menu.substitutions'),
-        submenu: [
-          { role: 'showSubstitutions', label: t('menu.afficher-les-substitutions') },
-          { type: 'separator' },
-          disabled(t('menu.copier-coller-intelligent')),
-          disabled(t('menu.guillemets-intelligents')),
-          disabled(t('menu.tirets-intelligents')),
-          disabled(t('menu.liens-intelligents')),
-          disabled(t('menu.detecteurs-de-donnees')),
-          disabled(t('menu.remplacement-du-texte'))
-        ]
+        submenu: [{ role: 'showSubstitutions', label: t('menu.afficher-les-substitutions') }]
       },
       { ...menuSymbol('textformat'),
         label: t('menu.transformations'),

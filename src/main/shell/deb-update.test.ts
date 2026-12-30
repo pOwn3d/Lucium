@@ -9,7 +9,7 @@ import type { InstallerDownload } from '../update-installer-file'
 
 const electron = vi.hoisted(() => ({ fetch: vi.fn(), showMessageBox: vi.fn(), openExternal: vi.fn(), userData: '', built: true }))
 vi.mock('electron', () => ({
-  app: { getVersion: () => '1.1.5', getPath: () => electron.userData, isPackaged: false, on: vi.fn(), off: vi.fn() },
+  app: { getVersion: () => '1.1.5', getPath: (name: string) => (name === 'temp' ? `${electron.userData}/temp` : electron.userData), isPackaged: false, on: vi.fn(), off: vi.fn() },
   net: { fetch: electron.fetch },
   dialog: { showMessageBox: electron.showMessageBox },
   shell: { openExternal: electron.openExternal },
@@ -34,13 +34,15 @@ vi.mock('../platform/linux-install', async (original) => {
   return { currentLinuxInstall: () => (installed.as ? { packaging: installed.as } : real.currentLinuxInstall()) }
 })
 
-const { mkdtempSync, rmSync } = await import('node:fs')
+const { existsSync, mkdtempSync, rmSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
 const { signFeedText } = await import('../update-feed-signature')
 const { checkForUpdates } = await import('./menu-actions')
 const { debAdviser, setDebAdviser, setUpdateInstaller, showUpdateNotice, updateInstaller } = await import('./app-update')
 const { updatesByPackageOfSnapshot } = await import('./update-source')
+const { createDebAdviser } = await import('./deb-update-real')
+const { installerFolder } = await import('../update-installer-file')
 
 const BUILT_IN = 'https://lucium.app/updates/linux-x64/feed.json'
 const FEED = 'https://lucium.app/updates/linux-x64/deb/feed.json'
@@ -189,7 +191,8 @@ describe('the update of a .deb from the menu: told, with the command, never inst
     expect(box(1).message).toBe(t('app-update.la-mise-a-jour-n-a-pas-pu-etre-telechargee'))
     expect(box(1).detail).toContain(t('windows-update.le-fichier-telecharge-ne-correspond-pas'))
     expect(box(1).detail).toContain('the SHA-256 differs')
-    expect(String(warned.mock.calls[0]![0])).toContain('was not kept (mismatch)')
+    // Not the first line on Windows, which cannot flush a folder and says so.
+    expect(warned.mock.calls.map((call) => String(call[0]))).toContainEqual(expect.stringContaining('was not kept (mismatch)'))
     expect(record.copied).toEqual([])
   })
 
@@ -332,5 +335,20 @@ describe('the update of a .rpm: told with dnf, from its own feed, never installe
   it('says in the snapshot that the package manager installs the updates of a .rpm', () => {
     installed.as = 'rpm'
     expect(updatesByPackageOfSnapshot()).toEqual({ updatesByPackage: true })
+  })
+})
+
+describe('the adviser made of the real parts', () => {
+  // On Linux every account writes to /tmp and could take the name of the package first.
+  it('downloads a package through a folder of the data folder, never of the temporary one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const made: boolean[] = []
+    electron.fetch.mockReset().mockImplementation(async () => {
+      made.push(existsSync(installerFolder(electron.userData)), existsSync(installerFolder(`${electron.userData}/temp`)))
+      throw new Error('the look ends here')
+    })
+    const offer: UpdateOffer = { version: '1.2.0', url: FILE_URL, notes: '', archive: FILE_URL, size: 2_000_000, sha256: SUM, kind: 'deb' }
+    await createDebAdviser('deb', () => false).download(offer)
+    expect(made).toEqual([true, false])
   })
 })

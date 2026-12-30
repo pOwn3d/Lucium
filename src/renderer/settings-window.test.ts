@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { SETTINGS_PAGES, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
@@ -287,7 +287,7 @@ describe('a search', () => {
     const markup = draw(`#${hash}`)
     expect(markup).toContain('data-cat="protection" aria-current="page"')
     const group = /<section[^>]*id="sitedata"[^>]*>[\s\S]*?<\/section>/.exec(markup)?.[0] ?? ''
-    expect(group).toContain('data-setting="siteDataConfirm siteDataNotify siteDataAnimation"')
+    expect(group).toContain('data-setting="siteDataConfirm siteDataNotify siteDataKeepRecents siteDataAnimation"')
     expect(group).toContain('Effacement des données du site')
     for (const label of ['Demander confirmation', 'Notifier au raccourci', 'Animation sur la page']) expect(group, label).toContain(label)
     // The group waits in « Plus de réglages », closed: the window opens the fold when the link lands (settings-more.test.ts).
@@ -446,5 +446,16 @@ describe('the searches of a site, in Navigation', () => {
     const markup = draw('#navigation/sitesearches')
     expect(restoreButton(markup)).toContain('disabled')
     expect(markup).toContain('Toutes les recherches par défaut sont dans la liste.')
+  })
+})
+
+describe('the view of the changed settings', () => {
+  it('says on screen what « Tout rétablir » leaves alone', () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const snapshot = { state: { ...state, settings: { ...state.settings, sidebarRight: !state.settings.sidebarRight } }, extensions: [], downloads: [] } as unknown as UiSnapshot
+    vi.stubGlobal('location', { hash: '#general' })
+    const markup = renderToStaticMarkup(createElement(SettingsView, { snapshot, initialView: 'modified' }))
+    expect(markup).toContain(`<p class="muted reset-limits">${t('settings.reset-kept')}</p>`)
+    vi.unstubAllGlobals()
   })
 })

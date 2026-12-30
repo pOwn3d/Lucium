@@ -252,11 +252,11 @@ export function cleanAside(raw: unknown): AsideSpace | undefined {
 
 /**
  * The state with the space of `aside` back in it, as it was: at its place, with its folders, tabs, split views, selected tab and archive.
- * Every id comes back as it was unless the state has taken it since (a copy restored in between can hold the same space): that one is
- * made anew. The space becomes the one on screen. The caller drops the session it comes from.
+ * Every id comes back as it was unless the state has taken it since (a copy restored in between can hold the same space), or it holds
+ * more than letters, digits, `-` and `_` (none of ours does: a space file written by somebody else can): that one is made anew. The space becomes the one on screen. The caller drops the session it comes from.
  */
 export function reopenAside(state: SidebarState, aside: AsideSpace, ctx: IdSource): SidebarState {
-  const fresh = (id: string, taken: ReadonlySet<string>): string => (taken.has(id) ? ctx.newId() : id)
+  const fresh = (id: string, taken: ReadonlySet<string>): string => (taken.has(id) || !/^[\w-]+$/.test(id) ? ctx.newId() : id)
   const spaceId = fresh(aside.space.id, new Set(state.spaces.map((s) => s.id)))
   const folderTaken = new Set(state.folders.map((f) => f.id))
   const folderIds = new Map(aside.folders.map((f) => [f.id, fresh(f.id, folderTaken)]))

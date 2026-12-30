@@ -1,6 +1,7 @@
 // Small pieces of the behavior of the extension platform that extensions rely on and that the engine does not give them, as pure functions:
 // the new tab URL, the shortcuts of extension commands, the redirect URL of an authorization flow, the shape of a download.
 
+import { formatAcceleratorFor, type PlatformId } from './platform'
 import type { DownloadInfo } from './model'
 import { clamp } from './clamp'
 
@@ -134,16 +135,28 @@ export function parseSuggestedKey(suggested: string, fromDefault: boolean): { ac
   return { accelerator, label }
 }
 
-/** The commands an extension declares, with the shortcut each gets on macOS. */
-export function readCommands(manifest: unknown): ExtensionCommand[] {
+/** The key of `suggested_key` each system reads before `default`. */
+const SUGGESTED_KEY: Record<PlatformId, string> = { darwin: 'mac', win32: 'windows', linux: 'linux' }
+
+/** A suggested key as Windows and Linux read it: "Ctrl" is Control, and the Mac-only modifiers make the key unusable. */
+function parseSuggestedKeyOffMac(suggested: string, platform: PlatformId): { accelerator: string; label: string } | null {
+  const parsed = parseSuggestedKey(suggested, false)
+  if (!parsed || /\bCmd\b/.test(parsed.accelerator) || suggested.split('+').some((part) => part.trim() === 'MacCtrl')) return null
+  return { accelerator: parsed.accelerator, label: formatAcceleratorFor(parsed.accelerator, platform) }
+}
+
+/** The commands an extension declares, with the shortcut each gets on this system. */
+export function readCommands(manifest: unknown, platform: PlatformId = 'darwin'): ExtensionCommand[] {
   const commands = (manifest as { commands?: unknown } | null)?.commands
   if (typeof commands !== 'object' || commands === null) return []
   return Object.entries(commands as Record<string, unknown>).map(([name, details]) => {
     const record = (typeof details === 'object' && details !== null ? details : {}) as { description?: unknown; suggested_key?: Record<string, unknown> }
     const keys = record.suggested_key ?? {}
-    const mac = typeof keys['mac'] === 'string' ? keys['mac'] : undefined
+    const own = keys[SUGGESTED_KEY[platform]]
+    const mine = typeof own === 'string' ? own : undefined
     const fallback = typeof keys['default'] === 'string' ? keys['default'] : undefined
-    const parsed = mac !== undefined ? parseSuggestedKey(mac, false) : fallback !== undefined ? parseSuggestedKey(fallback, true) : null
+    const read = (suggested: string, fromDefault: boolean) => (platform === 'darwin' ? parseSuggestedKey(suggested, fromDefault) : parseSuggestedKeyOffMac(suggested, platform))
+    const parsed = mine !== undefined ? read(mine, false) : fallback !== undefined ? read(fallback, true) : null
     return { name, description: typeof record.description === 'string' ? record.description : '', accelerator: parsed?.accelerator ?? null, label: parsed?.label ?? '' }
   })
 }

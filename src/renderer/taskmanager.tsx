@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { mountRoot } from './root'
 import type { ProcessRow, TaskSnapshotResult } from '@shared/ipc'
 import { PROCESS_KIND_LABEL, filterProcessRows, isOwnTask, memoryShare, processSummary, rowsBySpace, sleepTargetOf, sortProcessRows, sleepingLast, stepProcessRow, taskStateLabel, type ProcessSortKey } from '@shared/processes'
+import type { ExtensionsRequest } from '@shared/extension-page'
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
 import './styles.css'
@@ -9,6 +10,7 @@ import './roles.css'
 import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
+import { installTips } from './tip-delegate'
 import { t, tp } from '@shared/i18n'
 import { revealLabel, type PlatformId } from '@shared/platform'
 import { formatProcessor } from '@shared/resources'
@@ -18,6 +20,7 @@ import { Icon } from './ui/Icon'
 import { Segmented } from './ui/controls'
 
 lockDocumentDrops()
+installTips({ inPage: true })
 
 const REFRESH_MS = 1000
 /** By tab (the default) and by space: what the person can act on, Lucium's own tasks folded in one line. Processes: every one, with its type and id. */
@@ -49,13 +52,16 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
   const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: 'memoryMb', direction: 'desc' })
   // The statement lives here: an « undo » at the foot takes its place for a moment and must not forget it was saved.
   const [statement, setStatement] = useState<TaskSnapshotResult | null>(null)
-  // Why the list could not be read, or a process ended: said above the list, which else stays empty or out of date with no word.
+  // Why the list could not be read: said above the list, which else stays empty or out of date with no word.
   const [failure, setFailure] = useState<string | null>(null)
+  // An action that failed: said at the foot until the next one (the list, read every second, would take a word above it away at once).
+  const [wrong, setWrong] = useState<string | null>(null)
   // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
   const [unsaved, setUnsaved] = useState<number | null>(null)
   // The tab that stayed awake although it was asked to sleep (on screen, or its page asked to stay).
   const [refused, setRefused] = useState<string | null>(null)
   const sleep = (tabId: string): void => {
+    setWrong(null)
     setRefused(null)
     setUndo(null)
     const asked = (done: boolean): void => {
@@ -69,6 +75,26 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
         setRefused(tabId)
       })
   }
+  // An extension is acted on by its own page's request: its service worker or its page ended alone would start again, or leave it half gone.
+  const onExtension = (request: ExtensionsRequest, done?: () => void): void => {
+    setWrong(null)
+    setRefused(null)
+    setUndo(null)
+    const failed = (error: string): void => setWrong(t('taskmanager.extension-impossible', { error }))
+    void api()
+      .extensionsPage(request)
+      .then(
+        (reply) => (reply.ok ? done?.() : failed(reply.message ?? '')),
+        (error: unknown) => {
+          console.error('[task manager] the extension could not be changed:', error)
+          failed(ipcErrorText(error))
+        }
+      )
+  }
+  const switchOff = ({ id: extensionId, profileId }: { id: string; profileId: string }): void =>
+    onExtension({ op: 'set-enabled', profileId, extensionId, enabled: false }, () =>
+      setUndo({ label: t('taskmanager.extension-desactivee'), run: () => onExtension({ op: 'set-enabled', profileId, extensionId, enabled: true }) })
+    )
   const saveStatement = (choose: boolean): void =>
     void api()
       .saveTaskSnapshot(choose)
@@ -82,13 +108,14 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
       )
   const kill = (pid: number, confirmed?: boolean): void => {
     setUnsaved(null)
+    setWrong(null)
     void api()
       .killProcess(pid, confirmed)
       .then(
         (answer) => (answer === 'unsaved' ? setUnsaved(pid) : setSelected(null)),
         (error: unknown) => {
           console.error(`[task manager] the process ${pid} could not be ended:`, error)
-          setFailure(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
+          setWrong(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
         }
       )
   }
@@ -246,6 +273,7 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
             {open && own.map((row) => <Fragment key={row.pid}>{rowOf(row)}</Fragment>)}
           </tbody>
         </table>
+        {rows.length === 0 && failure === null && <p className="task-empty" role="status">{t('taskmanager.lecture')}</p>}
         {shown.length === 0 && own.length === 0 && rows.length > 0 && <p className="task-empty">{t('taskmanager.aucun-processus-ne-correspond-query', { query })}</p>}
       </div>
       <div className="task-total">
@@ -261,6 +289,8 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
                 {t('menu.annuler')}
               </button>
             </span>
+          ) : wrong !== null ? (
+            <span className="task-note task-failure" role="alert">{wrong}</span>
           ) : refused !== null && refused === sleepTarget ? (
             <span className="task-note task-failure" role="alert">{t('taskmanager.mise-en-veille-refusee')}</span>
           ) : undo ? (
@@ -282,29 +312,43 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
           </button>
         )}
         <span className="task-actions">
-          {/* The tab of a page, or the one the frames of another site of the row are in. */}
-          <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && sleep(sleepTarget)}>
-            {t('taskmanager.mettre-en-veille')}
-          </button>
-          <button
-            className="button"
-            disabled={picked?.kind !== 'tab' || picked.tabId === undefined}
-            onClick={() => {
-              const tabId = picked?.tabId
-              if (!tabId) return
-              // The rule of the sidebar's cross (shared/tab-close.ts): an open pinned tab is only put to sleep, and stays pinned.
-              const action = picked?.closeAction ?? 'tab/archive'
-              setRefused(null)
-              void api().dispatch({ type: action, id: tabId })
-              setUndo(
-                action === 'tab/close'
-                  ? { label: t('taskmanager.onglet-epingle-ferme'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) }
-                  : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore', id: tabId, back: true }) }
-              )
-            }}
-          >
-            {t('taskmanager.fermer-l-onglet')}
-          </button>
+          {picked?.extension ? (
+            <>
+              <button className="button" onClick={() => picked.extension && onExtension({ op: 'reload', profileId: picked.extension.profileId, extensionId: picked.extension.id })}>
+                {t('taskmanager.recharger-l-extension')}
+              </button>
+              <button className="button" onClick={() => picked.extension && switchOff(picked.extension)}>
+                {t('taskmanager.desactiver-l-extension')}
+              </button>
+            </>
+          ) : (
+            <>
+              {/* The tab of a page, or the one the frames of another site of the row are in. */}
+              <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && sleep(sleepTarget)}>
+                {t('taskmanager.mettre-en-veille')}
+              </button>
+              <button
+                className="button"
+                disabled={picked?.kind !== 'tab' || picked.tabId === undefined}
+                onClick={() => {
+                  const tabId = picked?.tabId
+                  if (!tabId) return
+                  // The rule of the sidebar's cross (shared/tab-close.ts): an open pinned tab is only put to sleep, and stays pinned.
+                  const action = picked?.closeAction ?? 'tab/archive'
+                  setWrong(null)
+                  setRefused(null)
+                  void api().dispatch({ type: action, id: tabId })
+                  setUndo(
+                    action === 'tab/close'
+                      ? { label: t('taskmanager.onglet-epingle-ferme'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) }
+                      : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore', id: tabId, back: true }) }
+                  )
+                }}
+              >
+                {t('taskmanager.fermer-l-onglet')}
+              </button>
+            </>
+          )}
           {/* Ending a process is offered in the view of the processes only: it loses what the page held. */}
           {byProcess && (
             <button

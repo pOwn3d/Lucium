@@ -4,6 +4,7 @@
 // answer bounded in size and time, and a package looked into (crx-scan.ts) before the library unpacks it.
 // No Electron here: the transport is passed in, so the rules are tested against a local server.
 
+import { readUpdateAnswer, type UpdateAnswer } from '@shared/web-store'
 import { isStoreHost } from '@shared/web-store'
 import { CRX_MAX_BYTES, STORE_PUBLISHER_KEY_SHA256, scanCrx, type CrxScan } from './crx-scan'
 
@@ -45,6 +46,8 @@ export interface StoreRequestInfo {
 }
 
 export interface StoreFetchOptions {
+  /** What the answer of an update check says, before the library reads it. */
+  onUpdateAnswer?: (answer: UpdateAnswer) => void
   /** The `fetch` that really goes to the network. */
   transport: typeof fetch
   /**
@@ -169,7 +172,13 @@ export function createStoreFetch(options: StoreFetchOptions): typeof fetch {
         options.inspectPackage?.(scan, url)
       }
       const contentType = response.headers.get('content-type')
-      return new Response(NO_BODY.has(response.status) ? null : new Uint8Array(bytes), {
+      let sent: Uint8Array = bytes
+      if (isUpdateCheck(url) && !NO_BODY.has(response.status)) {
+        const answer = readUpdateAnswer(response.ok, bytes.toString('utf8'))
+        options.onUpdateAnswer?.(answer)
+        sent = Buffer.from(answer.body, 'utf8')
+      }
+      return new Response(NO_BODY.has(response.status) ? null : new Uint8Array(sent), {
         status: response.status,
         statusText: response.statusText,
         ...(contentType ? { headers: { 'content-type': contentType } } : {})

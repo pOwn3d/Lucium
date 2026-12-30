@@ -23,10 +23,13 @@ export function uiFactor(percent: unknown): number {
   return cleanUiScale(percent) / 100
 }
 
-/** The smallest browser window at 100 %, in points. */
-export const BROWSER_WINDOW_MIN = { width: 720, height: 480 } as const
+/**
+ * The smallest browser window at 100 %, in points, for a new window, a restored one and one whose interface changes size: half of a 1366 px screen, a third of
+ * a 1920 px one. The sidebar is drawn there as its column of icons (frame-layout.ts `ICON_SIDEBAR_BELOW`), which leaves the page 428 px.
+ */
+export const BROWSER_WINDOW_MIN = { width: 480, height: 480 } as const
 /** The smallest room the interface is laid out in, in CSS pixels: under it the toolbar, the foot of the sidebar and the sheets are cut. */
-export const BROWSER_CSS_MIN = { width: 600, height: 400 } as const
+export const BROWSER_CSS_MIN = { width: 480, height: 400 } as const
 
 /**
  * The smallest size of a browser window at the zoom `factor`: it grows with the interface so that the interface keeps `BROWSER_CSS_MIN`, and never past

@@ -67,7 +67,7 @@ describe('the guide for people coming from Arc', () => {
 
   it('says what stays under its name, and what Lucium does not have with the reason of the roadmap', () => {
     const { markup, buttonsOf } = guide()
-    expect(markup).toContain('Espaces, onglets épinglés, dossiers et onglets du jour')
+    expect(markup).toContain('Espaces, onglets épinglés, dossiers et onglets d’Aujourd’hui')
     expect(buttonsOf('spaces')).toHaveLength(2)
     for (const words of ['Assistant IA', 'Ni discussion, ni agent qui agit sur les pages', 'Compte, synchronisation et partage cloud', 'Ils exigent un service en ligne.', 'Favoris vivants', 'Easels et notes de la barre latérale', 'Les Notes rapides de Lucium sont une fonction à part']) {
       expect(markup, words).toContain(words)

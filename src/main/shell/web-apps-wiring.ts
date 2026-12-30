@@ -2,6 +2,7 @@
 // (after the gates exist, before the automatic update): what it installs comes in the same order as before.
 
 import { BrowserWindow, Menu, nativeTheme, screen, type WebContents, type WebPreferences, WebContentsView } from 'electron'
+import { panelWindowBackground } from '@shared/panel-window'
 import { littleWindowBounds } from '@shared/little-window'
 import { controlsOverlay } from '@shared/window-controls'
 import type { ElectronEngine } from '../engine/electron-engine'
@@ -68,7 +69,7 @@ export function installWebApps({ gates, engine, store, browser, windows, trusted
             minHeight: 360,
             show: false,
             title: request.name,
-            backgroundColor: '#17171c',
+            backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
             // The lights are centred on the header (WEB_APP_HEADER_HEIGHT); Windows lays its buttons over it; elsewhere the system's title bar stays (the platform layer).
             ...webAppWindowFrame(currentPlatform(), controls()),
             webPreferences

@@ -86,7 +86,7 @@ describe('the lines of the security check', () => {
     } as const
     expect(sitesAllowedSensitive(sitePermissions)).toBe(1)
     const rows = securityCheck(facts({}, { sitePermissions }))
-    expect(row(rows, 'perm-sites')?.text).toBe('3 sites ont une réponse mémorisée, autorisation ou refus.')
+    expect(row(rows, 'perm-sites')?.text).toBe('3 sites ont une réponse mémorisée, autorisation ou blocage.')
     expect(row(rows, 'perm-sensitive')?.status).toBe('check')
     expect(row(securityCheck(facts()), 'perm-none')?.status).toBe('good')
     expect(row(securityCheck(facts()), 'perm-sensitive')).toBeUndefined()
@@ -128,7 +128,7 @@ describe('the lines of the security check', () => {
 
   it('writes that no site is allowed when the remembered answers are all refusals', () => {
     const rows = securityCheck(facts({}, { sitePermissions: { 'https://c.example': { geolocation: 'deny' } } }))
-    expect(row(rows, 'perm-sites')?.text).toBe('1 site a une réponse mémorisée, autorisation ou refus.')
+    expect(row(rows, 'perm-sites')?.text).toBe('1 site a une réponse mémorisée, autorisation ou blocage.')
     expect(row(rows, 'perm-allowed-none')?.text).toBe('Aucun site n’a d’autorisation accordée.')
   })
 
@@ -201,5 +201,12 @@ describe('where « Régler… » leads', () => {
 
   it('leads nowhere for a line that names no place', () => {
     expect(checkTarget({})).toBeNull()
+  })
+})
+
+describe('a system without a keyring', () => {
+  it('is worth a look, and nothing is said where there is one', () => {
+    expect(row(securityCheck(facts({}, { cookiesWithoutKeyring: true })), 'vault-keyring')?.status).toBe('check')
+    expect(row(securityCheck(facts()), 'vault-keyring')).toBeUndefined()
   })
 })

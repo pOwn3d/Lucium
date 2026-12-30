@@ -2,51 +2,22 @@
 
 Lucium is a web browser: a vulnerability can expose the people who use it. Reports are taken seriously, and you are asked to make them **privately**.
 
-Français : pour signaler une faille, n'ouvrez pas d'issue publique. Écrivez à contact@lucium.app (commencez le sujet par `[security]`), ou utilisez le signalement privé de GitHub (onglet *Security* du dépôt public, *Report a vulnerability*). Vous pouvez écrire en français. Seule la dernière version publiée reçoit les correctifs : le tableau ci-dessous dit laquelle (les versions 0.2.x, 1.0.0, 1.0.1, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, 1.1.10, 1.1.11, 1.1.12, 1.1.13, 1.1.14, 1.1.15, 1.1.16, 1.1.17, 1.1.18, 1.1.19, 1.1.20, 1.1.21, 1.1.22, 1.1.23, 1.1.24, 1.1.25, 1.1.26, 1.1.27, 1.1.28 et 1.1.29 ne sont plus corrigées).
+Français : pour signaler une faille, n'ouvrez pas d'issue publique. Écrivez à contact@lucium.app (commencez le sujet par `[security]`), ou utilisez le signalement privé de GitHub (onglet *Security* du dépôt public, *Report a vulnerability*). Vous pouvez écrire en français. Sont prises en charge la version offerte par le canal stable et la dernière du canal de test ; un correctif arrive par une version suivante, à installer.
 
 ## Supported versions
 
-Fixes are made on `main` and released in the next version; **older releases are not patched**: there is no maintenance branch ([release process](docs/community/release-process.md)). The published application is signed with a Developer ID and notarized by Apple, and updates itself from the feed of lucium.app after your click: the latest release is the one that feed offers. That holds for the Mac application. The unsigned beta for Windows and Linux (and the x64 beta for Intel Macs on the test channel) is built from the same `main` and is not updated from a stable feed: the fix reaches it with the next beta files.
+Fixes are made on `main` and released in the next version; **older releases are not patched**: there is no maintenance branch ([release process](docs/community/release-process.md)). The published application is signed with a Developer ID and notarized by Apple, and updates itself from the feed of lucium.app after your click: the stable release is the one that feed offers. That holds for the Mac application. The unsigned beta for Windows and Linux (and the x64 beta for Intel Macs on the test channel) is built from the same `main` and is not updated from a stable feed: the fix reaches it with the next beta files.
 
 | Version | Supported |
 |---|---|
-| 1.1.30, the latest release | yes |
+| The version the stable channel offers (the one the download page and Lucium › Check for Updates… give) | yes |
+| The latest version of the test channel, for copies that receive test versions | yes |
 | `main` | yes, fixes are written there before they are released |
-| 1.1.29 | no, update to the latest release: published on the test channel only |
-| 1.1.28 | no, update to the latest release: published on the test channel only |
-| 1.1.27 | no, update to the latest release |
-| 1.1.26 | no, update to the latest release |
-| 1.1.25 | no, update to the latest release: published on the test channel only |
-| 1.1.24 | no, update to the latest release |
-| 1.1.23 | no, update to the latest release |
-| 1.1.22 | no, update to the latest release: published on the test channel only |
-| 1.1.21 | no, update to the latest release: published on the test channel only |
-| 1.1.20 | no, update to the latest release |
-| 1.1.19 | no, update to the latest release |
-| 1.1.18 | no, update to the latest release |
-| 1.1.17 | no, update to the latest release |
-| 1.1.16 | no, update to the latest release |
-| 1.1.15 | no, update to the latest release |
-| 1.1.14 | no, update to the latest release: published on the test channel only |
-| 1.1.13 | no, update to the latest release: published on the test channel only |
-| 1.1.12 | no, update to the latest release: published on the test channel only |
-| 1.1.11 | no, update to the latest release |
-| 1.1.10 | no, update to the latest release |
-| 1.1.9 | no, update to the latest release |
-| 1.1.8 | no, update to the latest release |
-| 1.1.7 | no, update to the latest release |
-| 1.1.6 | no, update to the latest release |
-| 1.1.5 | no, update to the latest release |
-| 1.1.4 | no, update to the latest release |
-| 1.1.3 | no, update to the latest release |
-| 1.1.2 | no, update to the latest release |
-| 1.1.1 | no, update to the latest release |
-| 1.1.0 | no, update to the latest release |
-| 1.0.1 | no, update to the latest release: it has a flaw in the temporary access given to an extension by `activeTab`, fixed in 1.1.0 only ([CHANGELOG](CHANGELOG.md), version 1.1.0) |
-| 1.0.0 | no, update to the latest release |
+| Any older version | no, update to the latest release |
+| 1.0.1 and before | no: 1.0.1 has a flaw in the temporary access given to an extension by `activeTab`, fixed in 1.1.0 only ([CHANGELOG](CHANGELOG.md), version 1.1.0) |
 | 0.2.x | no: published before the rename, never patched again. The latest release starts a new profile and does not read the data of a 0.2.x ([CHANGELOG](CHANGELOG.md), version 1.0.0) |
 
-The maintainer updates this table with each release.
+"Supported" means that a flaw found in that version is fixed in a release that reaches it: the fix is not backported, you update to it.
 
 ## How to report a vulnerability
 
@@ -64,7 +35,11 @@ Please include:
 - the steps to reproduce, ideally with a small proof of concept (a test page, an extension manifest, a crafted file);
 - whether you have shared the problem with anyone else, and any deadline you work under.
 
-If you need to send sensitive material and want it encrypted, say so in a first short message and a way will be arranged. The project publishes no PGP key at the moment.
+To send sensitive material encrypted, use GitHub's private reporting (route 2): it travels over HTTPS and is visible to the maintainer only, although GitHub can read it. The project publishes no PGP key at the moment.
+
+## Known limitations of the published build
+
+- The Mac application that is published (the DRM variant) is signed with the hardened runtime, but its main process has **library validation disabled** (`com.apple.security.cs.disable-library-validation`), so that the Widevine module can be loaded: it can load a library that our team did not sign. A trial that would limit this to the one helper that needs it has not been made.
 
 ## What to expect
 
@@ -91,7 +66,7 @@ In scope, the code of this repository and what it ships:
 - the **state file** and other files read at start-up: loading a modified or corrupted file;
 - **web permissions**, certificate exceptions and error pages, HTTP authentication, site-data clearing (it must never reach another site's data), the private window (nothing written to disk);
 - the **blocker and its list downloads**, the **reader mode** document, and the **update check**;
-- the **page summary by a local model** (`src/shared/ollama.ts`, `src/shared/summary-prompt.ts`, `src/shared/summary-html.ts`): the rule that the page text only goes to Ollama at an address of the user's own computer (a loopback address) or of another computer of their local network (a private IP address, or a `.local` name that resolves to one at the time of the request), with no redirect followed and no proxy, what the model is given (the page text and the page address without its query and fragment), and the display of the model's answer (no HTML of the model is interpreted);
+- the **page summary by a local model** (`src/shared/ollama.ts`, `src/shared/summary-prompt.ts`, `src/shared/summary-html.ts`): the rule that the page text only goes to Ollama at an address of the user's own computer (a loopback address), with no redirect followed, what the model is given (the page text and the page address without its query and fragment), and the display of the model's answer (no HTML of the model is interpreted);
 - the **packaging and the publication**: Electron fuses, what the build contains, the signature and the notarization of the published application, the update feed and what an installed copy accepts from it, the scripts that build and publish (`scripts/`) and the workflows (`.github/workflows/`).
 
 Out of scope:

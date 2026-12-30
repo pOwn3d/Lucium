@@ -128,7 +128,7 @@ describe('sealed export: a wrong passphrase, a damaged file', () => {
     const sealed = JSON.parse(await seal('content')) as unknown
     expect(await kindOf(() => decryptExport(sealed, 'another passphrase'))).toBe('wrong-passphrase')
     expect(await kindOf(() => decryptExport(sealed, ''))).toBe('wrong-passphrase')
-    expect(exportErrorMessage(new ExportCryptoError('wrong-passphrase', ''))).toMatch(/phrase secrète est incorrecte/)
+    expect(exportErrorMessage(new ExportCryptoError('wrong-passphrase', ''))).toMatch(/mot de passe du fichier est incorrect/)
   })
 
   it('says "tampered" when one bit of the content changed, and never hands back a byte of it (this fails if the tag is not verified)', async () => {
@@ -232,15 +232,16 @@ describe('sealed export: the passphrase', () => {
     for (const phrase of ['', ' ', 'a', 'x'.repeat(PASSPHRASE_MIN - 1)]) {
       expect(await kindOf(() => encryptExport('content', phrase, { params: CHEAP })), JSON.stringify(phrase)).toBe('weak-passphrase')
     }
-    expect(await kindOf(() => encryptExport('content', 'x'.repeat(PASSPHRASE_MIN), { params: CHEAP }))).toBe('no error')
+    expect(await kindOf(() => encryptExport('content', 'river-lamp-stone'.slice(0, PASSPHRASE_MIN), { params: CHEAP }))).toBe('no error')
+    expect(await kindOf(() => encryptExport('content', 'x'.repeat(PASSPHRASE_MIN), { params: CHEAP }))).toBe('common-passphrase')
     expect(await kindOf(() => encryptExport('content', 42 as unknown as string, { params: CHEAP }))).toBe('weak-passphrase')
     expect(await kindOf(() => encryptExport('content', 'x'.repeat(5000), { params: CHEAP }))).toBe('weak-passphrase')
     expect(exportErrorMessage(new ExportCryptoError('weak-passphrase', ''))).toContain(String(PASSPHRASE_MIN))
   })
 
   it('counts characters, not bytes, and keeps spaces', async () => {
-    expect(await kindOf(() => encryptExport('c', '日本語日本語日本', { params: CHEAP }))).toBe('no error')
-    expect(await kindOf(() => encryptExport('c', '        ', { params: CHEAP }))).toBe('no error')
+    expect(await kindOf(() => encryptExport('c', '日本語中文漢字한국어ไทย', { params: CHEAP }))).toBe('no error')
+    expect(await kindOf(() => encryptExport('c', '  ab cd ef  ', { params: CHEAP }))).toBe('no error')
   })
 
   it('never puts the passphrase in an error message or a log line', async () => {
@@ -262,7 +263,7 @@ describe('sealed export: the passphrase', () => {
   })
 
   it('has a sentence for every kind of failure, and a general one for anything else', () => {
-    const kinds = ['weak-passphrase', 'not-an-export', 'unsupported', 'too-costly', 'wrong-passphrase', 'tampered', 'too-large'] as const
+    const kinds = ['weak-passphrase', 'common-passphrase', 'not-an-export', 'unsupported', 'too-costly', 'wrong-passphrase', 'tampered', 'too-large'] as const
     for (const kind of kinds) expect(exportErrorMessage(new ExportCryptoError(kind, 'x'))).toMatch(/\S{3,}/)
     expect(new Set(kinds.map((kind) => exportErrorMessage(new ExportCryptoError(kind, 'x')))).size).toBe(kinds.length)
     expect(exportErrorMessage(new Error('boom'))).toMatch(/pas pu être lu/)

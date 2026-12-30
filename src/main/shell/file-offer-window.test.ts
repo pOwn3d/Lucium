@@ -7,7 +7,7 @@ const source = (name: string): string => readFileSync(join(__dirname, name), 'ut
 
 describe('the window and the offer', () => {
   it('notes a download that changed, with its private mark', () => {
-    expect(source('browser.ts')).toMatch(/const row = this\.isPrivate\(\) \? \{ \.\.\.download, private: true \} : download\n.*\n\s*rememberDownload\(row\)/)
+    expect(source('browser.ts')).toMatch(/const row = \{ \.\.\.download, .*\.\.\.\(this\.isPrivate\(\) \? \{ private: true \} : \{\}\) \}\n.*\n\s*rememberDownload\(row\)/)
   })
 
   it('gives the sheet up when its panel closes or is replaced', () => {

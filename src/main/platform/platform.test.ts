@@ -392,3 +392,13 @@ describe('the menu bar of a browser window', () => {
     for (const id of ['darwin', 'win32'] as const) expect(createPlatform(id).browserWindowMenu(), id).toEqual({})
   })
 })
+
+describe('the icon of a window', () => {
+  it('is given on Linux only, and read there only', () => {
+    const read = vi.fn(() => 'icon')
+    expect(createPlatform('linux').windowIcon(read)).toEqual({ icon: 'icon' })
+    expect(createPlatform('win32').windowIcon(read)).toEqual({})
+    expect(createPlatform('darwin').windowIcon(read)).toEqual({})
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+})

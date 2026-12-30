@@ -7,9 +7,11 @@ import { planReleaseLevels, planSweep, sleepToastAction, sleepToastMessage, slee
 import { RELEASE_PARALLEL, RELEASE_TAB_MS, type ReleaseOutcome } from '@shared/resources'
 import { TIMED_OUT, mapLimit, withDeadline } from '@shared/deadline'
 import { saverSleepMinutes } from '@shared/battery-saver'
+import { staleTabIds } from '@shared/sidebar-library'
 import type { Page } from '../engine/types'
 import { batterySaver } from './battery-saver'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
+import { newlyArchived } from '@shared/archive'
 import { hostOf } from '@shared/url'
 import { SLEEP_KEPT_MS } from './browser-base'
 import { BrowserContexts } from './browser-contexts'
@@ -284,6 +286,55 @@ export abstract class BrowserSleep extends BrowserContexts {
     if (!sleepVerdict(tab, this.sleepRules(state.settings, 'normal').rules, { ...this.sleepFacts(id), probe: ASKED_BEFORE_FREEZING }, { level }).sleep) return 'other'
     if (await this.releasePage(id)) return 'slept'
     return this.pages.has(id) ? 'confirm' : 'other'
+  }
+
+  /**
+   * One pass of the automatic archive. The state alone says which tabs were left long enough (`staleTabIds`); a tab of those that has a page is
+   * then asked what its sleep asks: sound, call, download, floating video, text not sent, Picture in Picture, confirmation on leaving. One that
+   * holds something stays, and is seen again at the next pass. A tab without a page was asked when it was put to sleep.
+   * Public for the tests. Resolves once the archive is written.
+   */
+  archiveSweep(): Promise<void> {
+    this.archiving ??= this.archiveOnce().finally(() => {
+      this.archiving = null
+    })
+    return this.archiving
+  }
+
+  private archiving: Promise<void> | null = null
+
+  private async archiveOnce(): Promise<void> {
+    // The state every window shares: with windows of their own, this window's view lists its own tabs only.
+    const stale = staleTabIds(this.store.root().get(), Date.now(), this.tabsShownInGroup())
+    const only: string[] = []
+    for (const id of stale) if (await this.freeForArchive(id)) only.push(id)
+    if (only.length === 0) return
+    const before = this.store.root().get().archive
+    this.dispatch({ type: 'archive/sweep', only })
+    this.tellFirstArchive(before)
+  }
+
+  /** The first time tabs leave by themselves, say where they went: the list is otherwise just emptier. Once. */
+  private tellFirstArchive(before: SidebarState['archive']): void {
+    const state = this.store.root().get()
+    const count = newlyArchived(before, state.archive)
+    if (count === 0 || state.settings.archiveNoticeSeen) return
+    this.dispatch({ type: 'settings/update', patch: { archiveNoticeSeen: true } })
+    this.showToast(tp('browser.premier-archivage', count), { label: t('browser.premier-archivage-voir'), run: () => this.openOverlay({ panel: 'archive' }) })
+  }
+
+  /** Whether the archive may take this tab: its page, if it has one, holds nothing and lets itself be closed (and is then closed). */
+  private async freeForArchive(id: string): Promise<boolean> {
+    const window = [...this.group].find((browser) => browser.pages.has(id))
+    const page = window?.pages.get(id)
+    if (!window || !page) return true
+    // A frozen page answers nothing: it runs again to be asked.
+    if (window.frozen.has(id)) await window.thawPage(id)
+    if (window.pages.get(id) !== page) return false
+    const idle = window.idleSince.get(id)
+    const asked = await withDeadline(RELEASE_TAB_MS, (expired) => window.releaseAsk(id, page, 'medium', expired))
+    if (asked !== 'go') return false
+    return (await window.releaseClose(id, page, 'medium', idle)) === 'slept'
   }
 
   /**

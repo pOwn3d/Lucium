@@ -2,9 +2,6 @@
 // shows. This file is pure: the conversion of a click into a point of the source window, and the check of what the view sends. The native calls
 // (Accessibility, CoreGraphics) are in main/shell/window-share-native.ts; the rules of the share are in main/shell/window-share.ts.
 
-/** The shortcut that switches between the drawing and the passage (⌥⌘P), held system-wide while a window is shared. */
-export const PASS_SHORTCUT = 'Alt+CmdOrCtrl+P'
-
 /**
  * How far the picture's proportions may differ from the window's before the click is refused. A window resized during the share has a new
  * size on the picture before the list of windows says so: the click waits for both to agree.

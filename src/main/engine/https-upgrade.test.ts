@@ -174,6 +174,144 @@ describe('HttpsUpgrades', () => {
     expect(a.navigated).toEqual([HTTP])
   })
 
+  // The login panel waits for a person: the delay of the upgrade must not send the page, and the password with it, to http meanwhile.
+  it('does not fall back once the server asked for a login over https, whatever the time the answer takes', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    upgrades.loginAsked(PAGE, HTTPS)
+    vi.advanceTimersByTime(60_000)
+    expect(page.stopped).toBe(0)
+    expect(page.navigated).toEqual([])
+    expect(page.hosts).toEqual([])
+    expect(upgrades.pendingCount()).toBe(0)
+  })
+
+  it('counts the login of the address the navigation was redirected to', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    upgrades.loginAsked(PAGE, 'https://www.exemple.fr/', 'https://www.exemple.fr/')
+    vi.advanceTimersByTime(60_000)
+    expect(page.navigated).toEqual([])
+  })
+
+  it('still falls back after a login asked by another host, or over http, or of another page', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    upgrades.loginAsked(PAGE, 'https://autre.fr/')
+    upgrades.loginAsked(PAGE, 'https://autre.fr/', 'https://www.exemple.fr/')
+    upgrades.loginAsked(PAGE, 'http://exemple.fr/p?a=1')
+    upgrades.loginAsked(8, HTTPS)
+    vi.advanceTimersByTime(5000)
+    expect(page.navigated).toEqual([HTTP])
+  })
+
+  it('does not go back to http for a failure that follows the login (cancelled, certificate refused)', () => {
+    for (const [code, certificate] of [[-379, false], [-102, false], [-202, true]] as const) {
+      const upgrades = new HttpsUpgrades(5000)
+      const page = target()
+      upgrades.attach(PAGE, page)
+      upgrades.upgrade(PAGE, HTTP)
+      upgrades.loginAsked(PAGE, HTTPS)
+      expect(upgrades.failed(PAGE, HTTPS, code, certificate)).toEqual({ kind: 'none' })
+      vi.advanceTimersByTime(60_000)
+      expect(page.navigated).toEqual([])
+    }
+  })
+
+  it('leaves an upgrade of « HTTPS seul » as it is when a login is asked: its failure still shows the warning', () => {
+    const upgrades = new HttpsUpgrades()
+    upgrades.attach(PAGE, target())
+    upgrades.onlyVerdict(PAGE, HTTP, [])
+    upgrades.loginAsked(PAGE, HTTPS)
+    expect(upgrades.failed(PAGE, HTTPS, -102)).toEqual({ kind: 'refused', http: HTTP, only: true })
+  })
+
+  // A proxy asks for its login before the site has said anything: the delay must not send the page to http under the question.
+  it('ne revient pas en http pendant la question du proxy', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    vi.advanceTimersByTime(4000)
+    upgrades.suspend(PAGE)
+    vi.advanceTimersByTime(60_000)
+    expect(page.stopped).toBe(0)
+    expect(page.navigated).toEqual([])
+    expect(upgrades.pendingCount()).toBe(1)
+  })
+
+  it('relance le délai à la réponse, en entier', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    vi.advanceTimersByTime(4000)
+    const answered = upgrades.suspend(PAGE)
+    vi.advanceTimersByTime(60_000)
+    answered()
+    vi.advanceTimersByTime(4999)
+    expect(page.navigated).toEqual([])
+    vi.advanceTimersByTime(2)
+    expect(page.navigated).toEqual([HTTP])
+  })
+
+  it('waits for the last of several questions', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    const first = upgrades.suspend(PAGE)
+    const second = upgrades.suspend(PAGE)
+    first()
+    vi.advanceTimersByTime(60_000)
+    expect(page.navigated).toEqual([])
+    second()
+    vi.advanceTimersByTime(5000)
+    expect(page.navigated).toEqual([HTTP])
+  })
+
+  it('a cancelled question leaves the failure as it was: back to http', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    upgrades.suspend(PAGE)()
+    expect(upgrades.failed(PAGE, HTTPS, -111)).toEqual({ kind: 'fell-back' })
+    vi.advanceTimersByTime(60_000)
+    expect(page.navigated).toEqual([HTTP])
+  })
+
+  it('does not touch the upgrade that replaced the one a question was asked during', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.upgrade(PAGE, HTTP)
+    const late = upgrades.suspend(PAGE)
+    upgrades.navigationStarted(PAGE, 'http://autre.fr/')
+    upgrades.upgrade(PAGE, 'http://autre.fr/')
+    upgrades.suspend(PAGE)
+    late()
+    vi.advanceTimersByTime(60_000)
+    expect(page.navigated).toEqual([])
+  })
+
+  it('has no delay to suspend or start in « HTTPS seul »', () => {
+    const upgrades = new HttpsUpgrades(5000)
+    const page = target()
+    upgrades.attach(PAGE, page)
+    upgrades.onlyVerdict(PAGE, HTTP, [])
+    upgrades.suspend(PAGE)()
+    vi.advanceTimersByTime(60_000)
+    expect(page.stopped).toBe(0)
+    expect(page.navigated).toEqual([])
+  })
+
   it('forgets a page that went away, timer included', () => {
     const upgrades = new HttpsUpgrades(5000)
     const page = target()

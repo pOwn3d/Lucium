@@ -61,25 +61,36 @@ export abstract class BrowserResources extends BrowserCommands {
   /**
    * The hosts of the pages that hold input not sent, one per page, outside private windows: what the quit asks about. Null when fewer pages are
    * open than it takes to ask, so that the quit is not held for nothing. A page that cannot answer is not held to have any.
+   * `closing`: a window is being closed, not the application (shell/unsent-close.ts). One page is enough to ask, and only a page the user touched is
+   * asked; `window` looks at this window alone, its private tabs included, `group` at every normal window (a private tab is told without its site).
+   * A frozen page answers nothing: one the user touched runs again first, as for ⌘W (`mayClosePage`); still silent after that, it is held to have some.
    */
-  unsentSites(): Promise<string[]> | null {
-    const open = [...this.group].flatMap((browser) =>
+  unsentSites(closing?: 'window' | 'group'): Promise<string[]> | null {
+    const open = (closing === 'window' ? [this] : [...this.group]).flatMap((browser) =>
       [...browser.pages].flatMap(([id, page]) => {
         const tab = browser.store.get().tabs.find((t) => t.id === id)
-        return tab && tab.private !== true && URL.canParse(tab.url) && new URL(tab.url).host !== '' ? [{ site: new URL(tab.url).host, page }] : []
+        if (closing !== undefined && page.touched?.() === false) return []
+        if (closing === 'group' && tab?.private === true) return [{ browser, id, site: t('leave.private-page'), page }]
+        return tab && (tab.private !== true || closing === 'window') && URL.canParse(tab.url) && new URL(tab.url).host !== '' ? [{ browser, id, site: new URL(tab.url).host, page }] : []
       })
     )
-    if (open.length < UNSENT_PAGES_MIN) return null
+    if (open.length < (closing === undefined ? UNSENT_PAGES_MIN : 1)) return null
     return Promise.all(
-      open.map(({ site, page }) =>
-        page.probeForSleep().then(
-          (probe) => (probe?.unsentInput === true ? [site] : []),
-          (error: unknown) => {
-            console.warn('[quit] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
-            return []
+      open.map(async ({ browser, id, site, page }) => {
+        const wasFrozen = browser.frozen.has(id) && page.touched?.() !== false
+        try {
+          if (wasFrozen) {
+            await browser.thawPage(id)
+            // The window may stay open: the row of the tab no longer says it is frozen.
+            browser.publish()
           }
-        )
-      )
+          const probe = await page.probeForSleep()
+          return (probe === null ? wasFrozen : probe.unsentInput) ? [site] : []
+        } catch (error: unknown) {
+          console.warn('[unsent] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
+          return []
+        }
+      })
     ).then((sites) => sites.flat())
   }
 
@@ -292,7 +303,7 @@ export abstract class BrowserResources extends BrowserCommands {
     const tab = owner?.store.get().tabs.find((t) => t.id === tabId)
     if (!owner || !tab) return false
     const target = this.store.get().tabs.some((t) => t.id === tabId) ? this : owner
-    target.dispatch({ type: tabCloseAction(tab, false), id: tabId })
+    target.closeByUser({ type: tabCloseAction(tab, false), id: tabId })
     return true
   }
 

@@ -60,13 +60,15 @@ try {
   parseScriptletCall = (await server.ssrLoadModule('/src/shared/scriptlets.ts')).parseScriptletCall
   setLanguage = i18n.setLanguage
   for (const language of ['fr', 'en']) i18n.registerCatalogue(language, (await server.ssrLoadModule(`/src/shared/i18n-${language}.ts`))[language])
-  // The mentions are read in both languages, from the same getters the Mac's settings print.
+  // The mentions are read in each language, from the same getters the Mac's settings print.
   const read = (list, field) => {
     setLanguage('en')
     const en = list[field]
     setLanguage('fr')
     const fr = list[field]
-    return { en, fr }
+    setLanguage('es')
+    const es = list[field]
+    return { en, fr, es }
   }
   catalogueMentions = new Map(catalogue.map((list) => [list.id, { title: read(list, 'title'), author: read(list, 'author'), license: read(list, 'license') }]))
 } finally {

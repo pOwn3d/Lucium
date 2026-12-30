@@ -7,9 +7,11 @@ import './roles.css'
 import './settings.css'
 import './forced-colors.css'
 import { lockDocumentDrops } from './surface'
+import { installTips } from './tip-delegate'
 import { useWindowTitle } from './window-title'
 
 lockDocumentDrops()
+installTips({ inPage: true })
 
 /** The window once the snapshot has set the language of the interface (as the Settings window does): before it, every text would be read in French. */
 function AboutPage() {

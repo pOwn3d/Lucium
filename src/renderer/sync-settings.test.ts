@@ -10,11 +10,11 @@ import { es } from '@shared/i18n-es'
 import { fr } from '@shared/i18n-fr'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
-import type { FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
+import type { FolderConflict, FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
 import { MAC_SYNC_PASSPHRASE_MIN } from '../main/mac-sync-file'
 import { FOLDER_PASSPHRASE_MIN, groupedCode } from './MacFolderSettings'
 import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
-import { SettingsView } from './SettingsWindow'
+import { SettingsView, SettingsWindow } from './SettingsWindow'
 import { countdown } from './SyncSettings'
 
 let mounted: Mounted | null = null
@@ -22,7 +22,7 @@ let mounted: Mounted | null = null
 const OFF: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, pairingFailure: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
 const ON: SyncStatus = { ...OFF, enabled: true }
 
-const snapshot = (): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot
+const snapshot = (platform = 'darwin'): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform }) as unknown as UiSnapshot
 
 /** A bridge whose `sync` answers `status()` and keeps what it was asked. */
 function bridge(status: () => SyncStatus, reply: (request: SyncRequest) => SyncReply | null = () => null) {
@@ -38,12 +38,12 @@ function bridge(status: () => SyncStatus, reply: (request: SyncRequest) => SyncR
 /** The text of a page with the spaces of French typography (no-break, narrow) as plain spaces. */
 const textOf = (page: Element): string => (page.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ')
 
-async function openPage(hash: string): Promise<HTMLElement> {
+async function openPage(hash: string, platform?: string): Promise<HTMLElement> {
   location.hash = hash
   // The window hears the change of address after a task; with the timers faked the task is run by hand.
   if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0)
   else await new Promise((resolve) => setTimeout(resolve, 0))
-  mounted = mount(createElement(SettingsView, { snapshot: snapshot(), initialQuery: '' }))
+  mounted = mount(createElement(SettingsView, { snapshot: snapshot(platform), initialQuery: '' }))
   await settle()
   return mounted.container
 }
@@ -99,6 +99,35 @@ describe('the row on the page of the files', () => {
     const page = await openPage('#files')
     const rows = [...page.querySelectorAll('main [data-subpage-entry="sync"]')]
     expect(rows.map((row) => row.querySelector('.pref-label')?.textContent)).toEqual(['Avec votre iPhone, sur le réseau local', 'Entre vos Mac, par un dossier'])
+  })
+
+  it('offers the folder on Windows and Linux too', async () => {
+    bridge(() => ON)
+    for (const platform of ['win32', 'linux']) {
+      mounted?.unmount()
+      const page = await openPage('#files', platform)
+      expect(page.querySelectorAll('main [data-subpage-entry="sync"]')).toHaveLength(2)
+    }
+  })
+
+  // The window reads the system in the snapshot (api.ts) and draws the sentences kept for Windows and Linux: none of this page names a Mac there.
+  it.each(['fr', 'en', 'es'] as const)('names no Mac on Windows or Linux, on the row and on the page (%s)', async (language) => {
+    setLanguage(language)
+    for (const platform of ['win32', 'linux']) {
+      for (const hash of ['#files', '#files/sync']) {
+        mounted?.unmount()
+        const given = snapshot(platform)
+        given.state.settings = { ...given.state.settings, interfaceTranslated: true, language }
+        installBridge({ getSnapshot: async () => given, sync: async (): Promise<SyncReply> => ({ ok: true, status: { ...ON, available: false } }) })
+        location.hash = hash
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        mounted = mount(createElement(SettingsWindow))
+        await settle()
+        const rows = [...mounted.container.querySelectorAll('main [data-subpage-entry="sync"], main .subpage-head ~ *')]
+        expect(rows.length).toBeGreaterThan(0)
+        for (const row of rows) expect(textOf(row)).not.toMatch(/\bMacs?\b/)
+      }
+    }
   })
 
   it('says it is off by default, in English too', async () => {
@@ -268,7 +297,7 @@ describe('the subpage', () => {
     const page = await openPage('#files/sync')
     const sentence = t('sync.categories-never')
     expect(page.textContent).toContain(sentence)
-    for (const word of ['mots de passe', 'cookies', 'sessions', 'connexions automatiques']) expect(sentence).toContain(word)
+    for (const word of ['mots de passe', 'cookies', 'sessions', 'connexions automatiques', 'historique', 'signets', 'liste de lecture']) expect(sentence).toContain(word)
   })
 
   it('lists the devices with their dates, forgets one when asked, and adds an iPhone', async () => {
@@ -505,6 +534,8 @@ describe('between the Macs, through a folder', () => {
     path: null,
     hasPassphrase: false,
     hasCode: false,
+    keepPhrase: false,
+    phraseKept: false,
     codeLockedMs: null,
     ownFile: null,
     status: { state: 'off', read: 0, unreadable: 0, notDownloaded: 0, oldVersions: 0, files: [], wrote: false, at: null, ...state },
@@ -528,7 +559,8 @@ describe('between the Macs, through a folder', () => {
     const b = folderBridge(() => view())
     const page = await openPage('#files/sync')
     const text = textOf(page)
-    for (const key of ['sync.folder-synced-title', 'sync.folder-synced-spaces', 'sync.folder-never-title', 'sync.folder-never-cookies', 'sync.folder-never-passwords', 'sync.folder-how'] as const) expect(text).toContain(textOf({ textContent: t(key) } as Element))
+    for (const key of ['sync.folder-synced-title', 'sync.folder-synced-spaces', 'sync.folder-never-title', 'sync.folder-never-cookies', 'sync.folder-never-passwords', 'sync.folder-never-other', 'sync.folder-how'] as const) expect(text).toContain(textOf({ textContent: t(key) } as Element))
+    for (const word of ['Historique', 'signets', 'liste de lecture']) expect(t('sync.folder-never-other')).toContain(word)
     const on = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-switch-label')}"]`)!
     expect(on.checked).toBe(false)
     expect(page.textContent).not.toContain(t('sync.folder-choose'))
@@ -798,6 +830,26 @@ describe('between the Macs, through a folder', () => {
     expect(kinds.slice(-2)).toEqual(['folder-forget', 'folder-enable'])
   })
 
+  it('running: « keep the phrase » is unticked by default and sends the switch', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true }, { state: 'ok', at: 1 }))
+    const page = await openPage('#files/sync')
+    const keep = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-keep-phrase')}"]`)!
+    expect(keep.checked).toBe(false)
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-passphrase-held') } as Element))
+    expect(textOf(page)).not.toContain(textOf({ textContent: t('sync.folder-keep-phrase-failed') } as Element))
+    await click(keep)
+    expect(b.requests).toContainEqual({ kind: 'folder-keep-phrase', on: true })
+  })
+
+  it.each([
+    [true, 'sync.folder-passphrase-kept'],
+    [false, 'sync.folder-keep-phrase-failed']
+  ] as const)('running with the switch on, says whether the phrase is kept (%s)', async (phraseKept, key) => {
+    folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, keepPhrase: true, phraseKept }, { state: 'ok', at: 1 }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t(key) } as Element))
+  })
+
   it('groups a code by four, with spaces to read it and dashes to copy it', () => {
     expect(groupedCode(CODE, ' ')).toBe('ABCD EFGH IJKL MNOP QRST UVWX YZ')
     expect(groupedCode(CODE.toLowerCase(), '-')).toBe('abcd-efgh-ijkl-mnop-qrst-uvwx-yz')
@@ -816,6 +868,39 @@ describe('between the Macs, through a folder', () => {
     expect(page.textContent).toContain('lucium-sync-a.json')
     expect(page.textContent).toContain('2 éléments')
     expect(field(page, 'passphrase')).toBeNull()
+  })
+
+  it('shows the versions that were set aside on « Voir et rétablir », puts one back by its line alone, and closes when none is left or it is gone', async () => {
+    const line: FolderConflict = {
+      id: '["tab","t","customTitle"]', settledAt: 5, peer: 'mac', kind: 'tab', entityId: 't', field: 'customTitle', reason: 'newer', winner: 'remote', label: 'Route',
+      kept: { t: 'text', text: 'Route' }, lost: { t: 'text', text: 'Bureau' }, keptAt: 4, lostAt: 3, restore: { type: 'set', kind: 'tab', id: 't', field: 'customTitle', value: 'Bureau' }, from: 'Portable'
+    }
+    const folder = view({ enabled: true, path: '/d', hasPassphrase: true, lastConflicts: { count: 1, at: 5 } }, { state: 'ok', at: 1 })
+    let gone = false
+    const b = bridge(() => OFF, (request) =>
+      request.kind === 'folder-conflicts' ? { ok: true, status: OFF, folder, conflicts: [line] }
+      : request.kind === 'folder-conflict-restore' ? (gone ? { ok: false, message: 'partie', status: OFF, folder } : { ok: true, status: OFF, folder, conflicts: [] })
+      : { ok: true, status: OFF, folder })
+    const page = await openPage('#files/sync')
+    const sheet = () => document.querySelector('.sync-conflict')
+    const open = async () => {
+      await click(button(page, t('sync.folder-conflicts-show')))
+      await click(button(sheet()!, t('sync-conflict.compare')))
+    }
+    await open()
+    // Each computer beside its own change: « Bureau » was typed here, « Route » on the other one.
+    expect([...sheet()!.querySelectorAll('.sc-rows li')].map((row) => [row.querySelector('.sc-device')?.textContent, /Bureau|Route/.exec(row.querySelector('.sc-text')?.textContent ?? '')?.[0]])).toEqual([[t('sync.folder-conflict-here'), 'Bureau'], ['Portable', 'Route']])
+    expect(textOf(sheet()!)).toContain(t('sync.folder-conflict-newer'))
+    expect(textOf(sheet()!)).not.toContain('iPhone')
+    expect(textOf(sheet()!)).toContain('Bureau')
+    await click(button(sheet()!, t('sync-conflict.restore')))
+    expect(b.requests).toContainEqual({ kind: 'folder-conflict-restore', id: line.id })
+    expect(sheet()).toBeNull()
+    gone = true
+    await open()
+    await click(button(sheet()!, t('sync-conflict.restore')))
+    expect(sheet()).toBeNull()
+    expect(textOf(page)).toContain('partie')
   })
 
   it('offers a new identity when this Mac cannot open its own, and not when the folder is merely too full', async () => {

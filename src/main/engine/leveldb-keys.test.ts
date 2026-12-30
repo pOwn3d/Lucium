@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { batch, logFile, snappy, tableFile, type FixtureWrite } from './leveldb-fixture'
+import { batch, logFile, snappy, tableFile, type FixtureWrite } from './leveldb-fixture.test-support'
 import { LEVELDB_FILE_MAX, LevelDbFormatError, readLevelDbKeys, snappyUncompress } from './leveldb-keys'
 
 let dir: string

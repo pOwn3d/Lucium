@@ -59,7 +59,7 @@ beforeEach(() => {
   fake.written.length = 0
   fake.released.length = 0
   fake.listeners.clear()
-  fake.show.mockReset().mockResolvedValue({ response: 1 })
+  fake.show.mockReset().mockResolvedValue({ response: 0 })
   dispatch.mockReset()
   vi.useFakeTimers()
   vi.spyOn(console, 'warn').mockImplementation(() => {})

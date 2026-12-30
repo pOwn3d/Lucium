@@ -34,7 +34,11 @@ function demoBuild(): boolean {
 export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
   main: {
     resolve: { alias: { '@shared': shared } },
-    define: { __LUCIUM_DEMO_BUILD__: JSON.stringify(demoBuild()) },
+    define: {
+      __LUCIUM_DEMO_BUILD__: JSON.stringify(demoBuild()),
+      // The day of a production build (UTC), which « À propos » says on Windows and Linux (shared/about.ts).
+      __LUCIUM_BUILD_DATE__: JSON.stringify(mode === 'production' ? new Date().toISOString().slice(0, 10) : '')
+    },
     // Readability's source is put into the bundle as text (`?raw`, see engine/reader-mode.ts): it runs in the pages, not in this process.
     build: {
       externalizeDeps: { exclude: ['@mozilla/readability'] },

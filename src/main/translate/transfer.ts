@@ -39,6 +39,8 @@ export interface TransferDeps {
   partialDir: string
   /** Bytes received from the network. */
   spend?(bytes: number): void
+  /** How long the body may send nothing (tests). */
+  idleMs?: number
 }
 
 export type TransferResult = { ok: true } | { ok: false; reason: string }
@@ -65,6 +67,21 @@ async function sizeOf(path: string): Promise<number> {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 0
     throw error
+  }
+}
+
+/** A transfer that receives nothing for this long has failed: after a change of network a body can stay open for ever. */
+export const IDLE_MS = 60_000
+
+async function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): ReturnType<ReadableStreamDefaultReader<Uint8Array>['read']> {
+  let timer: NodeJS.Timeout | undefined
+  const silent = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`nothing received for ${ms} ms`)), ms)
+  })
+  try {
+    return await Promise.race([reader.read(), silent])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -120,7 +137,7 @@ async function fetchPart(file: TransferFile, part: string, deps: TransferDeps): 
   let tooBig = false
   try {
     for (;;) {
-      const { value, done } = await reader.read()
+      const { value, done } = await readWithin(reader, deps.idleMs ?? IDLE_MS)
       if (done) break
       // The plan said how big the file is; more than that is not that file, and is not written.
       if (received + value.length > remaining) {

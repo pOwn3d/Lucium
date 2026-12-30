@@ -62,11 +62,11 @@ describe('the guide when it opens', () => {
 })
 
 describe('the cards of step 1', () => {
-  it('say a name and what it brings: one for each browser found but the one of macOS, and one to start empty, the long sentence of a browser is not on its card', async () => {
+  it('say a name and what it brings: one for each browser found, the one of macOS last, and one to start empty, the long sentence of a browser is not on its card', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
     const cards = [...mounted.container.querySelectorAll('.fl-card')]
-    expect(cards.map((card) => card.querySelector('.fl-card-name')!.firstChild!.textContent)).toEqual(['Chrome', t('first-launch.commencer-vide')])
+    expect(cards.map((card) => card.querySelector('.fl-card-name')!.firstChild!.textContent)).toEqual(['Chrome', 'Safari', t('first-launch.commencer-vide')])
     expect(cards[0]!.textContent).not.toContain(CHROME.blurb)
   })
 
@@ -76,9 +76,9 @@ describe('the cards of step 1', () => {
     const marked = () => [...mounted!.container.querySelectorAll('.fl-card')].map((card) => card.classList.contains('chosen'))
     for (const card of mounted.container.querySelectorAll('.fl-card')) expect([...card.children].map((child) => child.className || child.tagName)).toEqual(['INPUT', 'fl-mark', 'fl-card-name'])
     // No date of use is known: nothing is chosen for the person, the last card is the chosen one.
-    expect(marked()).toEqual([false, true])
+    expect(marked()).toEqual([false, false, true])
     await click(mounted.container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
-    expect(marked()).toEqual([true, false])
+    expect(marked()).toEqual([true, false, false])
     expect(mounted.container.querySelector('.fl-card.chosen .fl-card-name')?.firstChild?.textContent).toBe('Chrome')
   })
 

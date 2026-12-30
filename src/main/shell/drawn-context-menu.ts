@@ -2,11 +2,12 @@
 // (drawn-menu.ts): the template each kind of menu builds (context-menu-*.ts) is turned into entries without actions, cut to twelve with « Plus » and two
 // levels at most; the actions stay here, keyed by id. Without the view (the engine checks, `--smoke`), the system's menu is shown with the same template.
 
-import { screen, webContents, type BrowserWindow, type MenuItem, type MenuItemConstructorOptions, type SharingItem } from 'electron'
+import { screen, type BrowserWindow, type MenuItem, type MenuItemConstructorOptions, type SharingItem } from 'electron'
 import { capEntries, limitDepth, MENU_DEPTH_MAX, toDrawnEntries, type DrawnEntry, type MenuSource } from '@shared/page-menu'
 import { formatAcceleratorFor, platformOf, type PlatformId } from '@shared/platform'
 import { t } from '@shared/i18n'
 import { isDangerEntry, isFirstLevelEntry, isKeepSubmenuEntry } from './context-menu-kit'
+import { focusedContents } from './focused-contents'
 import { drawnMenus } from './drawn-menu'
 import { popupShareMenu } from './share-menu'
 
@@ -89,7 +90,7 @@ export function showDrawnTemplate(win: BrowserWindow, template: readonly Templat
   const pointer = screen.getCursorScreenPoint()
   const content = win.getContentBounds()
   // The surface that asked for the menu (the interface, or the layer of a panel) had the keyboard: it gets it back, as the system's menu gave it back.
-  const before = webContents.getFocusedWebContents()
+  const before = focusedContents()
   const backToInterface = (): void => {
     if (before && !before.isDestroyed()) before.focus()
     else if (!win.isDestroyed()) win.webContents.focus()

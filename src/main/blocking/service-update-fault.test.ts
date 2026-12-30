@@ -9,7 +9,7 @@ import type { FilterListSpec } from '@shared/filter-lists'
 import { loadGhosteryBackend } from './ghostery-engine'
 import * as updater from './list-updater'
 import { BlockingService } from './service'
-import { listText, startTestServer, type TestServer } from './test-server'
+import { listText, startTestServer, type TestServer } from './test-server.test-support'
 
 vi.mock('./list-updater', async (original) => {
   const real = await original<typeof import('./list-updater')>()

@@ -1,5 +1,5 @@
 // The measures of the sidebar (spec § 5.1 to § 5.4): the lines of the list, the tiles of the favourites, the line between what is pinned and Today, the header of
-// Today and its count, « Tout archiver » as an icon under 240 px, the order of the buttons of a row, the moon of a sleeping tab. The sheet is read for what it
+// Today and its count, « Tout fermer » as an icon under 240 px, the order of the buttons of a row, the moon of a sleeping tab. The sheet is read for what it
 // declares (a number that goes back to the old one fails here), the markup is the real sidebar's, drawn with no window.
 
 import { createElement } from 'react'
@@ -167,10 +167,10 @@ describe('the header of Today', () => {
   })
 
   // The commands of the header are icons of 26 px (the mockups N01 of the sidebar redesign): their names are their bubbles.
-  it('keeps the header on one line, its commands as named icons: « Tout archiver », then « Archives »', () => {
+  it('keeps the header on one line, its commands as named icons: « Tout fermer », then « Archives »', () => {
     const markup = head(sidebar(run(createInitialState(ctx), ...open('https://a.example/'))))
-    expect(markup).toMatch(/<button class="today-all" title="Tout archiver · ⇧⌘K" aria-label="Tout archiver">/)
-    expect(markup).toMatch(/<button class="today-archives" title="Archives · ⌥⌘A" aria-label="Archives">/)
+    expect(markup).toMatch(/<button class="today-all" title="Tout fermer · ⇧⌘K" aria-label="Tout fermer">/)
+    expect(markup).toMatch(/<button class="today-archives" title="Archive · ⌥⌘A" aria-label="Archive">/)
     expect(markup.indexOf('today-all')).toBeLessThan(markup.indexOf('today-archives'))
     expect(rule(sidebarCss, '.sidebar .today-head')).toContain('white-space: nowrap')
     expect(rule(sidebarCss, '.sidebar .today-title')).toContain('text-overflow: ellipsis')
@@ -179,7 +179,7 @@ describe('the header of Today', () => {
     expect(rule(sidebarCss, '.sidebar .today-count-words')).toContain('clip: rect(0 0 0 0)')
   })
 
-  it('keeps « Tout archiver » and « Archives » in their place with no tab of Today, the first one greyed', () => {
+  it('keeps « Tout fermer » and « Archives » in their place with no tab of Today, the first one greyed', () => {
     const markup = head(sidebar(createInitialState(ctx)))
     expect(markup).toMatch(/<button class="today-all"[^>]* disabled="">/)
     expect(markup).not.toMatch(/<button class="today-archives"[^>]* disabled/)
@@ -238,8 +238,8 @@ describe('a row of the list', () => {
   it('wears a moon and a bubble when it sleeps, and none when it is awake or on screen', () => {
     const asleep = row({ awake: false, loading: false })
     expect(asleep).toContain('<span class="tab-moon" aria-hidden="true">')
-    expect(asleep).toContain(`title="${frenchSpaces('En veille : se recharge à l’ouverture')}"`)
-    expect(asleep).toContain(`aria-description="${frenchSpaces('En veille : se recharge à l’ouverture')}"`)
+    expect(asleep).toContain(`title="${frenchSpaces('En veille : s’actualise à l’ouverture')}"`)
+    expect(asleep).toContain(`aria-description="${frenchSpaces('En veille : s’actualise à l’ouverture')}"`)
     expect(asleep).toMatch(/class="tab asleep/)
     expect(row({ awake: true, loading: false })).not.toContain('tab-moon')
     expect(row({ awake: false, loading: false }, true)).not.toContain('tab-moon')

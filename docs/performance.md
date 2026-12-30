@@ -95,7 +95,7 @@ Les seuils sont dans `perf-budget.json`, versionné. Pour chaque scénario et ch
 
 Le fichier porte aussi `reference` : la machine de référence (modèle, système, processeur, mémoire, version d'Electron). Les seuils ne valent que pour elle ; sur une autre machine, le rapport le dit.
 
-**Calibrer** : sur la machine de référence, machine au repos et sur le secteur, `pnpm perf --repeat 3 --write-budget`. Le script réécrit le fichier de seuils avec les mesures (il garde les marges déjà choisies, remplace `reference` par la machine courante, ne touche pas aux scénarios qu'il n'a pas lancés et refuse d'écrire si un scénario a échoué), puis il faut **relire le diff** avant de le versionner. Le fichier reste `"provisional": true` tant qu'aucun passage n'a mesuré les six scénarios ; les seuils d'origine sont des estimations, pas des mesures.
+**Calibrer** : sur la machine de référence, machine au repos et sur le secteur, `pnpm perf --repeat 3 --write-budget`. Le script réécrit le fichier de seuils avec les mesures (il garde les marges déjà choisies, remplace `reference` par la machine courante, ne touche pas aux scénarios qu'il n'a pas lancés et refuse d'écrire si un scénario a échoué), puis il faut **relire le diff** avant de le versionner. Le fichier reste `"provisional": true` tant qu'aucun passage n'a mesuré les sept scénarios (`startup-profile` n'a pas de seuil requis) ; les seuils d'origine sont des estimations, pas des mesures.
 
 **Relever un seuil** est une décision, pas un réflexe : on le fait quand un coût est voulu (une fonction utile qui occupe de la mémoire), jamais pour faire passer un dépassement non compris. Le message du commit dit pourquoi.
 
@@ -193,6 +193,21 @@ Ce qui se refait à chaque changement de l'état ne dépend pas d'Electron et se
 
 **Non mesuré ici** : le dessin des rangées par React (mesuré pour la barre latérale, plus bas). « Rangées comparées » est la comparaison par valeur qui décide quelles rangées redessiner (`sameTabRow`), et « Instantané copié » la copie de l'instantané d'un processus à l'autre (sérialisation dans le processus principal et lecture dans l'interface, comme `webContents.send`). Avec un espace de 5 000 onglets, chaque instantané coûte donc au moins 6 ms de copie, partagés entre les deux processus, puis 2,6 ms de calcul et 1,5 ms de comparaison dans l'interface, avant que React ne dessine quoi que ce soit. Une liste virtualisée ne réduirait que le dessin et la comparaison des rangées, pas la copie ni le calcul.
 
+## L'enregistrement de l'état et la lecture d'un autre navigateur
+
+Mesuré le 29 décembre 2026 hors de l'application (Vitest, Node, médiane de 7 passes, Mac du responsable) ; dans l'application, à mesurer. Le texte de `state.json` se fait sur le fil principal ; l'écriture ordinaire ne le retient pas, celle de la fermeture oui.
+
+| État | Fichier | Texte (fil principal) | Écriture de la fermeture |
+|---|---|---|---|
+| 1 000 onglets et 5 000 épinglés, sans icône | 1,5 Mo | 6 ms | 61 ms |
+| les mêmes, icônes de 2 Ko | 17 Mo | 63 ms | 136 ms |
+| les mêmes, icônes de 9 Ko (cas extrême) | 53 Mo | 178 ms | 319 ms |
+| trop gros pour être relu (180 000 onglets) | aucun | 397 ms, pour rien | 414 ms |
+
+Le format reste donc en un fichier. Le dernier cas revenait toutes les 5 secondes et à chaque changement : il ne revient plus qu'une fois par minute (`TOO_LARGE_RETRY_MS`), et à la fermeture.
+
+La base d'un autre navigateur (110 Mo, 3 passes) est copiée sans retenir le fil principal et lue dans un `worker_threads` : le plus long blocage passe de 508 à 838 ms à 61 à 77 ms.
+
 ## Le rendu de la barre latérale
 
 La barre latérale n'est pas virtualisée : chaque onglet est une rangée dans le DOM. Son rendu a été mesuré une fois, sur la build des sources de la 1.1.2, le 17 novembre 2026.
@@ -218,6 +233,31 @@ La barre latérale n'est pas virtualisée : chaque onglet est une rangée dans l
 - Pages non chargées, sauf celle qui est affichée.
 - Non mesurés : glisser-déposer à 300 rangées, cartes au survol, ouverture d'un gros dossier, navigation au clavier, recherche dans la page.
 - Le script de mesure est un outil local, non suivi par Git : ces chiffres ne se relancent pas avec une commande `pnpm`.
+
+## Ce qui n'a pas été mesuré
+
+État au 29 décembre 2026. Ces manques ne sont pas corrigés : ce sont des limites connues, à lire avant de citer un chiffre.
+
+**Ce que le budget ne contrôle pas**
+
+- Aucun workflow de la CI ne lance `pnpm perf` ni les deux bancs sans fenêtre : une dérive n'est vue que si quelqu'un les lance.
+- `pnpm perf` mesure le build des sources lancé par le paquet `electron`, pas l'application empaquetée et signée : `readyMs` n'est pas le temps entre le clic sur l'icône et la première page lisible.
+- Les seuils sont larges sur les petites valeurs : le démarrage (référence 429,6 ms) passe jusqu'à 929,6 ms, soit plus du double, et le processeur au repos (0,4 %) jusqu'à 3,4 %.
+- La référence de `perf-budget.json` n'est pas d'un seul passage, et le fichier ne date pas les scénarios. `tabs-10`, `tabs-50` et `features-off` ont été remesurés (changement du 21 décembre 2026). `startup-cold`, `idle-empty` et `features-on` ont les mêmes valeurs que le 17 novembre 2026, sous Electron 45.2.1, alors que `reference` annonce la 45.5.0. L'écart entre `features-on` et `features-off` dans le fichier ne se lit donc pas comme un coût.
+
+**Ce qui n'a jamais été mesuré**
+
+- Une autre machine que la référence (Apple M4 Max, 36 Go) : ni Mac à 8 Go, ni Mac Intel, ni Windows, ni Linux.
+- 100 onglets et plus, la mise en veille, l'endurance sur des heures, des pages réelles avec scripts et images, l'énergie. `startup-profile` n'a jamais été lancé.
+- La comparaison avec un autre navigateur ([`comparatif-navigateurs.md`](comparatif-navigateurs.md)).
+- La latence du fil principal sous une rafale de requêtes ou de changements d'état (le temps du bloqueur et les bancs ci-dessus ne la donnent pas).
+- Le coût des écouteurs `input-event` et `before-mouse-event`, appelés dans le processus principal pendant les mouvements de souris et la frappe dans une page.
+- Le coût d'une vidéo de fond d'espace, sur le processeur et la batterie. La constante `LOAD_VIDEO_COST_MAX` (50 % d'un cœur) est une hypothèse.
+
+**Coût de base et poids connus**
+
+- D'après les références du budget (somme des `rss`, qui surestime) : environ 620 Mo pour une fenêtre sans onglet, environ 98 Mo par onglet de texte à 10 onglets, environ 5,2 Go à 50 onglets éveillés.
+- Chaque paquet de bureau embarque le moteur de traduction et les modèles français et anglais (78,9 Mo non compressés d'après `bundled.json`) et les vidéos de fond (dossier `resources/backgrounds`, 33 Mo). Toutes les langues de Chromium sont gardées (`electron-builder.yml` n'a pas `electronLanguages`). Aucun budget de taille, et la taille finale par système n'est pas mesurée ici.
 
 ## Pièces
 

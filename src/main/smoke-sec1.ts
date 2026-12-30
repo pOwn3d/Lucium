@@ -24,7 +24,7 @@ import { setNoticeSink, type SystemNotice } from './shell/system-notice'
 import type { SmokeContext } from './smoke'
 import { isBuiltApp } from './runtime'
 import type { PageEvents } from './engine/types'
-import { anySpace, clickUntilReceived, HAS_PAINTED, noteCheck, sleep, waiterOf, windowOfPage } from './smoke-kit'
+import { anySpace, clickUntilReceived, downloadAsClicked, HAS_PAINTED, noteCheck, sleep, waiterOf, windowOfPage } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -223,7 +223,7 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
       }
       return found
     }
-    menuItem('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')?.click()
+    menuItem('Page', 'Outils', 'Gestionnaire de tâches')?.click()
     const taskWindow = () => windowOfPage(BrowserWindow.getAllWindows(), 'taskmanager')
     await waitFor(() => taskWindow() !== undefined)
     const littleId = little.open(`${base}/little-page`)
@@ -600,8 +600,8 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     const downloads = new Map<string, DownloadInfo>()
     engine.onDownload((download) => downloads.set(download.id, download))
     const host = await openTab(`${base}/downloader`)
-    host.wc.downloadURL(`${base}/slow-dl?a=1`)
-    host.wc.downloadURL(`${base}/slow-dl?a=2`)
+    downloadAsClicked(browser, host.id, `${base}/slow-dl?a=1`)
+    downloadAsClicked(browser, host.id, `${base}/slow-dl?a=2`)
     await waitFor(() => held.length === 2 && downloads.size >= 2, 8000)
     const paths = [...downloads.values()].map((d) => d.path)
     check('two downloads of the same name that run together are saved to two different files', paths.length === 2 && new Set(paths).size === 2, JSON.stringify(paths))

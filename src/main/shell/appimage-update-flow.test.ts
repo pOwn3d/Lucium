@@ -94,9 +94,13 @@ let folder: string
 let appImage: string
 let files: ReturnType<typeof appImageFiles>
 let record: { prepared: number; quit: number; reported: string[]; beforeInstall: string[] }
+/** The switch « install with no click » of the run. */
+let withoutClick = false
+/** What the feed says of the withdrawn versions at the click; null: it does not answer. */
+let listed: readonly string[] | null
 const wire = () => {
   record = { prepared: 0, quit: 0, reported: [], beforeInstall: [] }
-  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [], async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')))
+  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => listed, async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')), () => withoutClick)
   setUpdateInstaller(installer)
   electron.quit.mockImplementation(() => void (record.quit += 1))
   return installer
@@ -108,6 +112,8 @@ beforeEach(() => {
   appImage = join(folder, 'Lucium.AppImage')
   files = appImageFiles(appImage)
   writeFileSync(appImage, 'the appimage that runs')
+  withoutClick = false
+  listed = []
   electron.built = true
   feedJson = linuxFile()
   downloads = 0
@@ -184,6 +190,21 @@ describe('the update of an AppImage from the menu', () => {
     expect(installer.isReady()).toBe(true)
   })
 
+  it('asks before it installs when the feed does not answer at the second click, and swaps nothing on « Annuler »', async () => {
+    const installer = wire()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    listed = null
+    // « Télécharger et installer » (0), « Installer et relancer » (0), then « Annuler » (0).
+    electron.showMessageBox.mockResolvedValue({ response: 0 })
+    await menu()
+    await untilBoxes(3)
+    await later()
+    expect(box(2)).toMatchObject({ message: t('windows-update.version-non-verifiee'), buttons: [t('confirm-box.annuler'), t('windows-update.installer-quand-meme')] })
+    expect(readFileSync(appImage, 'utf8')).toBe('the appimage that runs')
+    expect(relaunchDetached).not.toHaveBeenCalled()
+    expect(installer.isReady()).toBe(true)
+  })
+
   it('swaps on the second click, keeps the copy that ran, starts the new one from a detached helper that waits for this one to end, and only then quits', async () => {
     const installer = wire()
     electron.showMessageBox.mockResolvedValueOnce({ response: 0 }).mockResolvedValueOnce({ response: 1 })
@@ -250,7 +271,28 @@ describe('the update of an AppImage from the menu', () => {
     expect(readdirSync(folder)).toEqual(['Lucium.AppImage'])
   })
 
-  it('has no quit that installs: the handlers that read the feed and prepare an installation at a quit do not see the AppImage’s installer', () => {
+  it('swaps at the quit with the switch on, without starting anything; a download that changed is not swapped', async () => {
+    for (const spoiled of [false, true]) {
+      writeFileSync(appImage, 'the appimage that runs')
+      withoutClick = true
+      const installer = wire()
+      electron.showMessageBox.mockReset().mockResolvedValue({ response: 1 }).mockResolvedValueOnce({ response: 0 })
+      await menu()
+      await untilBoxes(2)
+      await later()
+      expect(installerAtQuit()).toBe(installer)
+      await installer.prepareInstall()
+      expect(readFileSync(appImage, 'utf8')).toBe('the appimage that runs')
+      if (spoiled) writeFileSync(files.staged, Buffer.alloc(NEW_BYTES.length, 1))
+      installer.leave()
+      expect(readFileSync(appImage)).toEqual(Buffer.from(spoiled ? 'the appimage that runs' : NEW_BYTES))
+      expect(existsSync(files.staged)).toBe(false)
+      expect(relaunchDetached).not.toHaveBeenCalled()
+      rmSync(files.previous, { force: true })
+    }
+  })
+
+  it('has no quit that installs while the switch is off: the handlers that read the feed and prepare an installation at a quit do not see the AppImage’s installer', () => {
     const installer = wire()
     expect(updateInstaller()).toBe(installer)
     expect(installerAtQuit()).toBeNull()

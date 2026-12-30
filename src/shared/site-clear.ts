@@ -6,7 +6,7 @@
 import type { SidebarState } from './model'
 import { t, tp } from './i18n'
 import { profileOfSpace } from './profiles'
-import { hostBelongsToSite, normalizeSiteDataPrefs, parseSiteHost, SITE_DATA_HOSTS_MAX, type SiteDataBatchRequest } from './site-data'
+import { hostBelongsToSite, normalizeSiteDataPrefs, parseSiteHost, SITE_DATA_HOSTS_MAX, withoutSheetOnly, type SiteDataBatchRequest, type SiteDataPrefs, type SiteDataType } from './site-data'
 
 /** Sites on the list: a list is read and edited by hand, and one run names at most `SITE_DATA_HOSTS_MAX` of them. */
 export const SITE_CLEAR_MAX = SITE_DATA_HOSTS_MAX * 5
@@ -58,9 +58,19 @@ export interface ClearOnCloseJob {
 /** Actions that replace the whole state or take an import back: the tabs they drop were not closed by the user, so they erase nothing. */
 export const WHOLE_STATE_ACTIONS: ReadonlySet<string> = new Set(['state/restore', 'import/merge', 'import/revert'])
 
-function requestFor(state: SidebarState, hosts: string[]): SiteDataBatchRequest {
+/** The runs for the sites of one profile; none when all that is ticked on the sheet is what only the sheet may take (`withoutSheetOnly`). */
+function requestsFor(state: SidebarState, sites: readonly string[]): SiteDataBatchRequest[] {
   const prefs = normalizeSiteDataPrefs(state.settings)
-  return { hosts, types: prefs.siteDataTypes, subdomains: prefs.siteDataSubdomains, http: true, reload: false, detached: true }
+  const types = withoutSheetOnly(prefs.siteDataTypes)
+  if (types.length === 0) return []
+  // One run names at most SITE_DATA_HOSTS_MAX sites.
+  const runs: string[][] = []
+  for (let at = 0; at < sites.length; at += SITE_DATA_HOSTS_MAX) runs.push(sites.slice(at, at + SITE_DATA_HOSTS_MAX))
+  return runs.map((hosts) => requestFor(prefs, types, hosts))
+}
+
+function requestFor(prefs: SiteDataPrefs, types: SiteDataType[], hosts: string[]): SiteDataBatchRequest {
+  return { hosts, types, subdomains: prefs.siteDataSubdomains, http: true, reload: false, detached: true }
 }
 
 /**
@@ -98,13 +108,8 @@ export function sitesToClearOnClose(before: SidebarState, after: SidebarState, o
       byProfile.set(profileId, (byProfile.get(profileId) ?? new Set()).add(site))
     }
   }
-  // One run names at most SITE_DATA_HOSTS_MAX sites: more, emptied by one change (a space deleted, Today cleared), go in as many runs as needed.
-  const jobs: ClearOnCloseJob[] = []
-  for (const [profileId, hosts] of byProfile) {
-    const sites = [...hosts]
-    for (let at = 0; at < sites.length; at += SITE_DATA_HOSTS_MAX) jobs.push({ profileId, request: requestFor(after, sites.slice(at, at + SITE_DATA_HOSTS_MAX)) })
-  }
-  return jobs
+  // One change (a space deleted, Today cleared) may empty more sites than one run names: they go in as many runs as needed.
+  return [...byProfile].flatMap(([profileId, hosts]) => requestsFor(after, [...hosts]).map((request) => ({ profileId, request })))
 }
 
 /**
@@ -116,11 +121,7 @@ export function sitesToClearOnQuit(state: SidebarState, options: { private: bool
   // In « tous les sites » mode the quit wipes whole profiles (`profilesToWipeOnQuit`): the sites are not named one by one.
   if (options.private || !siteDataClearOnCloseEnabled || !siteDataClearOnQuit || siteDataClearOnQuitAll || list.length === 0) return []
   const profiles = [...new Set(state.spaces.map((space) => space.profileId))]
-  const jobs: ClearOnCloseJob[] = []
-  for (const profileId of profiles) {
-    for (let at = 0; at < list.length; at += SITE_DATA_HOSTS_MAX) jobs.push({ profileId, request: requestFor(state, list.slice(at, at + SITE_DATA_HOSTS_MAX)) })
-  }
-  return jobs
+  return profiles.flatMap((profileId) => requestsFor(state, list).map((request) => ({ profileId, request })))
 }
 
 /**

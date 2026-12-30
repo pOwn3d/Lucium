@@ -8,7 +8,7 @@ import type { FeedTarget } from '@shared/update-target'
 
 vi.mock('electron', () => ({ app: { getVersion: () => '0.2.1', isPackaged: false, on: vi.fn(), off: vi.fn() }, autoUpdater: {}, BrowserWindow: {}, dialog: {}, net: {}, shell: {} }))
 
-const { AutoUpdater } = await import('./auto-update')
+const { AutoUpdater, AUTO_UPDATE_CLOCK_MS } = await import('./auto-update')
 const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 // Each launch starts its updater (the focus is listened to from there); its timers are the test's, and never run unless the test says so.
@@ -262,6 +262,8 @@ describe('a version passed over three times', () => {
     expect((await fourth.updater.check())?.kind).toBe('available')
     fourth.focus()
     expect(fourth.shown).toEqual([])
+    // The notice is given up, not the fact that a version waits: the About window says it (update-look.ts).
+    expect(updateState(null)).toEqual({ kind: 'available', version: '0.2.2' })
   })
 
   it('counts only the showings left without « Installer »', async () => {
@@ -405,6 +407,21 @@ describe('an update already downloaded, then withdrawn from the feed', () => {
     await run.updater.check()
     expect(run.shown.map((n) => [n.kind, n.version, n.dropped])).toEqual([['install', '0.2.3', { version: '0.2.2', failed: false }]])
     expect(p.settings().updateNotices).toEqual({ version: '0.2.3', shown: 1 })
+  })
+})
+
+describe('a version that brings security fixes', () => {
+  const fixesFile = (version: string, securityNotes: unknown): FeedAnswer => ({ ok: true, json: { ...(releaseFile(version) as { json: object }).json, securityNotes } })
+
+  it('is offered again after the three showings, in the ordinary words; a version without a fix the copy lacks is not', async () => {
+    for (const [notes, shown] of [['0.2.2', 1], ['0.2.1', 0], [true, 0]] as const) {
+      const p = profile({ updateNotices: { version: '0.2.2', shown: 3 } })
+      const run = launch(p, { answer: () => fixesFile('0.2.2', notes) })
+      await run.updater.check()
+      expect(run.shown, String(notes)).toHaveLength(shown)
+      if (shown) expect(run.shown[0]!.urgent).toBeUndefined()
+      run.updater.stop()
+    }
   })
 })
 
@@ -594,5 +611,64 @@ describe('a feed that is out of date', () => {
     open = true
     expect(updater.offer()).toBe(false)
     expect(told).toEqual([])
+  })
+})
+
+describe('a feed that has not been read for long', () => {
+  const failing = () => ({ ok: false as const, reason: 'blocked' })
+  const day = 24 * 60 * 60 * 1000
+
+  function watched(read: number | undefined, now: number) {
+    const p = profile({ updateNotices: { version: '', shown: 0, ...(read === undefined ? {} : { read }) } })
+    p.clock.now = now
+    const told: number[] = []
+    const updater = new AutoUpdater({
+      settings: p.settings,
+      version: '0.2.1',
+      target: { platform: 'darwin', arch: 'arm64' },
+      platform: 'darwin',
+      feed: () => FEED,
+      fetchFeed: async () => failing(),
+      notify: () => true,
+      notifyExpired: (notice) => (told.push(notice.since), true),
+      remember: (updateNotices) => p.set({ updateNotices }),
+      installer: () => null,
+      now: () => p.clock.now
+    })
+    return { updater, told, p }
+  }
+
+  it('is told as old information after two weeks, not before', async () => {
+    const early = watched(1000, 1000 + 13 * day)
+    await early.updater.check()
+    expect(early.told).toEqual([])
+    const late = watched(1000, 1000 + 15 * day)
+    await late.updater.check()
+    expect(late.told).toEqual([1000])
+  })
+
+  it('starts counting at the first failure of a copy that never read one', async () => {
+    const never = watched(undefined, 500)
+    await never.updater.check()
+    expect(never.told).toEqual([])
+    expect(never.p.settings().updateNotices.read).toBe(500)
+  })
+})
+
+describe('the daily look', () => {
+  it('follows the clock of the wall: a computer that slept looks when the day has passed', async () => {
+    vi.useFakeTimers()
+    try {
+      const run = launch(profile())
+      await vi.advanceTimersByTimeAsync(2 * HOUR)
+      const before = run.fetchFeed.mock.calls.length
+      // Asleep for a day: the clock moved, the timers did not.
+      vi.setSystemTime(Date.now() + 25 * HOUR)
+      await vi.advanceTimersByTimeAsync(AUTO_UPDATE_CLOCK_MS)
+      expect(run.fetchFeed.mock.calls.length).toBe(before + 1)
+      run.updater.stop()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

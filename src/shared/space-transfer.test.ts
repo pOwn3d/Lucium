@@ -90,6 +90,21 @@ describe('space transfer', () => {
     expect(spaceTransferRefusal(many, work, [])).not.toBeNull()
   })
 
+  it('gives a new id to whatever the file named with more than letters, digits, - and _, and keeps what points to it', () => {
+    const { s, work } = world()
+    const file = JSON.parse(JSON.stringify(spaceTransferOf(s, work)))
+    const hostile = `x'),alert(1);//`
+    const folder = file.aside.folders[0].id
+    for (const tab of file.aside.tabs) if (tab.folderId === folder) tab.folderId = hostile
+    file.aside.folders[0].id = hostile
+    const parsed = parseSpaceTransfer(file)
+    if (!parsed.ok) throw new Error(parsed.message)
+    const back = reduce(createInitialState(makeCtx('z')), { type: 'space/import', aside: parsed.aside }, makeCtx('y'))
+    const imported = back.folders.find((f) => f.name === 'Dossier')!
+    expect(imported.id).toMatch(/^[\w-]+$/)
+    expect(back.tabs.find((t) => t.url === 'https://one.example/')!.folderId).toBe(imported.id)
+  })
+
   it('is imported on another profile of the app: space, folder and tabs back, in a new space on screen, ids made anew where taken', () => {
     const { s, work, one, two } = world()
     const file = JSON.parse(JSON.stringify(spaceTransferOf(s, work)))
@@ -142,5 +157,22 @@ describe('space transfer', () => {
     expect(parsed.aside.space.image).toBeUndefined()
     expect(parsed.aside.space.profileId).toBe('default')
     expect(cleanAside(parsed.aside)).toBeDefined()
+  })
+})
+
+describe('a space file from somebody else', () => {
+  it('opens web pages only: no local file, DevTools or extension page, as a tab, an anchor or an archived entry', () => {
+    const { s, work, one, two } = world()
+    const transfer = structuredClone(spaceTransferOf(s, work)!)
+    const [first, second] = [transfer.aside.tabs.find((t) => t.id === one.id)!, transfer.aside.tabs.find((t) => t.id === two.id)!]
+    first.anchorUrl = 'file:///etc/hosts'
+    second.url = 'devtools://devtools/bundled/inspector.html'
+    transfer.aside.tabs.push({ ...first, id: 'f1', url: 'file:///etc/passwd' }, { ...first, id: 'x1', url: `chrome-extension://${'a'.repeat(32)}/page.html` })
+    transfer.aside.archive.push({ id: 'ar2', spaceId: work, url: 'file:///etc/hosts', title: 'h', archivedAt: 6 })
+    const read = parseSpaceTransfer(transfer)
+    if (!read.ok) throw new Error(read.message)
+    expect(read.aside.tabs.map((t) => t.url)).toEqual(['https://one.example/'])
+    expect(read.aside.tabs[0]!.anchorUrl).toBeUndefined()
+    expect(read.aside.archive.map((a) => a.url)).toEqual(['https://old.example/'])
   })
 })

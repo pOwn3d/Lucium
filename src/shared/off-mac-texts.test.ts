@@ -17,6 +17,10 @@ const NEVER_OFF_MAC = new Set([
   'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
   // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.
   'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2',
+  // What macOS refuses after Lucium said yes: told on darwin only (engine/electron-engine-permissions.ts, `tellSystemRefusal`).
+  'engine.macos-refuse-la-camera', 'engine.macos-refuse-le-micro',
+  // The move into the Applications folder is offered on macOS only (main/shell/applications-folder.ts).
+  'move-app.remplacer-detail',
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
   // « À propos »: the processor of a Mac after the version, only on darwin (shared/about.ts, `aboutEngine`; about.test.ts).
   'about.mac-a-puce-apple', 'about.mac-intel',
@@ -37,6 +41,8 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.bouton-aria', 'pwd-touch.titre', 'pwd-touch.explication-active', 'pwd-touch.explication-inactive',
   // The words of the locked vault when a sensor is ready (renderer/PasswordsPanel.tsx shows the other sentence otherwise).
   'passwords-panel.touch-id-ou-phrase',
+  // A vault put aside while Touch ID opens it (PasswordsPanel.tsx picks the other sentence when it is off).
+  'passwords-panel.coffre-vide-confirmer-touch-id',
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',

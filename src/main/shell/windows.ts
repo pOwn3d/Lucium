@@ -8,14 +8,16 @@ import { createGuestState, guestLabel } from '@shared/guest-window'
 import { cascadePosition, type Rect } from '@shared/window-layout'
 import { activeTab } from '@shared/sidebar'
 import { blankSelection, release, selectionOf, visibleTabIds, type Selection } from '@shared/window-selection'
+import { giveSavedTabs, ownTabIds } from '@shared/window-tabs'
 import { fitToDisplays, sessionOf, type SavedSession } from '@shared/window-session'
 import { canReopen, mayRemember, remember, take, takeLast, reopenable, type ClosedWindow, type LockFacts } from '@shared/closed-windows'
 import { cleanWindowName, namedWindows, spacedWindowTitle, tabWindowTitle, unspacedWindowTitle, windowNamesKey, type NamedWindow, type WindowEntry } from '@shared/window-names'
 import { windowChoices } from '@shared/window-move'
 import type { WindowSidebar } from '@shared/window-sidebar'
-import type { Engine } from '../engine/types'
+import type { Engine, OpenedWindow } from '../engine/types'
 import { liveCtx, StateStore, WindowView } from '../store'
 import { Browser, NO_HISTORY, type HistoryLog } from './browser'
+import { UnsentCloseGuard } from './unsent-close'
 import { CloseGuard } from './close-guard'
 import { windowTabCount } from '@shared/window-close'
 import { registerIpc } from './ipc'
@@ -86,7 +88,7 @@ export interface WindowManagerDeps {
   /** Creates a window and its two views (UI loaded, not shown yet) at `bounds`; `privateWindow` loads the private look, `guest` (with it) the guest's instead. */
   createChrome: (id: string, bounds: Rect, privateWindow: boolean, guest?: boolean) => Chrome
   openSettings: (pane?: SettingsPane, anchor?: SettingsAnchor) => void
-  openLittle: (url: string, origin?: LittleOrigin) => void
+  openLittle: (url: string, origin?: LittleOrigin, window?: OpenedWindow) => void
   systemDark: () => boolean
   /** When the last real click or key was, anywhere in the application: a private window left alone locks itself by it (shell/private-lock.ts). Absent: never seen. */
   lastUserInputAt?: () => number
@@ -132,6 +134,8 @@ export class WindowManager {
   private closedChanges = 0
   /** The question before closing a window of several tabs (Settings › Général); its listeners exist only while that setting is on. */
   readonly closeGuard: CloseGuard
+  /** The question before closing a window whose pages hold input not sent. */
+  private readonly unsentGuard: UnsentCloseGuard
 
   constructor(private readonly deps: WindowManagerDeps) {
     setWindowManager(this)
@@ -139,6 +143,13 @@ export class WindowManager {
       windowCount: () => this.records.size,
       quitting: () => this.quitting,
       stopAsking: () => deps.mainStore.dispatch({ type: 'settings/update', patch: { warnBeforeClosingWindow: false } })
+    })
+    this.unsentGuard = new UnsentCloseGuard({
+      quitting: () => this.quitting,
+      // Closing the main window quits elsewhere than on macOS: the quit has its own question about the pages.
+      quits: (record) => record.kind === 'main' && mainCloseStep(this.deps.platform ?? process.platform, this.quitting) !== 'put-away',
+      privateWindows: () => this.privateWindows(),
+      answered: (record) => this.closeGuard.answered(record)
     })
   }
 
@@ -159,7 +170,8 @@ export class WindowManager {
     this.syncGuard()
     this.hookNames(record)
     this.hookMoves(record)
-    // After the question of the close guard (it is put before this listener, close-guard.ts): a close it holds is no close yet.
+    this.unsentGuard.watch(record)
+    // After the questions of the two guards (they are put before this listener): a close they hold is no close yet.
     win.on('close', (event) => {
       if (event.defaultPrevented) return
       const step = mainCloseStep(this.deps.platform ?? process.platform, this.quitting)
@@ -312,12 +324,14 @@ export class WindowManager {
    * File › New Window (the command bar opens on a new tab) or Blank Window: another window on the focused window's space with no
    * tab selected. The tabs are the same; selecting one here takes it from the window that showed it.
    */
-  openWindow(options: { commandBar: boolean; restore?: { bounds: Rect; selection: Selection; name?: string; sidebar?: WindowSidebar } }): WindowRecord {
+  openWindow(options: { commandBar: boolean; restore?: { bounds: Rect; selection: Selection; name?: string; sidebar?: WindowSidebar; own?: readonly string[]; held?: true } }): WindowRecord {
     const { deps } = this
     const id = `window-${++this.windowCounter}`
     const anchor = this.focused()
     const chrome = this.createChrome(id, anchor, false, options.restore?.bounds)
     const { win, overlay, floating } = chrome
+    // With windows of their own, the tabs it had come back to it before it is looked at (its state lists them from its first moment).
+    if (options.restore?.own) deps.mainStore.replace(giveSavedTabs(deps.mainStore.get(), options.restore.own, id))
     // A restored window shows what it showed, except a tab another window already shows: a tab lives in one window at a time.
     const selection = options.restore
       ? release(options.restore.selection, deps.mainStore.get(), new Set(this.list().flatMap((record) => visibleTabIds(record.store.get()))), id)
@@ -329,6 +343,8 @@ export class WindowManager {
     if (options.restore?.sidebar) browser.setWindowSidebar(options.restore.sidebar)
     browser.joinGroup(this.group, this.records.get(MAIN_WINDOW_ID)!.browser)
     browser.setLittleOpener(deps.openLittle)
+    // Before it starts: its page waits for the user, as the first window's (`holdShownTabs`).
+    if (options.restore?.held) browser.holdShownTabs()
     const name = cleanWindowName(options.restore?.name)
     this.track({ id, kind: 'window', win, browser, store: view, ...(name !== undefined ? { name } : {}) }, chrome, () => view.dispose())
     if (options.commandBar) this.openCommandBarWhenReady(win, overlay, browser)
@@ -451,7 +467,7 @@ export class WindowManager {
       main.win.getBounds(),
       this.extraWindows()
         .filter((record) => !record.win.isDestroyed())
-        .map((record) => ({ bounds: record.win.getBounds(), selection: selectionOf(record.store.get()), ...(record.name !== undefined ? { name: record.name } : {}), sidebar: record.browser.windowSidebar() })),
+        .map((record) => ({ bounds: record.win.getBounds(), selection: selectionOf(record.store.get()), own: ownTabIds(this.deps.mainStore.get(), record.id), ...(record.name !== undefined ? { name: record.name } : {}), sidebar: record.browser.windowSidebar() })),
       main.name,
       main.browser.windowSidebar()
     )
@@ -495,6 +511,7 @@ export class WindowManager {
     win.on('move', () => this.notify())
     win.on('resize', () => this.notify())
     win.once('ready-to-show', () => win.show())
+    this.unsentGuard.watch(record)
     // What the window looked like when it was asked to close: its bounds and its view are gone once it is closed. A close the guard holds back leaves a snapshot that
     // the next close replaces.
     let lastLook: ClosedWindow | null = null
@@ -645,9 +662,16 @@ export class WindowManager {
     if (record.win.getTitle() !== wanted) record.win.setTitle(wanted)
   }
 
+  /** macOS adds the open windows to the menu Fenêtre by itself. While Lucium lists them there by name (menu-bar-app.ts `windowMenu`), its windows are kept out of the system's list: each is there once. */
+  private syncWindowsMenu(named: boolean): void {
+    if (process.platform !== 'darwin') return
+    for (const { win } of this.records.values()) if (!win.isDestroyed() && win.excludedFromShownWindowsMenu !== named) win.excludedFromShownWindowsMenu = named
+  }
+
   /** The title of a named window is its space and its name (the system's own list of windows shows them); a window that lost its name, or all of them when the setting goes off, get the usual title back. */
   private syncTitles(): void {
     const enabled = this.namesEnabled()
+    this.syncWindowsMenu(enabled)
     if (!enabled && this.titled.size === 0) return
     for (const record of this.records.values()) {
       if (record.win.isDestroyed()) continue

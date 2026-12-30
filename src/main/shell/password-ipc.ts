@@ -3,7 +3,7 @@
 // refuses a private window and a switched-off feature by itself; what is checked here is who asks and what shape the request has.
 // A request holds phrases and passwords: nothing of it is logged here.
 
-import { BrowserWindow, dialog, type WebContents } from 'electron'
+import { BrowserWindow, dialog, type WebContents, shell } from 'electron'
 import { Channel } from '@shared/ipc'
 import { demoPasswordsAnswer } from './demo-answers'
 import { NO_PASSWORDS_VIEW, parsePasswordRequest, type PasswordReply } from '@shared/passwords'
@@ -40,7 +40,14 @@ export function passwordFiles(owner: BrowserWindow | null): PasswordFiles {
       const read = await readBoundedText(path, maxBytes)
       return read.ok ? read : { ok: false, message: fileFailureMessage(read, maxBytes) }
     },
-    writePrivate: writePrivateFile
+    writePrivate: writePrivateFile,
+    async offerToTrash(path) {
+      const options: Electron.MessageBoxOptions = { type: 'question', message: t('password-ipc.mettre-le-fichier-csv-a-la-corbeille'), detail: t('password-ipc.il-contient-vos-mots-de-passe-en-clair'), buttons: [t('password-ipc.garder-le-fichier'), t('password-ipc.mettre-a-la-corbeille')], defaultId: 0, cancelId: 0 }
+      const { response } = await (owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options))
+      if (response !== 1) return false
+      await shell.trashItem(path)
+      return true
+    }
   }
 }
 

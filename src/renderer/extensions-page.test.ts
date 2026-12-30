@@ -57,6 +57,11 @@ beforeEach(() => setLanguage('fr'))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the list', () => {
+  it('offers the Web Store from the empty page, only while it is allowed', () => {
+    expect(show([])).toContain('Ouvrir la boutique dans un onglet')
+    expect(show([], { webStore: false })).not.toContain('Ouvrir la boutique dans un onglet')
+  })
+
   it('has ☰ with its entries (folded), the search, a grid of named cards with "Détails", "Supprimer" and a named switch', () => {
     const markup = show(infos)
     expect(markup.match(/<article/g)).toHaveLength(3)
@@ -73,8 +78,7 @@ describe('the list', () => {
     // The count is on the tab alone, not said again over the cards.
     expect(markup.match(/>Installées</g)).toHaveLength(1)
     expect(markup).toMatch(/<span class="xp-label">Développeur<\/span>/)
-    expect(markup.match(/tk-btn quiet xp-remove/g)).toHaveLength(3)
-    expect(css).toContain('.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }')
+    expect(markup.match(/tk-btn quiet danger xp-remove/g)).toHaveLength(3)
     expect(css).toMatch(/\.xp-title \{[^}]*font-size: var\(--t-2xl\)/)
     expect(unnamedButtons(markup)).toEqual([])
   })

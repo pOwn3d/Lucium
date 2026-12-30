@@ -101,7 +101,9 @@ describe('a copy that is relaunched', () => {
 
   it('keeps the test channel and the stable one apart, each at its own address', async () => {
     await launch(feed('1.2.0', '2026-11-30T09:00:00Z'), STABLE).ask()
-    expect((await launch(feed('1.2.1', '2026-11-25T09:00:00Z'), TEST).ask()).ok).toBe(true)
+    // A test feed names its download on the test site: one that named the stable site would be refused.
+    const onTest = JSON.parse(JSON.stringify(feed('1.2.1', '2026-11-25T09:00:00Z')).replace('https://lucium.app/', 'https://test.lucium.app/')) as FeedAnswer
+    expect((await launch(onTest, TEST).ask()).ok).toBe(true)
     expect((await launch(feed('1.2.0', '2026-11-29T09:00:00Z'), STABLE).ask()).ok).toBe(false)
     expect(fileFeedDateStore(folder).read()).toEqual({ [STABLE]: Date.parse('2026-11-30T09:00:00Z'), [TEST]: Date.parse('2026-11-25T09:00:00Z') })
   })

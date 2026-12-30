@@ -6,15 +6,17 @@ import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { visibleTabIds } from '@shared/window-selection'
 import { FileOffers } from './file-offer'
-import { activeProfileId, profileDownloadDir } from '@shared/profiles'
+import { activeProfileId, profileDownloadDir, profileRecordsHistory } from '@shared/profiles'
+import { downloadsAfterForgetting, type DownloadErasure } from '@shared/download-history'
+import { downloadHistory } from '../download-history-store'
 import { activeTab } from '@shared/sidebar'
-import { logOrigin } from '@shared/url'
+import { logPage } from '@shared/url'
 import { downloadUi } from './download-ui'
 import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/downloads-view'
 import { discardPartialFile } from './download-partial'
 import { draggableDownload } from './drag-out'
 import { describeLoadError } from '@shared/extension-page'
-import { applicationName, fileTypeOf, isExecutableDownload, mayOpenWithApplication, openPlan, rememberApplication } from '@shared/open-with'
+import { applicationName, fileTypeOf, mayOpenWithApplication, openPlan, runsCodeOn, rememberApplication } from '@shared/open-with'
 import { pdfFileName, pdfPrintOptions } from '@shared/pdf-source'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -168,6 +170,26 @@ export abstract class BrowserDownloads extends BrowserPanels {
     this.leader.downloads = this.leader.downloads.filter((d) => d.id !== id)
     // A row the user removes is not coming back: its record on disk, and its partial file, go too (nothing happens for a row without a record).
     this.engine.forgetSavedDownload(id)
+    this.keepDownloads()
+    this.publish()
+  }
+
+  /** The finished downloads are written for the next launch (download-history-store.ts); a private window leads a group of its own and keeps none. */
+  protected keepDownloads(now = false): void {
+    const { leader } = this
+    if (leader.isPrivate()) return
+    const { settings } = leader.store.get()
+    downloadHistory().save(leader.downloads, (profileId) => profileRecordsHistory(settings, profileId), now)
+  }
+
+  /** An erasure of the history takes the finished downloads it covers, off the list and out of the file at once. The files stay where they are. */
+  protected forgetDownloads(what: DownloadErasure): void {
+    const { leader } = this
+    if (leader.isPrivate()) return
+    const left = downloadsAfterForgetting(leader.downloads, what)
+    if (left === leader.downloads) return
+    leader.downloads = [...left]
+    this.keepDownloads(true)
     this.publish()
   }
 
@@ -210,6 +232,8 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!download || download.state !== 'completed') return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
+    // Linux has no system warning at the opening of a downloaded file: a file that can run is asked about once more, here.
+    if (currentPlatform().id === 'linux' && runsCodeOn(download.filename, download.mimeType, 'linux') && !(await downloadUi().confirmOpen(this.win, download.filename))) return
     const plan = openPlan(this.store.get().settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
@@ -269,7 +293,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
   protected async openTemporary(download: DownloadInfo): Promise<void> {
     const settings = this.store.get().settings
     // Never a type that can run: the engine already kept such a file as a normal download, this is the second look.
-    if (isExecutableDownload(download.filename, download.mimeType)) return
+    if (!mayOpenWithApplication(download.filename, download.mimeType, currentPlatform().id)) return
     const plan = openPlan(settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
@@ -303,7 +327,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
       await writeFile(chosen, await pdf())
       noteExport(chosen, { private: this.isPrivate() || tab.private === true })
     } catch (error) {
-      console.error(`[pdf] cannot save a page of ${logOrigin(tab.url)} to ${chosen}:`, error)
+      console.error(`[pdf] cannot save a page of ${logPage(tab.url, this.isPrivate() || tab.private === true)} to ${chosen}:`, error)
       dialog.showErrorBox(t('browser.enregistrement-impossible'), `${chosen}\n\n${String((error as Error).message ?? error)}`)
       return
     }
@@ -433,7 +457,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
 
   /** Whether the floating sidebar is currently slid over the page. Exposed for the engine smoke test. */
   isFloatingSidebarShown(): boolean {
-    return this.floatVisible && !this.store.get().settings.sidebarVisible
+    return this.floatVisible && this.sidebarFloats()
   }
 
   /** Tab ids attached to the window right now (more than one in a split view). */

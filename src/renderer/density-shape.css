@@ -30,7 +30,8 @@
 :root[data-density] .settings-window .settings-nav input.field.settings-search { height: var(--d-field); }
 :root[data-density] .lu-btn:not(.large, .text, .text-danger) { height: var(--d-button); }
 :root[data-density] .settings-window .settings-shell :is(.pref-row, .pref-buttons, .security-card) .button { height: var(--d-button); line-height: var(--d-button); }
-:root[data-density] .page-toolbar .tb-button { width: var(--d-button); height: var(--d-button); }
+/* Not the button of the site: it is inside the field of the address, which keeps its height, and its widths there are counted (toolbar.css). */
+:root[data-density] .page-toolbar .tb-button:not(.tb-control) { width: var(--d-button); height: var(--d-button); }
 :root[data-density] .pref-row { min-height: var(--d-pref-row); }
 /* The toolbar keeps its 32 px row (the geometry of the window, in the main process): a field taller than the row would leave it. */
 :root[data-density='compact'] .tb-address-inner { height: 26px; }

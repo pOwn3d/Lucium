@@ -34,14 +34,14 @@ describe('the Glance of a link', () => {
       const openPeek = vi.fn()
       const openTabFromPage = vi.fn()
       const settings = { peekWithShift, peekOnExternalLinks: false, littleArcModifier: false, littleArcNewTabLinks: false }
-      const shell = { store: { get: () => ({ tabs: [tab], settings }) }, littleOpener: null, isPrivate: () => false, openPeek, openTabFromPage }
+      const shell = { store: { get: () => ({ tabs: [tab], settings }) }, littleOpener: null, isPrivate: () => false, openPeek, openTabFromPage, destinationOf: shellMethods['destinationOf'] }
       const events = shellMethods['pageEvents']!.call(shell, tab, () => true) as { openWindow: (...args: unknown[]) => void }
       events.openWindow(LINK, 'peek')
       events.openWindow(LINK, 'peek', true, 'new-window', '')
       return { peeks: openPeek.mock.calls.length, tabs: openTabFromPage.mock.calls.map((call) => call.slice(1)) }
     }
     // "Coup d’œil avec Maj" off: the menu still opens the preview, the Shift+click of the page opens a tab.
-    expect(destinations(false)).toEqual({ peeks: 1, tabs: [[LINK, 'peek', true]] })
+    expect(destinations(false)).toEqual({ peeks: 1, tabs: [[LINK, 'peek', true, false, undefined]] })
     // On: both preview.
     expect(destinations(true)).toEqual({ peeks: 2, tabs: [] })
   })

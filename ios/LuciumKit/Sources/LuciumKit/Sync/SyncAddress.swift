@@ -25,6 +25,13 @@ public enum SyncAddress {
         return isLocalName(host)
     }
 
+    /// The address a connection ended up at, as the system writes it (`192.168.1.4`, `fe80::1%en0`): true only for an address of the local network.
+    /// A `.local` name is judged by its form alone before it is resolved, so what it led to is read again.
+    public static func isLocalEndpoint(_ endpoint: String) -> Bool {
+        let address = String(endpoint.prefix { $0 != "%" })
+        return (ipv4(address) != nil || ipv6(address) != nil) && isLocal(address)
+    }
+
     /// Four decimal numbers, each of one to three digits with no leading zero (`192.168.01.1` is not an address: two readers disagree on what it means).
     static func ipv4(_ host: String) -> [UInt8]? {
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)

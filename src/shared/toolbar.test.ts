@@ -65,6 +65,12 @@ describe('hostParts', () => {
     expect(hostParts('[::1]:3000')).toEqual({ sub: '', domain: '[::1]:3000' })
   })
 
+  it('cuts a host that ends with a dot at the same place, and keeps the dot with the domain', () => {
+    expect(hostParts('www.google.com.')).toEqual({ sub: 'www.', domain: 'google.com.' })
+    expect(hostParts('paypal.com.')).toEqual({ sub: '', domain: 'paypal.com.' })
+    expect(hostParts('login.bank.co.uk.:8443')).toEqual({ sub: 'login.', domain: 'bank.co.uk.:8443' })
+  })
+
   it('loses no character of the host', () => {
     for (const host of ['a.b.c.d.exemple.fr', 'alice.github.io', 'x.alice.github.io:81', 'exemple']) expect(Object.values(hostParts(host)).join(''), host).toBe(host)
   })
@@ -100,5 +106,13 @@ describe('toolbarIsLight', () => {
     const asked = toolbarIsLight as unknown as (appearance: 'light' | 'dark', declared?: string) => boolean
     expect(asked('dark', '#ffffff')).toBe(false)
     expect(asked('light', '#000000')).toBe(true)
+  })
+})
+
+describe('the part of a host that is always drawn', () => {
+  it('follows the whole public suffix list', () => {
+    expect(hostParts('accounts.google.com.piege.eu.org').domain).toBe('piege.eu.org')
+    expect(hostParts('login.bank.example.s3.amazonaws.com:8443').domain).toBe('example.s3.amazonaws.com:8443')
+    expect(hostParts('localhost:3000')).toEqual({ sub: '', domain: 'localhost:3000' })
   })
 })

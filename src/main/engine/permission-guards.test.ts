@@ -11,7 +11,8 @@ type RequestHandler = (contents: unknown, permission: string, answer: (granted: 
 type CheckHandler = (contents: unknown, permission: string, requestingOrigin: string, details: Record<string, unknown>) => boolean
 type DownloadListener = (event: { preventDefault(): void }, item: unknown, source: unknown) => void
 
-vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} } }))
+const showMessageBox = vi.hoisted(() => vi.fn(async () => ({ response: 1 })))
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ dialog: { showMessageBox }, app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} }, systemPreferences: { getMediaAccessStatus: () => 'granted' } }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 vi.mock('electron-chrome-web-store', () => ({}))
 
@@ -23,7 +24,8 @@ const methods = ElectronEngine.prototype as unknown as Record<string, (this: unk
 
 const SITE = 'https://site.example'
 /** The web contents of a tab of the window, and of a page nobody sees (a sign-in flow, a page read for a watch). */
-const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, mainFrame: { framesInSubtree: [] }, forcefullyCrashRenderer: vi.fn() }
+const tabListeners = new Map<string, (...args: unknown[]) => void>()
+const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, on: (name: string, listener: (...args: unknown[]) => void) => void tabListeners.set(name, listener), mainFrame: { framesInSubtree: [] }, forcefullyCrashRenderer: vi.fn() }
 const hidden = { id: 77, opener: null, isDestroyed: () => false, once: () => undefined }
 
 /** A window that has a panel for the tab, remembers `remembered`, and answers yes to what it is asked. */
@@ -51,7 +53,7 @@ function installed(options: { policy?: PermissionPolicy | null; gesture?: boolea
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     pages: new Map([['tab-a', page]]),
     pageByContents: new Map([[tab.id, 'tab-a']]),
-    popups: { windowOf: () => undefined, ownerKeyOf: () => undefined },
+    popups: { windowOf: () => undefined, ownerKeyOf: () => undefined, takeShareGesture: () => false },
     hardware: { mayRequest: hardwareAsked },
     downloadListeners: new Set(),
     downloadCounter: 0,
@@ -219,6 +221,18 @@ describe('sharing the screen', () => {
     expect(world.policy!.ask).not.toHaveBeenCalled()
   })
 
+  it('is granted to a popup that was just clicked, and refused to one that was not', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const clicked of [true, false]) {
+      const world = installed()
+      const popup = { ...tab, id: 500 }
+      const takeShareGesture = vi.fn(() => clicked)
+      Object.assign(world.engine.popups as object, { takeShareGesture, ownerKeyOf: () => 'tab-a' })
+      expect(await world.request(popup, 'display-capture'), String(clicked)).toBe(clicked)
+      expect(takeShareGesture).toHaveBeenCalledExactlyOnceWith(popup, expect.any(Number))
+    }
+  })
+
   it('goes to the question when the setting allows it and a click explains it, and the tab is then kept awake', async () => {
     const world = installed()
     tab.forcefullyCrashRenderer.mockClear()
@@ -286,7 +300,7 @@ describe('an answer given to a tab without « Se souvenir »', () => {
   it('goes with the page of the tab', async () => {
     const world = installed({ policy: forgetful() })
     let gone: (() => void) | undefined
-    const closing = { id: 43, opener: null, isDestroyed: () => false, once: (name: string, listener: () => void) => void (name === 'destroyed' && (gone = listener)) }
+    const closing = { id: 43, opener: null, isDestroyed: () => false, on: () => undefined, once: (name: string, listener: () => void) => void (name === 'destroyed' && (gone = listener)) }
     await world.request(closing, 'notifications')
     expect(world.check(closing, 'notifications')).toBe(true)
     gone!()
@@ -573,5 +587,83 @@ describe('the refusal of a client certificate', () => {
     Object.assign(world.page, { clientCertificateRefused: told })
     for (const contents of [hidden, null, undefined, {}, 'tab']) expect(refused(world.engine, contents), String(contents)).toBe(false)
     expect(told).not.toHaveBeenCalled()
+  })
+})
+
+describe('a document with no address of its own is judged on its own origin, never on where its opener is now', () => {
+  // A site opens a blank window, then sends its own tab to a site the user trusts: `opener.origin` is read at the time of the question.
+  const blankWindow = (origin: string) => ({ ...tab, opener: { origin: 'https://victim.example' }, mainFrame: { origin, framesInSubtree: [] } })
+  const asked = async (details: Record<string, unknown>, origin = 'https://attacker.example') => {
+    const policy = shellPolicy({ remembered: 'allow' })
+    const granted = await installed({ policy }).request(blankWindow(origin), 'geolocation', { requestingUrl: 'about:blank', ...details })
+    return { granted, origins: policy.lookup.mock.calls.map((call) => (call as unknown[])[0]) }
+  }
+
+  it('reads what was remembered for the origin of the window itself', async () => {
+    expect(await asked({ isMainFrame: true })).toEqual({ granted: true, origins: ['https://attacker.example'] })
+  })
+
+  it('refuses a blank frame, whose origin the engine does not tell, and an opaque origin', async () => {
+    expect(await asked({ isMainFrame: false })).toEqual({ granted: false, origins: [] })
+    expect(await asked({ isMainFrame: true }, 'null')).toEqual({ granted: false, origins: [] })
+  })
+})
+
+describe('an address of a scheme that never leaves, raised by Chromium itself', () => {
+  it('is refused without a question', async () => {
+    const world = installed()
+    expect(await world.request(tab, 'openExternal', { requestingUrl: `${SITE}/page`, externalURL: 'vnc://evil.example' })).toBe(false)
+    expect(world.policy!.ask).not.toHaveBeenCalled()
+  })
+})
+
+describe('a yes to the microphone', () => {
+  it('does not give the camera', async () => {
+    const world = installed()
+    const mic = { requestingUrl: `${SITE}/page`, mediaTypes: ['audio'] }
+    expect(await world.request(tab, 'media', mic)).toBe(true)
+    expect(world.policy!.ask).toHaveBeenLastCalledWith(SITE, 'microphone', 'tab-a', undefined)
+    expect(world.check(tab, 'media', { ...mic, mediaType: 'video', isMainFrame: true })).toBe(false)
+    expect(world.check(tab, 'media', { ...mic, mediaType: 'audio', isMainFrame: true })).toBe(true)
+  })
+})
+
+describe('how long a tab answer lasts', () => {
+  const ask = (world: ReturnType<typeof installed>) => world.request(tab, 'geolocation')
+
+  it('goes when the tab shows a document of another site', async () => {
+    const world = installed()
+    expect(await ask(world)).toBe(true)
+    expect(world.check(tab, 'geolocation')).toBe(true)
+    tabListeners.get('did-navigate')!({}, 'https://other.example/')
+    expect(world.check(tab, 'geolocation')).toBe(false)
+  })
+
+  it('stops asking a document that was refused three times, until another document', async () => {
+    const policy = shellPolicy()
+    policy.ask = vi.fn(async () => false)
+    const world = installed({ policy })
+    for (let i = 0; i < 5; i++) expect(await ask(world)).toBe(false)
+    expect(policy.ask).toHaveBeenCalledTimes(3)
+    tabListeners.get('did-navigate')!({}, `${SITE}/again`)
+    await ask(world)
+    expect(policy.ask).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('the sheet of a window that has no panel', () => {
+  const sheetAnswer = async (afterMs: number): Promise<boolean> => {
+    vi.useFakeTimers()
+    showMessageBox.mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve({ response: 1 }), afterMs)))
+    const window = { isMinimized: () => false, show: () => undefined }
+    const answer = methods['showSheet']!.call({}, window, SITE, 'geolocation') as Promise<boolean>
+    await vi.advanceTimersByTimeAsync(afterMs)
+    vi.useRealTimers()
+    return answer
+  }
+
+  it('does not count a yes that came before the question could be read', async () => {
+    expect(await sheetAnswer(50)).toBe(false)
+    expect(await sheetAnswer(600)).toBe(true)
   })
 })

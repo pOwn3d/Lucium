@@ -99,8 +99,14 @@ export const TAB_URL_MAX = 65_536
 
 /** What a tab can hold: the same schemes the engine agrees to load (a tab holding anything else would throw when it is shown), at most `TAB_URL_MAX` characters. */
 const LOADABLE_PROTOCOLS = new Set(['http:', 'https:', 'file:', 'about:', 'chrome-extension:', 'devtools:'])
+/** A `file:` address of another machine (`file://host/share/x.html`): Windows would open an SMB connection to it. Refused, as for a link another application hands over (local-documents.ts). */
+const isRemoteFile = (value: string): boolean => {
+  const url = new URL(value)
+  // `file:////host/share` names no host to the parser, and Windows reads its path as `\\host\share` all the same.
+  return url.protocol === 'file:' && (url.host !== '' || url.pathname.startsWith('//'))
+}
 export const isLoadableUrl = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= TAB_URL_MAX && (isViewSourceUrl(value) || (URL.canParse(value) && LOADABLE_PROTOCOLS.has(new URL(value).protocol)))
+  typeof value === 'string' && value.length <= TAB_URL_MAX && (isViewSourceUrl(value) || (URL.canParse(value) && LOADABLE_PROTOCOLS.has(new URL(value).protocol) && !isRemoteFile(value)))
 
 /**
  * What a tab (and the address a pinned tab goes back to) can hold: a loadable address, or the Extensions page. A favourite, an archive entry, a saved session
@@ -216,6 +222,8 @@ export function cleanTabs(raw: unknown, spaceIds: ReadonlySet<string>, folderSpa
       createdAt,
       lastActiveAt: finite(entry['lastActiveAt'], createdAt)
     }
+    const leftAt = finite(entry['leftAt'], 0)
+    if (leftAt > 0) tab.leftAt = leftAt
     const favicon = cleanFaviconUrl(entry['faviconUrl'])
     if (favicon) tab.faviconUrl = favicon
     const customTitle = printable(entry['customTitle'], TAB_NAME_MAX)?.trim()

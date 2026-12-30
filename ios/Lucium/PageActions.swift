@@ -1,13 +1,26 @@
 import LuciumKit
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 /// What the person does with the page in front of them: share its address, save it as a PDF, open the downloads.
 extension BrowserModel {
-    /// The address that can be shared: a web page's, never the start page or a local file.
-    var shareURL: URL? { PageShare.shareableURL(webView?.url?.absoluteString) }
+    /// The address that can be shared: a web page's, never the start page or a local file. Nothing while the screen of a failed load is up: the page
+    /// under it is not the one the bar names, so it is not shared, saved, printed or searched.
+    var shareURL: URL? {
+        guard activeTab.map({ loadFailures[$0.id] == nil }) ?? true else { return nil }
+        return PageShare.shareableURL(webView?.url?.absoluteString)
+    }
 
     var pageTitle: String { webView?.title ?? "" }
+
+    /// The address of the page as it is given away (copy, share, QR code): without its tracking parameters while the setting asks for it.
+    var sharedURL: URL? { shareURL.map { URL(string: privacySettings.copiedAddress($0.absoluteString)) ?? $0 } }
+
+    /// Puts a text on the pasteboard. What comes from a private tab stays on this device: the universal clipboard would carry it to the others.
+    func copyToPasteboard(_ text: String) {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: activeTab?.isPrivate == true ? [.localOnly: true] : [:])
+    }
 
     var canSavePDF: Bool { shareURL != nil }
 
@@ -18,6 +31,17 @@ extension BrowserModel {
     func findInPage() {
         guard canFindInPage, let interaction = webView?.findInteraction else { return }
         presentFind(interaction)
+    }
+
+    /// The system's print sheet for the page in front of the person.
+    func printPage() {
+        guard let view = webView, canSavePDF else { return }
+        let controller = UIPrintInteractionController.shared
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = pageTitle.isEmpty ? host : pageTitle
+        controller.printInfo = info
+        controller.printFormatter = view.viewPrintFormatter()
+        controller.present(animated: true)
     }
 
     /// The page as a PDF in the folder of the downloads. The whole page is drawn, not only what is on screen (`WKPDFConfiguration` with no rectangle).
@@ -82,13 +106,17 @@ struct PageActionsMenu: View {
     }
 
     @ViewBuilder private var pageItems: some View {
-        if let url = model.shareURL {
+        if let url = model.sharedURL {
             ShareLink(item: url, subject: Text(verbatim: model.pageTitle)) { Text("page.share") }
         } else {
             Button("page.share") {}.disabled(true)
         }
         Button("page.find") { model.findInPage() }.disabled(!model.canFindInPage)
         Button("page.save-pdf") { Task { await model.savePageAsPDF() } }.disabled(!model.canSavePDF)
+        Button("page.print") { model.printPage() }.disabled(!model.canSavePDF)
+        if let site = model.siteOfActivePage {
+            Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
+        }
     }
 
     @ViewBuilder private var displayItems: some View {

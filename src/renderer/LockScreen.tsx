@@ -15,6 +15,10 @@ import './ui/ui.css'
 import './lock.css'
 import { t } from '@shared/i18n'
 
+/** Where lock.json is, for a person who cannot reach the menu of Lucium (the menu is cut down while it is locked). */
+const lockFilePath = (platform: string): string =>
+  platform === 'win32' ? '%APPDATA%\\Lucium\\lock.json' : platform === 'linux' ? '~/.config/Lucium/lock.json' : '~/Library/Application Support/Lucium/lock.json'
+
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
@@ -136,6 +140,11 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
       </button>
       {/* What the lock is and is not, in the words of the Settings (mock-up W07). */}
       <p className="lock-note">{t('lock-settings.avertissement-fichiers')}</p>
+      {/* A forgotten phrase has one way out, outside the window: say it here, where the person is stuck (without Touch ID there is no other). */}
+      <details className="lock-note">
+        <summary>{t('lock-screen.phrase-oubliee')}</summary>
+        {t('lock-screen.phrase-oubliee-aide', { path: lockFilePath(snapshot.platform) })}
+      </details>
     </form>
   )
 

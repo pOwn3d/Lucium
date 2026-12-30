@@ -1,5 +1,6 @@
 // A family of the reducer of the sidebar (sidebar.ts composes them in `reduceCore`): the settings, the Tweaks, the sites and the containers.
 
+import { CAMERA_PERMISSION, MEDIA_PERMISSION, MICROPHONE_PERMISSION } from './permissions'
 import { withRememberedCertificate, withoutRememberedCertificate } from './client-certificate'
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
@@ -21,6 +22,7 @@ import { setDeveloperHost } from './developer-mode'
 import { withThemeStyle, withThemeStyleName } from './theme-styles'
 import { boundSitePermissions, isRecordKey } from './state-clean'
 import { cleanUnusedPermissionDays, forgetVisits, sweepUnused, withVisit } from './unused-permissions'
+import { settingsOfAllBut, settingsOfSite, withoutSiteSettings } from './site-own-settings'
 import { readScreen, withNoticed, withPanelSize } from './panel-scale'
 import type { Ctx, Action } from './sidebar-actions'
 import { BOOST_ID, uniqueBoostName, cleanBoost, clampSettings } from './sidebar-state'
@@ -227,7 +229,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       // The same for the script being typed: only the editor, which always says what its field holds, changes or ends a draft.
       const saved = listed.jsDraft === undefined && previous?.jsDraft !== undefined ? { ...listed, jsDraft: previous.jsDraft } : listed
       // Who a community Tweak came from is written once, at the import: a save keeps the mark it finds and never makes one.
-      const boost = cleanBoost({ ...saved, imported: previous?.imported }, ctx.newId)
+      const boost = cleanBoost({ ...saved, imported: previous?.imported, foreignScript: previous?.foreignScript }, ctx.newId)
       if (!boost.host) return state
       const exists = state.boosts.some((b) => b.id === boost.id)
       return { ...state, boosts: exists ? state.boosts.map((b) => (b.id === boost.id ? boost : b)) : [...state.boosts, boost] }
@@ -247,7 +249,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const id = typeof action.id === 'string' && BOOST_ID.test(action.id) && !taken.has(action.id) ? action.id : ctx.newId()
       // A community Tweak keeps who the file says made it and when it came in: the list says so under its name, since the name is unchecked.
       const imported = community ? { at: ctx.now, author: shared.about?.author ?? '' } : undefined
-      const boost = cleanBoost({ ...shared, js, id, enabled: false, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
+      const boost = cleanBoost({ ...shared, js, id, enabled: false, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false, foreignScript: true as const } : { foreignScript: undefined }) }, ctx.newId)
       if (taken.has(boost.id)) return state
       const names = new Set(state.boosts.filter((b) => b.host === boost.host).map((b) => b.name.trim().toLowerCase()))
       return { ...state, boosts: [...state.boosts, { ...boost, name: uniqueBoostName(boost.name, names) }] }
@@ -302,6 +304,11 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const { [action.origin]: known, ...others } = state.sitePermissions
       const forOrigin = { ...(known ?? {}) }
       delete forOrigin[action.permission]
+      // « Caméra et micro » answers for both: what either was told apart goes with it.
+      if (action.permission === MEDIA_PERMISSION) {
+        delete forOrigin[CAMERA_PERMISSION]
+        delete forOrigin[MICROPHONE_PERMISSION]
+      }
       if (action.decision !== null) forOrigin[action.permission] = action.decision
       // An origin that is left with no answer is no entry (a file would not hold it either): `null` forgets, it does not leave an empty record behind.
       // A site left with no answer has no day of visit to keep either.
@@ -316,6 +323,8 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const visits = forgetVisits(state.siteVisits, action.host, action.subdomains === true)
       return visits === state.siteVisits ? state : { ...state, siteVisits: visits }
     }
+    case 'site/forget-settings':
+      return withoutSiteSettings(state, action.host === undefined ? settingsOfAllBut(action.keepHosts) : settingsOfSite(action.host, action.subdomains === true))
     case 'permission/sweep': {
       const swept = sweepUnused(state.sitePermissions, state.siteVisits, action.day, cleanUnusedPermissionDays(state.settings.forgetUnusedPermissionsDays))
       return swept.sitePermissions === state.sitePermissions && swept.siteVisits === state.siteVisits ? state : { ...state, sitePermissions: swept.sitePermissions, siteVisits: swept.siteVisits }

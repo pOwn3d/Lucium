@@ -37,7 +37,7 @@ import { desktopAppNames } from './desktop-names'
 import { convertFirefoxBookmarks } from './firefox'
 import { parseBoundedJson } from './json-depth'
 import { convertNetscapeBookmarks } from './netscape'
-import type { BookmarkImport } from './bookmark-tree'
+import { followMoved, type BookmarkImport } from './bookmark-tree'
 import { toHistoryEntries } from './history'
 import { ImportReadError, readFailureMessage } from './read-error'
 import { decodeFileText } from './text-encoding'
@@ -131,6 +131,8 @@ export interface ImportDeps {
   windowsApps?: (ids: readonly string[]) => Promise<Map<string, AppName>>
   /** How many of these pages the history would add or change, without touching it: the preview's count. Without it the preview counts the pages it read. */
   countHistory?: (entries: HistoryEntry[]) => number
+  /** How many more addresses the history holds before the oldest leave. */
+  historyRoom?: () => number
   /** Like `mergeHistory`, and gives the way back: what lets the import be taken back. Without it the pages stay when the rest is undone. */
   mergeHistoryTracked?: (entries: HistoryEntry[]) => { touched: number; undo: () => number }
 }
@@ -508,6 +510,12 @@ export class ImportService {
     return tracked.touched
   }
 
+  /** What the preview says when the oldest pages would leave the history to make room. */
+  private evicted(gain: number): string[] {
+    const room = this.deps.historyRoom?.()
+    return room !== undefined && gain > room ? [counted('import.historique-evinces', gain - room)] : []
+  }
+
   /** How many pages the history would gain or change. */
   private historyGain(entries: HistoryEntry[]): number {
     return this.deps.countHistory ? this.deps.countHistory(entries) : entries.length
@@ -596,7 +604,7 @@ export class ImportService {
       const path = picked ?? this.fileFor(def, profile, category)
       if (picked && !this.matches(def, category, picked)) continue
       try {
-        if (category === 'history') entries = toHistoryEntries(this.historyRows(def, path))
+        if (category === 'history') entries = toHistoryEntries(await this.historyRows(def, path))
         else {
           // A file the person picked is not "the profile": it may be a copy, or another profile's, so it is told apart by its place.
           const imported = await this.bookmarksOf(def, this.spaceNameOf(entry), path, picked ? undefined : profile, picked ? undefined : profileName)
@@ -643,6 +651,7 @@ export class ImportService {
     if (links > 0) details.push(spaceKnown ? t('import.les-nouveaux-signets-rejoignent-l-espace-name', { name: spaceName }) : t('import.nouvel-espace-signets', { name: spaceName }))
     if (present > 0) details.push(tp('import.deja-importes', present))
     if (entries.length > 0) details.push(t('import.historique-phrase', { entries: counted('import.historique-adresses', entries.length), gain: counted('import.historique-nouveautes', gain) }))
+    details.push(...this.evicted(gain))
     if (already > 0) details.push(counted('import.deja-epingles', already))
     if (skipped.duplicates > 0) details.push(counted('import.doublons', skipped.duplicates))
     details.push(...problems)
@@ -654,12 +663,18 @@ export class ImportService {
     const apply = (): ImportReport => {
       const brought: Brought = { ...nothingBrought(), asBookmarks: true }
       const done = noReport('')
-      for (const set of news) {
-        this.bring(brought, { spaces: set.spaces, tabs: set.tabs, folders: set.folders, favorites: set.favorites })
-        done.bookmarks += set.tabs.length
-        done.folders += set.folders.length
+      try {
+        for (const set of news) {
+          this.bring(brought, { spaces: set.spaces, tabs: set.tabs, folders: set.folders, favorites: set.favorites })
+          done.bookmarks += set.tabs.length
+          done.folders += set.folders.length
+        }
+        if (entries.length > 0) done.history = this.bringHistory(brought, entries)
+      } catch (error) {
+        // What was already brought can be taken back.
+        this.remember(brought)
+        throw error
       }
-      if (entries.length > 0) done.history = this.bringHistory(brought, entries)
       Object.assign(done, extra)
       if (done.bookmarks === 0 && done.history === 0) return noReport(problems.join(' ') || t('import.rien-a-importer'), extra)
       const spaceId = this.spaceOf(brought)
@@ -863,7 +878,7 @@ export class ImportService {
   private async bookmarksOf(def: ImportSourceDef, spaceName: string, path: string, profile?: string, profileName?: string): Promise<Imported> {
     const ctx = this.deps.ctx()
     const fromTree = (imported: BookmarkImport): Imported => ({
-      ...imported,
+      ...followMoved(imported, this.deps.state()),
       favorites: [],
       skipped: imported.report.skipped,
       overLimit: imported.report.overLimit,
@@ -885,7 +900,7 @@ export class ImportService {
         return fromTree(convertSafariBookmarks(parsePlist(await toXml(readBounded(path))), ctx, identity, spaceName))
       }
       case 'firefox':
-        return fromTree(convertFirefoxBookmarks(readFirefoxBookmarks(path), ctx, named(spaceName), identity))
+        return fromTree(convertFirefoxBookmarks(await readFirefoxBookmarks(path), ctx, named(spaceName), identity))
       case 'html':
         return fromTree(convertNetscapeBookmarks(decodeFileText(readBounded(path)), ctx, undefined, identity))
     }

@@ -9,7 +9,7 @@
 import { SKIP_TAGS, TRANSLATE_LIMITS } from './translate-local'
 
 /** The number of the isolated world (any number outside the ones Chromium gives extension content scripts). */
-export const TRANSLATE_WORLD = 4_200_091
+export const TRANSLATE_WORLD = 4_200_092
 
 export interface ExtractReply {
   lang: string

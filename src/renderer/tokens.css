@@ -58,7 +58,7 @@
   --surface-relief: light-dark(var(--surface), #3a3a60);
   --overlay: light-dark(rgb(255 255 255 / 0.92), rgb(30 32 39 / 0.94));
   --line: light-dark(rgb(20 24 40 / 0.1), rgb(255 255 255 / 0.1));
-  --line-strong: light-dark(#8a8698, #807e90); /* = --ligne-forte, the handoff value (written out: the error page does not carry the new block): 3:1 on --surface, for the contour of a control */
+  --line-strong: light-dark(#858194, #807e90); /* written out (the error page does not carry the new block): 3:1 on --surface and --surface-3, for the contour of a control (--ligne-forte, #8a8698, read 2.96 on a sunken field) */
   --tile: light-dark(rgb(20 24 40 / 0.07), rgb(255 255 255 / 0.09));
   --tile-hover: light-dark(rgb(20 24 40 / 0.11), rgb(255 255 255 / 0.14));
   --tile-active: light-dark(rgb(20 24 40 / 0.16), rgb(255 255 255 / 0.2));
@@ -93,7 +93,7 @@
   --ok: light-dark(#166e3c, #4fc47f);
   --warn: light-dark(#8a5000, #f0b24a);
   --danger: light-dark(#b8352b, #ff6b5e);
-  --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
+  --info: light-dark(#2461c6, #6ea2ff); /* #2868d3 was 4.4:1 on a sunken field (--surface-3) */
   --mark: light-dark(#ffe58f, #5c4700); /* the ground of the words found in a text: they are in bold too */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
   --ok-ink: light-dark(#14633a, #8fe0ad);
@@ -388,4 +388,12 @@
     --texte-3: light-dark(#4A4757, #A9A7B7);
     --text-3: light-dark(#4A4757, #A9A7B7);
   }
+}
+
+/* A row under the pointer, pressed or chosen: its ground is darker (lighter in dark), where the faintest ink falls under 4.5:1. It takes the second ink there
+   (A11Y-05). :where() keeps the specificity at zero: a rule that gives a row its own ink still wins. */
+:where(button, a, li, tr, label, [role='option'], [role='row'], [role='menuitem'], [role='tab']):where(:hover, :active, [aria-selected='true'], [aria-current]:not([aria-current='false'])) {
+  --text-3: var(--text-2);
+  --texte-3: var(--texte-2);
+  --text-muted: var(--text-2);
 }

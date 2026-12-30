@@ -34,10 +34,17 @@ extension BrowserModel {
         for list in attached { ContentBlocker.install(list, on: configuration) }
         navigationPolicy.configure(configuration)
         configuration.allowsInlineMediaPlayback = true
+        // The full screen of a player with its own buttons (what an iPad, served the desktop pages, meets on video sites).
+        configuration.preferences.isElementFullscreenEnabled = true
+        configuration.preferences.isFraudulentWebsiteWarningEnabled = deviceSwitches.warnFraudulentSites
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        configuration.applicationNameForUserAgent = BrowserIdentity.applicationName(major: system.majorVersion, minor: system.minorVersion)
         let view = WKWebView(frame: .zero, configuration: configuration)
         attachedBlockers[ObjectIdentifier(view)] = attached
         navigationPolicy.attach(to: view)
         view.uiDelegate = pageUI
+        // WebKit's preview of a held link loads it in a view of its own, without our lists, our signal or our rules.
+        view.allowsLinkPreview = false
         // The left edge is the sidebar's on an iPhone: going back is the button of the bottom bar (the iPad keeps WebKit's swipe).
         view.allowsBackForwardNavigationGestures = EdgeDrawer.allowsWebKitBackGesture(isPhone: isPhone)
         #if DEBUG
@@ -45,6 +52,13 @@ extension BrowserModel {
         #endif
         // The system's find bar (UIFindInteraction): the entry of the page menu opens it; it also answers ⌘F on an iPad keyboard.
         view.isFindInteractionEnabled = true
+        // Pull the page down to load it again.
+        let refresh = UIRefreshControl()
+        refresh.addAction(UIAction { [weak view, weak refresh] _ in
+            view?.reload()
+            refresh?.endRefreshing()
+        }, for: .valueChanged)
+        view.scrollView.refreshControl = refresh
         webViews[tab.id] = view
         observe(view, tabId: tab.id)
         view.pageZoom = display(of: tab).zoomFactor
@@ -124,7 +138,10 @@ extension BrowserModel {
                                   // So does a page that waits for the answer to its dialog.
                                   keepAwake: tab.keepAwake || tab.isPrivate || pagePanels[id] != nil))
         }
-        for id in SleepPlanner.tabsToSleep(facts, cap: effectiveAwakeCap, underPressure: underPressure) { putToSleep(id) }
+        let chosen = SleepPlanner.tabsToSleep(facts, cap: effectiveAwakeCap, underPressure: underPressure)
+        let privateIds = Set(state.tabs.filter(\.isPrivate).map(\.id))
+        if SleepPlanner.cutsSomething(facts, sleeping: chosen, privateIds: privateIds) { navigationPolicy.show(notice: String(localized: "memory.cut")) }
+        for id in chosen { putToSleep(id) }
     }
 
     /// The tabs that have a live view, for the tests and the screen.

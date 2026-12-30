@@ -254,19 +254,31 @@ describe('the same import, run again (R22.6)', () => {
     expect(state.folders).toHaveLength(2)
   })
 
-  it('takes a link that moved to another folder for a new bookmark: its identity is its folder and its address (a link in two folders is two bookmarks), so the copy already imported stays where it was', async () => {
+  it('does not bring a link that only moved to another folder a second time: the copy already imported stays where it was', async () => {
     setChrome(first)
     const svc = make()
     await imported(svc, chromeRequest)
     const deux = state.tabs.find((t) => t.url === 'https://deux.example/')!
     // « Deux » leaves « Docs » for the root of the bar in Chrome.
     setChrome([first[0]!, link('Deux', 'https://deux.example/'), folder('Docs', 'guid-docs', [folder('Sous', 'guid-sous', [link('Trois', 'https://trois.example/')])])])
-    const again = await imported(svc, chromeRequest)
-    expect(again.done).toMatchObject({ ok: true, bookmarks: 1 })
-    const copies = state.tabs.filter((t) => t.url === 'https://deux.example/')
-    expect(copies).toHaveLength(2)
-    expect(copies.find((t) => t.id === deux.id)?.folderId).toBe(deux.folderId)
-    expect(copies.find((t) => t.id !== deux.id)?.folderId).toBeUndefined()
+    expect((await imported(svc, chromeRequest)).preview).toMatchObject({ ok: true })
+    expect(state.tabs.filter((t) => t.url === 'https://deux.example/')).toEqual([deux])
+    // Moved into a folder made since: the folder, which would be empty here, does not come in; a link new to the file does.
+    setChrome([first[0]!, folder('Neuf', 'guid-neuf', [link('Deux', 'https://deux.example/')]), link('Quatre', 'https://quatre.example/'), folder('Docs', 'guid-docs', [folder('Sous', 'guid-sous', [link('Trois', 'https://trois.example/')])])])
+    expect((await imported(svc, chromeRequest)).done).toMatchObject({ ok: true, bookmarks: 1, folders: 0 })
+    expect(state.tabs.filter((t) => t.url === 'https://deux.example/')).toEqual([deux])
+    expect(state.folders.map((f) => f.name)).not.toContain('Neuf')
+  })
+
+  it('still brings a link the browser now has in a second folder, and one the person pinned in another space does not stand for it', async () => {
+    setChrome(first)
+    const svc = make()
+    await imported(svc, chromeRequest)
+    const deux = state.tabs.find((t) => t.url === 'https://deux.example/')!
+    state = { ...state, tabs: [...state.tabs, { ...deux, id: 'bm-of-another-import', spaceId: state.spaces[0]!.id, folderId: undefined }] }
+    setChrome([...first, link('Deux', 'https://deux.example/')])
+    expect((await imported(svc, chromeRequest)).done).toMatchObject({ ok: true, bookmarks: 1 })
+    expect(state.tabs.filter((t) => t.url === 'https://deux.example/' && t.spaceId === deux.spaceId)).toHaveLength(2)
   })
 
   it('does not call two folders of one name, or one link in two folders, the same thing', async () => {

@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { launchLucium, type Running } from './launch'
-import { callBridge, dispatch, editStateOnDisk, openTab, overlayPage, serveSite, setSettings, stateOnDisk, tabAt, titledPage, waitForState, waitForStateFile, expectStays, snapshotOf, type LocalSite } from './helpers'
+import { answerLaunchChoices, callBridge, dispatch, editStateOnDisk, openTab, overlayPage, serveSite, setSettings, stateOnDisk, tabAt, titledPage, waitForState, waitForStateFile, expectStays, snapshotOf, type LocalSite } from './helpers'
 
 let site: LocalSite
 let running: Running | undefined
@@ -93,10 +93,10 @@ test('restore-windows: the window opens again where it was left while on; off, i
   const dataDir = running.dataDir
   // A place inside the screen of the machine, whatever its size: macOS shortens a window that would go past the bottom of the screen and moves it under
   // the menu bar, so a place written for a large screen is not the place the window takes on a small one (the screen of a CI runner). Smaller than the
-  // default window (1360 × 860) and never smaller than the smallest window (720 × 480), so it is a place of its own on any screen.
+  // default window (1360 × 860) and never smaller than the smallest window (480 × 480), so it is a place of its own on any screen.
   const placed = await running.app.evaluate(({ screen }) => {
     const area = screen.getPrimaryDisplay().workArea
-    return { x: area.x + 60, y: area.y + 40, width: Math.max(720, Math.min(1000, area.width - 120)), height: Math.max(480, Math.min(600, area.height - 80)) }
+    return { x: area.x + 60, y: area.y + 40, width: Math.max(480, Math.min(1000, area.width - 120)), height: Math.max(480, Math.min(600, area.height - 80)) }
   })
   await setSettings(running.page, { restoreWindows: true })
   await running.app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().endsWith('/index.html'))!.setBounds(bounds), placed)
@@ -145,6 +145,10 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
   running = await launchLucium()
   const dataDir = running.dataDir
   let overlay = await overlayPage(running.app)
+  // The two questions come first, with nothing they command turned on; « Continuer » opens the guide.
+  await expect.poll(async () => (await snapshotOf(running!.page)).state.settings['firstRunStep'], { timeout: 15_000 }).toBe('choices')
+  expect((await snapshotOf(running.page)).state.settings['webStoreUpdates']).toBe('manual')
+  await answerLaunchChoices(running.app, running.page)
   await expect.poll(() => sheetShown(overlay), { timeout: 15_000 }).toBe('first-launch')
   // Noted at once, with the welcome and the version as seen: neither the guide, nor the welcome, nor the news comes at the next launch.
   const version = await appVersion(running.app)
@@ -154,7 +158,7 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
   await running.close({ keepData: true })
 
   // The same folder as a file written before the flags existed would leave it: nothing seen. A state file exists, so this is a profile
-  // that was used: neither the guide nor the welcome opens by itself (decision of 3 November 2026; Aide › Premier lancement opens the guide).
+  // that was used: neither the guide nor the welcome opens by itself (decision of 3 November 2026; Aide › Prise en main › Premier lancement opens the guide).
   // The launch notes the version once it has decided (a file with no version: nothing to tell): that note is the sign that it has decided.
   editStateOnDisk(dataDir, (state) => Object.assign(state.settings, { lastSeenVersion: '', welcomeDone: false, firstLaunchDone: false }))
   running = await launchLucium({ dataDir })
@@ -165,11 +169,13 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
 })
 
 test('whats-new: the first launch of a new version shows its news while on; off, no sheet opens', async () => {
-  let overlay = await relaunchWith((settings) => Object.assign(settings, { lastSeenVersion: '0.0.1', welcomeDone: true, whatsNewSheet: true }))
+  // The questions and the guide of the first launch are over: they come before the news, at every launch until they are answered.
+  const used = { welcomeDone: true, firstLaunchDone: true, firstRunStep: 'done' }
+  let overlay = await relaunchWith((settings) => Object.assign(settings, { ...used, lastSeenVersion: '0.0.1', whatsNewSheet: true }))
   await expect.poll(() => sheetShown(overlay), { timeout: 15_000 }).toBe('news')
   await running!.close()
 
-  overlay = await relaunchWith((settings) => Object.assign(settings, { lastSeenVersion: '0.0.1', welcomeDone: true, whatsNewSheet: false }))
+  overlay = await relaunchWith((settings) => Object.assign(settings, { ...used, lastSeenVersion: '0.0.1', whatsNewSheet: false }))
   // With the function off the launch writes nothing and opens nothing: there is no sign to wait for. The sheet comes 600 ms after the layer is ready.
   await expectStays(() => sheetShown(overlay), 'none', 'no sheet opens while the function is off', 3000)
 })

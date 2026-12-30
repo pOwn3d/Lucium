@@ -32,6 +32,7 @@ export abstract class ElectronPageBase {
   protected loan: { host: BrowserWindow; end: (why: 'gone' | 'crashed' | 'navigated' | 'given') => void } | null = null
   /** The user was told about a window this document tried to open without a click (once per document: see `PageEvents.popupBlocked`). */
   protected popupNoticed = false
+  protected blobNoticed = false
   /** This document was asked about a link to another application that no click explained (once per document: see `openAppLink`). */
   protected appLinkAsked = false
   /** The same, for a link asked by a frame of another site or by nobody named: kept apart, so that such a frame cannot spend the page's one question. */
@@ -56,6 +57,8 @@ export abstract class ElectronPageBase {
   protected readonly frameGesture = new GestureLedger()
   protected readonly cssKeys = new Map<string, string>()
   private cssQueue: Promise<void> = Promise.resolve()
+  /** The user clicked or typed in the document on show, in any of its frames (see `Page.touched`). A new document starts again. */
+  protected handled = false
   /** Frozen through the DevTools protocol (see `freeze`). */
   protected frozen = false
   /** The camera, the microphone or the screen was given to this document (see `usesCapture`). */

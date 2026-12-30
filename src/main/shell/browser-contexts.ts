@@ -1,9 +1,10 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Cookies and web hardware grants, the private
 // context of a window group and the containers.
 
+import { rememberedDecision } from '@shared/permissions'
 import type { BrowserWindow } from 'electron'
 import { containerSessionOf } from '@shared/container-id'
-import { containerSessionKey } from '@shared/private-route'
+import { containerSessionKey, privateStanding } from '@shared/private-route'
 import type { TabItem } from '@shared/model'
 import { tidyFilename } from '@shared/tidy'
 import { activeProfileId, profileDownloadDir, profileOfSpace } from '@shared/profiles'
@@ -86,7 +87,7 @@ export abstract class BrowserContexts extends BrowserDialogs {
     const scope = leader.engine.openEphemeral('main', profileId)
     leader.privateScopes.set(profileId, scope)
     // Nothing is remembered: every question is asked, and the answer is not kept (see `askPermission`). The page ids come without the context's prefix (`scopedPermissionPolicy`).
-    scope.setPermissionPolicy({ lookup: () => undefined, ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
+    scope.setPermissionPolicy({ lookup: (_origin, permission) => privateStanding(permission), ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
     scope.onDownload((download, sourcePageId) => leader.noteDownload({ ...download, private: true }, sourcePageId))
     leader.configurePrivateContext(scope)
     return scope
@@ -117,7 +118,7 @@ export abstract class BrowserContexts extends BrowserDialogs {
     // The answers of this container only: neither the profile's nor another container's are looked at, and a question is asked in the window of its page
     // (whose id comes without the context's prefix: `scopedPermissionPolicy`).
     scope.setPermissionPolicy({
-      lookup: (origin, permission) => containerById(leader.store.get().settings, id)?.permissions?.[origin]?.[permission],
+      lookup: (origin, permission) => rememberedDecision(containerById(leader.store.get().settings, id)?.permissions ?? {}, origin, permission),
       ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, false, id),
       hasPanel: (pageId) => leader.hasPermissionPanel(pageId),
       screenShareAllowed: () => leader.store.get().settings.allowScreenShare
@@ -206,7 +207,8 @@ export abstract class BrowserContexts extends BrowserDialogs {
     return {
       ask: downloadAskWhere ? (request) => downloadUi().chooseSave(windowOf(request.pageId), request) : null,
       openUnsaved,
-      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(windowOf(request.pageId), request) : null
+      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(windowOf(request.pageId), request) : null,
+      confirmMultiple: (request) => downloadUi().confirmMultiple(windowOf(request.pageId), request.host)
     }
   }
 
@@ -273,6 +275,9 @@ export abstract class BrowserContexts extends BrowserDialogs {
     for (const [profileId, scope] of [...this.privateScopes]) {
       this.privateScopes.delete(profileId)
       this.scopeGuards.delete(scope)
+      // What a private tab downloaded leaves the list with the context. A running one stays until it ends.
+      this.downloads = this.downloads.filter((d) => d.private !== true || d.state === 'progressing')
+      this.publish()
       scope.dispose().catch((error: unknown) => console.error('[private] cannot erase the private tabs’ session:', error))
     }
   }

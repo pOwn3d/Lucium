@@ -34,6 +34,7 @@ export const EMBEDDED_LIST_IDS: readonly string[] = [
 export interface Localized {
   en: string
   fr: string
+  es?: string
 }
 
 /** What the catalogue says about a list (src/shared/filter-lists.ts), in both languages. */

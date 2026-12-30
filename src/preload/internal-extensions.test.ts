@@ -44,9 +44,9 @@ describe('the preload of the Extensions page', () => {
     expect(exposed[0]?.name).toBe('lucium')
   })
 
-  it('gives nine calls and nothing else', async () => {
+  it('gives twelve calls and nothing else', async () => {
     const api = await load('lucium-ui://extensions')
-    expect(Object.keys(api!).sort()).toEqual(['extensionUpdates', 'extensionsPage', 'getSnapshot', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile', 'storeView'])
+    expect(Object.keys(api!).sort()).toEqual(['extensionUpdates', 'extensionsPage', 'getSnapshot', 'help', 'helpCopy', 'helpLink', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile', 'storeView'])
   })
 
   it('gives nothing to another origin, a prefix of the page’s, another scheme, or a frame inside the page', async () => {

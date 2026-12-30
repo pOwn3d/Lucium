@@ -3,7 +3,8 @@
 // user chooses, to attach to a message of their own (the page of the site, the issues of the repository).
 //
 // What it holds: the version and the variant of Lucium, the engine, the system, the extensions (name and version), the features that are on (their ids in the
-// catalogue of features.ts) and the lines of the error log, which are redacted again here (a path keeps its file name, an address its host). No page, no title,
+// catalogue of features.ts) the lines of the error log, which are redacted again here (a path keeps its file name, an address its host), and those of the journal the earlier launches kept
+// (main/error-journal.ts: places in the code, no message). No page, no title,
 // no setting other than the on/off of a feature, no secret. The lines of the log are the application's own words: one may name the host of a site (the
 // origin a permission was refused for, the host of a feed that failed) and the internal id of a profile or of an extension. The person reads them before sending.
 //
@@ -34,6 +35,8 @@ export interface ProblemReportInput {
   settings: Settings
   /** The lines of the error log, oldest first. */
   log: readonly string[]
+  /** The lines of the error journal the earlier launches left on the disk, oldest first. */
+  kept: readonly string[]
 }
 
 /** The extensions listed in the report; the others are counted. */
@@ -47,6 +50,8 @@ export const EXTENSION_TEXT_MAX = 60
 export const PROBLEM_REPORT_MAX = 16_000
 /** The share of the report the lines of the extensions may take: past it they are counted, so that the log keeps most of the room. */
 export const EXTENSION_LINES_BUDGET = 1500
+/** The share of the report the journal of the earlier launches may take. */
+export const KEPT_LINES_BUDGET = 5000
 /** A line of the list of features is cut where it reaches this width. */
 const LIST_WIDTH = 88
 
@@ -88,17 +93,15 @@ function extensionLines(extensions: ProblemReportInput['extensions']): string[] 
 }
 
 /**
- * The lines of the log that fit in `room` characters, the newest kept (the oldest are the ones left out, and the report says how many): what just
+ * The lines that fit in `room` characters under `head`, the newest kept (the oldest are the ones left out, and the report says how many): what just
  * happened is what a report is read for.
  */
-function logLines(log: readonly string[], room: number): string[] {
-  if (log.length === 0) return [t('problem-report.journal-vide')]
-  const head = tp('problem-report.journal-count-lignes', log.length)
+function newestLines(lines: readonly string[], head: string, room: number): string[] {
   // The line that says how many were left out is counted before it is known to be needed: the report must fit either way.
-  let left = room - head.length - tp('problem-report.journal-lignes-anciennes-omises', log.length).length - 4
+  let left = room - head.length - tp('problem-report.journal-lignes-anciennes-omises', lines.length).length - 4
   const kept: string[] = []
-  for (let i = log.length - 1; i >= 0 && left > 3; i--) {
-    const line = redactLogLine(log[i]!)
+  for (let i = lines.length - 1; i >= 0 && left > 3; i--) {
+    const line = redactLogLine(lines[i]!)
     const whole = line.length + 3 <= left
     // A line that does not fit ends the list; only the newest one is cut instead, so that a report never comes without its last error.
     if (!whole && kept.length > 0) break
@@ -106,8 +109,15 @@ function logLines(log: readonly string[], room: number): string[] {
     kept.unshift(`  ${cut}`)
     left -= cut.length + 3
   }
-  const omitted = log.length - kept.length
+  const omitted = lines.length - kept.length
   return [head, ...(omitted > 0 ? [`  ${tp('problem-report.journal-lignes-anciennes-omises', omitted)}`] : []), ...kept]
+}
+
+/** The journal of the earlier launches (nothing when there is none), then the lines of this one, in `room` characters. */
+function logLines(log: readonly string[], kept: readonly string[], room: number): string[] {
+  const earlier = kept.length === 0 ? [] : [...newestLines(kept, tp('problem-report.journal-garde-count-lignes', kept.length), Math.min(room, KEPT_LINES_BUDGET)), '']
+  const used = earlier.reduce((sum, line) => sum + line.length + 1, 0)
+  return [...earlier, ...(log.length === 0 ? [t('problem-report.journal-vide')] : newestLines(log, tp('problem-report.journal-count-lignes', log.length), room - used))]
 }
 
 /** The report, as plain text. */
@@ -128,7 +138,7 @@ export function buildProblemReport(input: ProblemReportInput): string {
     ...wrapped(on),
     ''
   ].join('\n')
-  return [head, ...logLines(input.log, PROBLEM_REPORT_MAX - head.length - 1)].join('\n')
+  return [head, ...logLines(input.log, input.kept, PROBLEM_REPORT_MAX - head.length - 1)].join('\n')
 }
 
 /** The longest text a person adds under « Ce qui s’est passé »: with the report (`PROBLEM_REPORT_MAX`), it still fits the 20 000 of the form. */

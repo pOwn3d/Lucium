@@ -114,7 +114,7 @@ function settingsPage(address: ChromeAddress, ctx: ChromePageContext): ChromePag
       return toSettings(address, 'profiles')
     case 'syncsetup':
     case 'sync':
-      return explained(address, t('chrome-pages.pas-de-synchronisation'), settingsRequest('profiles'), settingsLabel('profiles'))
+      return explained(address, t('chrome-pages.pas-de-synchronisation'), settingsRequest('files', 'sync'), settingsLabel('files', 'sync'))
     case 'onstartup':
       return toSettings(address, 'tabs')
     case 'appearance':

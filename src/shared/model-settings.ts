@@ -49,6 +49,7 @@ export type UpdateChannel = 'stable' | 'test'
 export type BlockMode = 'standard' | 'strict'
 
 /** When the extensions installed from the Chrome Web Store look for a newer version: only when asked, once a day, or once a week. */
+export type FirstRunStep = 'choices' | 'guide' | 'done'
 export type WebStoreUpdates = 'manual' | 'daily' | 'weekly'
 export const WEB_STORE_UPDATES: readonly WebStoreUpdates[] = ['manual', 'daily', 'weekly']
 
@@ -109,6 +110,8 @@ export interface Settings {
   dragWindowFromToolbar: boolean
   /** Linux: the bar of menus stays in the window. Off by default: the menus are under the button ☰ and Alt shows the system's bar. */
   showMenuBar: boolean
+  /** Windows: the bar of menus stays in the window, centred on its first row. On by default; off, the menus are under the button ☰. */
+  windowsMenuBar: boolean
   /** The note under the command bar about suggestions being asked of the search engine was read and closed. */
   suggestionsNoticeSeen: boolean
   /**
@@ -121,6 +124,11 @@ export interface Settings {
    * exist at the launch (store.ts `fresh`): a file that lacks this flag is an existing profile and never sees the guide by itself.
    */
   firstLaunchDone: boolean
+  /**
+   * What a new profile still has to be asked or shown (main/shell/launch-sheets.ts): 'choices', the two questions that come before any connection they
+   * command (protected videos, updates of the extensions); 'guide', the first-launch guide, after a restart the answer asked for. 'done' everywhere else.
+   */
+  firstRunStep: FirstRunStep
   /**
    * The guide « Vous venez d’Arc ? » (shared/arc-guide.ts) was shown once: it opens by itself when the sheet of an import from Arc is left, until it has been
    * seen (by itself or from Aide › Vous venez d’Arc ?). A memory, not a function: it gates nothing.
@@ -189,6 +197,11 @@ export interface Settings {
    * switch must not turn the look on. A profile that has `autoUpdate: true` and no such field gets false (the defaults fill it).
    */
   windowsAutoUpdate: boolean
+  /**
+   * Download the version the look found and install it when Lucium quits, with no click (macOS, Windows, AppImage). Off by default: it downloads by itself
+   * (AGENTS.md §5). Means nothing while the look of this system is off (`autoInstallOn`).
+   */
+  autoInstallUpdates: boolean
   /**
    * The channel the updates come from: `stable` (the default) or `test`, which gets the versions before the stable one does. It only chooses between the two
    * addresses sealed into a build, and means something only for a build that carries a test one: it can never name an address.
@@ -264,16 +277,20 @@ export interface Settings {
   fingerprintGenericLocale: boolean
   /** Sites (host and subdomains) where the fingerprint protection is left off, because it broke them. */
   fingerprintExceptions: string[]
-  /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). Off by default: some sign-ins and embedded services need them. */
+  /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). On for a new profile, off for one made before; some sign-ins and embedded services need them, and their site is then excepted. */
   blockThirdPartyCookies: boolean
+  /** What « modified » and « Rétablir » compare `blockThirdPartyCookies` with: « accept » for a profile made before it was on by default. Never written by the interface. */
+  thirdPartyCookieBaseline: 'block' | 'accept'
   /** Sites (host and subdomains) where third-party cookies are let through, because blocking them broke the site. */
   thirdPartyCookieExceptions: string[]
   /** A link through a tracking redirector (l.facebook.com, google.com/url…) or an AMP viewer opens the address it leads to, locally (see redirect-bypass.ts). Off by default: it changes where a click goes. */
   unwrapRedirects: boolean
   /** Sites (host and subdomains) whose links are left as they are, at either end of the link, because unwrapping them broke the site. */
   unwrapExceptions: string[]
-  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. Off by default; no connection. */
+  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. On for a new profile, off for one made before; no connection. */
   safeBrowsing: boolean
+  /** What « modified » and « Rétablir » compare `safeBrowsing` with: « off » for a profile made before it was on by default. Never written by the interface. */
+  safeBrowsingBaseline: 'on' | 'off'
   /** Sites (host and subdomains) where the warning of safe browsing is never shown. */
   safeBrowsingExceptions: string[]
   /** Pings to another site (the `ping=` of a link, `sendBeacon`) are cancelled and counted by the blocker (see ping-block.ts). Off by default. Sites left off: `blockExceptions`. */
@@ -374,6 +391,8 @@ export interface Settings {
   siteDataNotify: boolean
   /** Réglages › Vie privée et sécurité: the animation drawn on the page while its data is erased (site-data-overlay.ts); none while motion is reduced. */
   siteDataAnimation: SiteDataAnimation
+  /** …whether the panel remembers the sites erased last. Off in a new profile: a list of the sites one erased says where one went. Switched off, it empties the list. */
+  siteDataKeepRecents: boolean
   /** The sites erased last, newest first, offered for one-click reuse. Never written from a private window (see site-data.ts). */
   siteDataRecents: string[]
   /** Sites (host and subdomains) in Developer Mode (⌃D): their pages reload without the HTTP cache (see developer-mode.ts). */
@@ -429,13 +448,15 @@ export interface Settings {
    * At UPDATE_NOTICE_MAX_TIMES that version is no longer offered by itself; the menu still finds it. `dropped`: a downloaded update dropped at the
    * quit because the feed had withdrawn it, told at the next launch.
    */
-  updateNotices: { version: string; shown: number; dropped?: string }
+  updateNotices: { version: string; shown: number; dropped?: string; read?: number; waiting?: string }
   /** HTTPS first: a main-frame `http://` navigation is tried over `https://` first, and falls back with a notice (see privacy.ts). On for a new profile; a saved file keeps its own value. */
   httpsUpgrade: boolean
   /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
   softwareNoticeMuted: boolean
   /** « Dessiner sans la carte graphique » (main/engine/software-drawing.ts): taken at the next launch. Off; this machine's own, never synchronized. */
   softwareDrawing: boolean
+  /** « Vidéos protégées » (main/engine/protected-videos.ts): the Widevine module of the DRM build, taken at the next launch. On; this machine's own, never synchronized. */
+  protectedVideos: boolean
   /** « Carte graphique » (shared/gpu-choice.ts): taken at the next launch. « Automatique » asks for nothing; this machine's own, never synchronized. */
   gpuChoice: GpuChoice
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
@@ -445,7 +466,7 @@ export interface Settings {
   /** Remove those same parameters (the fixed list of privacy.ts) from the addresses copied to the clipboard: Copy URL, the menus, "Copier le lien". Off: the address is copied as it is. */
   stripCopiedLinks: boolean
   /**
-   * The protection the profile began with, which the Settings compare the four settings of « Renforcée » with (the « modified » mark, « Rétablir », « Tout
+   * The protection the profile began with, which the Settings compare the five settings of « Renforcée » with (the « modified » mark, « Rétablir », « Tout
    * rétablir »): « standard » for a profile that existed before « Renforcée » became the default (it keeps the default it had, so nothing marks its
    * protection as changed), « renforcee » for a profile made since. A file that does not name it is an earlier profile's. It is set when the profile is made or
    * its file first read, and never changes after that: not by the interface (ipc-policy.ts), nor by a reset (settings-catalog.ts `KEPT_ON_RESET`).
@@ -566,7 +587,7 @@ export interface Settings {
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** Page › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
-  /** Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  /** Page › Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
@@ -799,6 +820,12 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /** The first hiding of the sidebar from its key said how to bring it back (⌘S saves the page everywhere else). */
+  sidebarKeyNoticeSeen: boolean
+  /** The empty strip that says what a favourite is was closed: it does not come back. */
+  favoritesHintSeen: boolean
+  /** The first pass of the automatic archive said where the tabs went (shell/browser-sleep.ts): shown once. */
+  archiveNoticeSeen: boolean
   /**
    * The place and the size the floating video window had last, written at the end of a move or of a resize and read after a restart; null before the
    * first one. A memory, not a function. Cleaned on load (shared/floating-video-place.ts).
@@ -854,7 +881,7 @@ export interface Settings {
   documentPictureInPicture: boolean
   /** Quick notes: short texts kept on this Mac in notes.json (main/notes-store.ts), tied to a space or a page, never in a private window. On by default; off, the file is not read. */
   notes: boolean
-  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
+  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Page › Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Page › Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
   /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
   notesSiteReminder: boolean

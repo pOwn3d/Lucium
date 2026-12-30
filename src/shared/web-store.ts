@@ -52,6 +52,8 @@ export interface UpdateReport {
   /** Updates that ask for more permissions than the installed version: never applied without the sheet. */
   waiting: string[]
   failed: string | null
+  /** Extensions the store answered it no longer offers (removed, restricted or unknown to it). */
+  unlisted?: string[]
 }
 
 /** The first few names of a list, and a mark when there are more: names of extensions, the same in every language. */
@@ -65,7 +67,47 @@ export function updateSummary(report: UpdateReport): string {
   const waiting = report.waiting.length > 0 ? tp('web-store.count-mises-a-jour-attendent-votre-accord-names', report.waiting.length, { names: firstNames(report.waiting) }) : null
   if (updated !== null && waiting !== null) return t('web-store.updated-waiting', { updated, waiting })
   const news = updated ?? waiting
-  return news !== null ? `${news}.` : tp('web-store.count-extensions-verifiees-tout-est-a-jour', report.checked)
+  const gone = report.unlisted?.length ? tp('web-store.count-extensions-plus-proposees-names', report.unlisted.length, { names: firstNames(report.unlisted) }) : null
+  if (news !== null) return gone !== null ? `${news}. ${gone}` : `${news}.`
+  return gone ?? tp('web-store.count-extensions-verifiees-tout-est-a-jour', report.checked)
+}
+
+/** The mark Google puts before the JSON of an update answer. */
+const UPDATE_ANSWER_PREFIX = ")]}'\n"
+
+export interface UpdateAnswer {
+  /** Nothing could be read of it: nothing was checked, and it must not be said that everything is up to date. */
+  unreadable: boolean
+  /** The ids the store no longer offers. */
+  unlisted: string[]
+  /** The body for the library, without the entries it cannot read (one of them made it drop the whole list). */
+  body: string
+}
+
+/**
+ * The answer of the update service, read before the library: the library answers an HTTP error, a text it does not expect and an entry without
+ * `updatecheck` alike, with an empty list, which reads as « everything is up to date ».
+ */
+export function readUpdateAnswer(ok: boolean, body: string): UpdateAnswer {
+  const unreadable = { unreadable: true, unlisted: [], body }
+  if (!ok || !body.startsWith(UPDATE_ANSWER_PREFIX)) return unreadable
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(body.slice(UPDATE_ANSWER_PREFIX.length))
+  } catch {
+    return unreadable
+  }
+  const apps = (parsed as { response?: { app?: unknown } } | null)?.response?.app
+  if (!Array.isArray(apps)) return unreadable
+  const unlisted: string[] = []
+  const readable = apps.filter((entry: unknown) => {
+    const app = (entry ?? {}) as { appid?: unknown; status?: unknown; updatecheck?: { status?: unknown } }
+    const status = app.updatecheck?.status
+    const gone = (typeof app.status === 'string' && app.status !== 'ok') || (typeof status === 'string' && status !== 'ok' && status !== 'noupdate')
+    if (gone && typeof app.appid === 'string') unlisted.push(app.appid)
+    return typeof status === 'string'
+  })
+  return { unreadable: false, unlisted, body: `${UPDATE_ANSWER_PREFIX}${JSON.stringify({ ...(parsed as object), response: { ...(parsed as { response: object }).response, app: readable } })}` }
 }
 
 /**

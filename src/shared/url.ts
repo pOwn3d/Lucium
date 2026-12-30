@@ -1,4 +1,5 @@
-import { DISPLAY_ORIGIN, isInternalPageUrl } from './internal-page'
+import { DISPLAY_ORIGIN, HELP_DISPLAY_ADDRESS, isHelpPageUrl, isInternalPageUrl } from './internal-page'
+import { t } from './i18n'
 
 export interface ResolvedInput {
   kind: 'url' | 'search'
@@ -99,12 +100,17 @@ export function hostOf(url: string): string {
  * « accounts.example.com » where the host is expected would pass for the site. '' when `url` is not an address.
  */
 export function addressLabel(url: string): string {
+  if (isHelpPageUrl(url)) return HELP_DISPLAY_ADDRESS
   if (isInternalPageUrl(url)) return DISPLAY_ORIGIN
   const host = hostOf(url)
   if (host !== '' || !URL.canParse(url)) return host
   const { protocol, pathname } = new URL(url)
   if (protocol === 'about:') return `about:${pathname}`
-  if (protocol === 'file:') return pathname.split('/').filter(Boolean).pop() ?? protocol
+  if (protocol === 'file:') {
+    // Said to be a file: « accounts.google.com.html » alone would read as a site.
+    const name = pathname.split('/').filter(Boolean).pop()
+    return name === undefined ? protocol : t('url.fichier-name', { name })
+  }
   return protocol
 }
 
@@ -113,6 +119,11 @@ export function logOrigin(url: string): string {
   if (!URL.canParse(url)) return '(not an address)'
   const { protocol, host } = new URL(url)
   return host === '' ? protocol : `${protocol}//${host}`
+}
+
+/** `logOrigin` for a page that may be private: a private page is never named, the lines of errors end up in the report a person shares. */
+export function logPage(url: string, isPrivate: boolean): string {
+  return isPrivate ? '(a private page)' : logOrigin(url)
 }
 
 /** A search address as the settings keep it: http(s), no blank or unprintable character, and the `%s` the query goes in. */

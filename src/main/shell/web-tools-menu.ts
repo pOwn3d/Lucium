@@ -45,14 +45,16 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
   // language than the target gets « Traduire en <langue> », done at once without the panel, and a translated one « Afficher l'original » (`facts.translate`);
   // every other page « Traduire cette page… », the panel.
   if (settings.translateLocal) {
+    const entries: MenuItemConstructorOptions[] = []
     const offer = facts.translate
     const tabId = activeTab(store.get())?.id
     if (offer && tabId !== undefined) {
       const label = offer.state === 'offered' ? t('translate.menu-to', { language: languageName(offer.to) }) : t('translate.show-original')
-      items.push({ label, accelerator: acc('translatePage'), click: () => browser.translateTabNow(tabId) })
-    } else items.push({ label: t('menu.traduire-cette-page'), accelerator: acc('translatePage'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'translate' }) })
-    items.push({ label: t('cmd.traduire-du-texte'), accelerator: acc('translateText'), click: () => textWindow()?.open('', null, isPrivate, store.get().activeSpaceId) })
-    if (PLATFORM_FACTS[currentPlatform().id].imageText) items.push({ label: t('cmd.traduire-une-zone'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'capture', translate: true }) })
+      entries.push({ label, accelerator: acc('translatePage'), click: () => browser.translateTabNow(tabId) })
+    } else entries.push({ label: t('menu.traduire-cette-page'), accelerator: acc('translatePage'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'translate' }) })
+    entries.push({ label: t('cmd.traduire-du-texte'), accelerator: acc('translateText'), click: () => textWindow()?.open('', null, isPrivate, store.get().activeSpaceId) })
+    if (PLATFORM_FACTS[currentPlatform().id].imageText) entries.push({ label: t('cmd.traduire-une-zone'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'capture', translate: true }) })
+    items.push({ label: t('menu.traduire'), submenu: entries })
   }
   // Picture in Picture of the page's main video (the largest that can float), the way to float Google Meet's, whose own button fails in Electron. Not in a private window.
   if (!isPrivate) items.push({ label: t('menu.image-dans-l-image'), enabled: page !== null, click: () => { console.info(`[pip] menu click (page ${page === null ? 'none' : 'web page'})`); void browser.floatMainVideo() } })
@@ -72,7 +74,7 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
   return items
 }
 
-/** Outils ›: the JSON formatter, optional (a setting that is off by default). */
+/** Page › Outils ›: the JSON formatter, optional (a setting that is off by default). */
 export function webToolsJsonItems({ browser, store, acc }: MenuContext): MenuItemConstructorOptions[] {
   return store.get().settings.jsonFormatter ? [{ label: t('json-panel.titre'), accelerator: acc('jsonFormatter'), click: () => browser.openOverlay({ panel: 'json' }) }] : []
 }

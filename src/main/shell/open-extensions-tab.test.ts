@@ -50,6 +50,8 @@ function window_(options: { isPrivate?: boolean; openFirst?: boolean; livePage?:
     showToast: (message: string) => void toasts.push(message),
     searchTemplateFor: shell['searchTemplateFor'],
     openExtensionsTab: shell['openExtensionsTab'],
+    openHelpTab: shell['openHelpTab'],
+    showInternalTab: shell['showInternalTab'],
     closeOverlay: () => undefined,
     openOverlay: shell['openOverlay'],
     submitUrl: shell['submitUrl'],
@@ -163,6 +165,41 @@ describe('Browser.openExtensionsTab', () => {
     w.call('submitUrl', 'lucium-ui://extensions/', 'new')
     expect(internalTabs(w.state)).toHaveLength(0)
     expect(w.state.tabs.at(-1)?.url).toMatch(/^https:\/\//)
+  })
+})
+
+describe('Browser.openHelpTab', () => {
+  const HELP = 'lucium-ui://extensions/help'
+
+  it('opens the help in a tab of its own, named and addressed as the help, at the section asked', () => {
+    const w = window_()
+    w.call('openHelpTab', 'privacy')
+    const [tab] = internalTabs(w.state)
+    expect(tab).toMatchObject({ url: `${HELP}#privacy`, title: t('help.title') })
+    expect(w.state.activeTabBySpace[tab!.spaceId]).toBe(tab!.id)
+    w.call('openHelpTab')
+    expect(internalTabs(w.state).map((item) => item.url)).toEqual([`${HELP}#start`])
+  })
+
+  it('and the Extensions page each keep their own tab', () => {
+    const w = window_({ openFirst: true })
+    w.call('openHelpTab')
+    expect(internalTabs(w.state).map((tab) => tab.url)).toEqual([PAGE, `${HELP}#start`])
+    w.call('openExtensionsTab', { view: 'shortcuts' })
+    expect(internalTabs(w.state).map((tab) => tab.url)).toEqual([internalPageUrl({ view: 'shortcuts' }), `${HELP}#start`])
+  })
+
+  it('is not taken for the Extensions page when it was opened first', () => {
+    const w = window_()
+    w.call('openHelpTab')
+    w.call('openExtensionsTab')
+    expect(internalTabs(w.state).map((tab) => tab.url)).toEqual([`${HELP}#start`, PAGE])
+  })
+
+  it('opens nothing in a private window', () => {
+    const w = window_({ isPrivate: true })
+    w.call('openHelpTab')
+    expect(internalTabs(w.state)).toHaveLength(0)
   })
 })
 

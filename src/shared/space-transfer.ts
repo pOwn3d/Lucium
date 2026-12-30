@@ -1,5 +1,5 @@
-// Passing ONE space with its tabs to another Mac, with no server: the space is written to a file (Espaces › Exporter cet espace…, sealed with a
-// passphrase when the user wants) and read back on the other side (Espaces › Importer un espace…). It reuses the shape of a space put aside
+// Passing ONE space with its tabs to another Mac, with no server: the space is written to a file (Fichier › Importer et exporter › Exporter cet espace…, sealed with a
+// passphrase when the user wants) and read back on the other side (Fichier › Importer et exporter › Importer un espace…). It reuses the shape of a space put aside
 // (`AsideSpace`, sessions.ts): the space, its folders, tabs, split views, the tab on screen and its archive.
 //
 // What does not travel, on purpose: cookies, storage and passwords (they are not in the state at all), the profile (the space lands on the default
@@ -9,6 +9,8 @@
 import type { SidebarState, Space, TabItem } from './model'
 import { ASIDE_TABS_MAX, cleanAside, slimTab, asideOf } from './sessions'
 import { t } from './i18n'
+import { isPageOpenUrl } from './external-links'
+import { isInternalPageUrl } from './internal-page'
 
 export const SPACE_TRANSFER_FORMAT = 'lucium-space'
 export const SPACE_TRANSFER_VERSION = 1
@@ -62,12 +64,29 @@ export function spaceTransferOf(state: SidebarState, spaceId: string): SpaceTran
   return clean ? { format: SPACE_TRANSFER_FORMAT, version: SPACE_TRANSFER_VERSION, aside: clean } : null
 }
 
+/**
+ * A file that came from somewhere else opens web pages only, like an imported bookmarks file (importers/limits.ts): a tab of `file:`, `devtools:`
+ * or an extension's page would be loaded as soon as the space is shown. The Extensions page is Lucium's own and stays.
+ */
+function webOnly(aside: NonNullable<ReturnType<typeof asideOf>>): NonNullable<ReturnType<typeof asideOf>> {
+  const openable = (url: string): boolean => isPageOpenUrl(url) || isInternalPageUrl(url)
+  return {
+    ...aside,
+    tabs: aside.tabs.filter((tab) => openable(tab.url)).map((tab) => {
+      if (tab.anchorUrl === undefined || openable(tab.anchorUrl)) return tab
+      const { anchorUrl: _anchor, ...rest } = tab
+      return rest
+    }),
+    archive: aside.archive.filter((entry) => openable(entry.url))
+  }
+}
+
 /** What a file chosen to be imported holds: the space to add, or the sentence that says why it is not one. */
 export function parseSpaceTransfer(raw: unknown): { ok: true; aside: NonNullable<ReturnType<typeof asideOf>> } | { ok: false; message: string } {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || (raw as { format?: unknown }).format !== SPACE_TRANSFER_FORMAT) return { ok: false, message: t('space-transfer.ce-fichier-n-est-pas-un-espace-exporte') }
   const version = (raw as { version?: unknown }).version
   if (typeof version !== 'number' || version > SPACE_TRANSFER_VERSION) return { ok: false, message: t('space-transfer.ce-fichier-vient-d-une-version-plus-recente') }
   const read = cleanAside((raw as { aside?: unknown }).aside)
-  const aside = read && portable(read)
+  const aside = read && portable(webOnly(read))
   return aside ? { ok: true, aside } : { ok: false, message: t('space-transfer.ce-fichier-ne-contient-aucun-espace-lisible') }
 }

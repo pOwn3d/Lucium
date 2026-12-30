@@ -20,7 +20,7 @@ import { isPageOpenUrl } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import { placeButtons, PlacePopovers, registerPlaceWindows, type PlaceWindow } from './extension-places'
-import type { Engine, Page, PageUpdate } from '../engine/types'
+import type { Engine, OpenedWindow, Page, PageUpdate } from '../engine/types'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import type { HistoryLog } from './browser-base'
@@ -304,9 +304,10 @@ export class LittleArc {
    * from, is locked none opens, and the id given back is '' (no window has it): the lock closes these windows when it starts, and a popup an
    * extension asks for afterwards (`chrome.windows.create`) must not bring a live page of the profile over the lock screen. The links of other
    * applications wait for the unlock of the application on their own (`deferredLinks`), and go to a tab for a locked space.
-   * `from` is where the window the link comes from sits: the new window opens in the middle of its screen.
+   * `from` is where the window the link comes from sits: the new window opens in the middle of its screen. `adopt` is the window Chromium made for
+   * a link of a page (PageEvents.takeWindow): the page of the mini window is made of it, and loads by itself.
    */
-  open(url: string, profileId?: string, spaceId?: string, from?: Rect): string {
+  open(url: string, profileId?: string, spaceId?: string, from?: Rect, adopt?: OpenedWindow): string {
     if (appLocked()) {
       console.warn('[little] refused to open a window while the application is locked')
       return ''
@@ -314,7 +315,7 @@ export class LittleArc {
     if (this.refusesSpace(spaceId, profileId)) return ''
     const little = this.create(false, from)
     if (spaceId !== undefined && this.deps.store.get().spaces.some((space) => space.id === spaceId)) little.spaceId = spaceId
-    this.startPage(little, url, profileId)
+    this.startPage(little, url, profileId, adopt)
     return little.id
   }
 
@@ -322,8 +323,8 @@ export class LittleArc {
    * A link a window of the browser asks to open here (a click, the command bar, a menu): only a web address opens. The window opens in the space and on the
    * screen of the window it comes from (`LittleOrigin`).
    */
-  openLink(url: string, origin?: LittleOrigin): void {
-    if (isNavigableUrl(url)) this.open(url, undefined, origin?.spaceId, origin?.from)
+  openLink(url: string, origin?: LittleOrigin, adopt?: OpenedWindow): void {
+    if (isNavigableUrl(url)) this.open(url, undefined, origin?.spaceId, origin?.from, adopt)
   }
 
   /** "New Mini Window" (File menu): the first state of the mini window, the command bar alone. The page comes when an address is chosen. None while the application or the space on screen is locked (''). */
@@ -399,7 +400,7 @@ export class LittleArc {
   }
 
   /** `profileId`: the profile of an extension that opened this window (chrome.windows.create); otherwise the profile of the space it comes from, or of the space the user is in. */
-  private startPage(little: LittleWindow, url: string, profileId?: string): void {
+  private startPage(little: LittleWindow, url: string, profileId?: string, adopt?: OpenedWindow): void {
     const { id } = little
     const { store, engine } = this.deps
     const state = store.get()
@@ -430,7 +431,7 @@ export class LittleArc {
     }
     const noop = () => {}
     const page = engine.createPage(
-      { id, profileId: pageProfile, windowId: id },
+      { id, profileId: pageProfile, windowId: id, ...(adopt ? { adopt } : {}) },
       {
         update,
         // Links inside a mini window stay in it: it is a single-page window. The address comes from a page: only a web one is loaded.
@@ -459,7 +460,8 @@ export class LittleArc {
     little.made = { profileId: pageProfile, byExtension: profileId !== undefined, spaceIds: this.holders(little.spaceId, profileId) }
     little.state = { ...little.state, url, title: url }
     this.layout(little)
-    page.loadURL(url)
+    // A window taken from a page loads itself, with its form and its opener: loading the address here would replace that load.
+    if (adopt?.taken !== true) page.loadURL(url)
     this.push(little)
   }
 

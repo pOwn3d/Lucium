@@ -15,7 +15,12 @@ extension BrowserModel {
     /// Whether the command bar offers the "History" chip: nothing is offered while the space is covered, and a profile that keeps nothing and has nothing
     /// kept has nothing to open (the chip would lead nowhere).
     var historyAvailable: Bool {
-        !activeSpaceCovered && (recordsHistory || historyCount > 0)
+        !historyHidden && (recordsHistory || historyCount > 0)
+    }
+
+    /// Whether a lock hides the history on screen: the space is covered, or another covered space shares its profile.
+    var historyHidden: Bool {
+        activeSpaceCovered || HistoryVisibility.isHidden(profileId: historyProfileId, spaces: state.spaces) { lock?.covers(space: $0) ?? false }
     }
 
     /// How many pages the profile on screen has kept.
@@ -23,7 +28,7 @@ extension BrowserModel {
 
     /// The pages of the profile on screen that answer `query`; none while the space is covered (a locked space shows nothing of its profile).
     func historyEntries(matching query: String, limit: Int) -> [HistoryEntry] {
-        activeSpaceCovered ? [] : history.entries(profileId: historyProfileId, matching: query, limit: limit, now: clock())
+        historyHidden ? [] : history.entries(profileId: historyProfileId, matching: query, limit: limit, now: clock())
     }
 
     // MARK: Watching the pages
@@ -90,6 +95,7 @@ extension BrowserModel {
         case .fresh: break
         case .loaded(let book):
             history = book
+            writtenHistory = book
             if history.prune(now: clock()) { scheduleHistorySave() }
         case .setAside(let aside): report(.history, "the history could not be read and was put aside as \(aside.lastPathComponent)")
         }
@@ -107,9 +113,10 @@ extension BrowserModel {
     func flushHistory() {
         historySaveTask?.cancel()
         historySaveTask = nil
-        guard let historyFile else { return }
+        guard let historyFile, history != writtenHistory else { return }
         do {
             try historyFile.save(history)
+            writtenHistory = history
             storageProblems[.history] = nil
         } catch {
             report(.history, "the history was not written: \(error)")

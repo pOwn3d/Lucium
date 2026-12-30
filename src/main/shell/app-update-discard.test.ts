@@ -22,7 +22,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('the installer of the running application', () => {
   it('drops a withdrawn update by taking back what Squirrel staged for app.lucium.browser', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const installer = createUpdateInstaller(() => 'https://test.lucium.app/updates/darwin-arm64/feed.json', vi.fn(), () => false, async () => undefined)
+    const installer = createUpdateInstaller(() => 'https://test.lucium.app/updates/darwin-arm64/feed.json', vi.fn(), () => false, async () => undefined, () => true)
     const download = installer.download('0.2.2')
     ;(autoUpdater as unknown as { emit(event: string): void }).emit('update-downloaded')
     await download

@@ -41,7 +41,7 @@ describe('the head of the results', { timeout: 30_000 }, () => {
     type(field(root), 'importer')
     const note = root.querySelector('.search-answer')
     expect(note?.getAttribute('role')).toBe('note')
-    expect(note?.textContent).toContain(frenchSpaces('« Lucium › Importer depuis un autre navigateur… »'))
+    expect(note?.textContent).toContain(frenchSpaces('« Fichier › Importer et exporter › Importer depuis un autre navigateur… »'))
     type(field(root), 'page d’accueil')
     expect(root.querySelector('.search-answer')?.textContent).toContain('Lucium n’a pas de page d’accueil')
     expect(root.querySelector('.settings-empty')).toBeNull()

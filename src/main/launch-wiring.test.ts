@@ -442,9 +442,13 @@ describe('the check of the feed before a quit installs a downloaded update', () 
   it('is installed after the quit flow, reads the feed of the installer, and keeps what it dropped for the next launch', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
     expect(source).toMatch(/const systemQuit = installQuitFlow\(\{[\s\S]*?\n {2}installUpdateQuitCheck\(\{/)
-    expect(source).toContain('allowed: () => store.get().settings.autoUpdate,')
+    expect(source).toContain('allowed: () => autoUpdateOn(store.get().settings, process.platform),')
     expect(source).toContain('withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install)')
-    expect(source).toContain(`remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } })`)
+    // The dropped version is kept as dropped, and no longer as waiting: it was withdrawn.
+    expect(source).toContain(`remember: (dropped) => {
+      const { waiting, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+      store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...memory, ...(waiting !== undefined && waiting !== dropped ? { waiting } : {}), dropped } } })
+    },`)
     expect(source).toContain('system: () => systemQuit.isActive()')
   })
 })
@@ -464,5 +468,49 @@ describe('software rendering in main()', () => {
     expect(source).toContain('updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true')
     expect(source).toContain('noticeWindow: () => frontNoticeWindow()?.browser ?? null')
     expect(source).toContain('restart: quitRestart,')
+  })
+})
+
+// Contract: what the guard forgets is tested in sync/state-guard.test.ts; here, that the entry point (which needs Electron, so its source is read) calls it
+// on the state just read, before anything that exchanges it, and that both ways out, the iPhone session and the folder of the Macs, obey its answer.
+describe('the guard of the sync memory at launch', () => {
+  it('is called after the state is read and before the sync services, which follow its answer', () => {
+    const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+    const at = (text: string): number => {
+      expect(source).toContain(text)
+      return source.indexOf(text)
+    }
+    const read = at('const loadedState = readState(statePath, ')
+    const guard = at("const syncGuard = guardSyncMemory({ userData: app.getPath('userData'), store: syncStore, statePath, loaded: loadedState })")
+    expect(guard).toBeGreaterThan(read)
+    expect(at('createSyncService({')).toBeGreaterThan(guard)
+    expect(at('createMacFolderSync({')).toBeGreaterThan(guard)
+    expect(source).toMatch(/createSyncService\(\{(?:(?!\}\)\n)[\s\S])*?\.\.\.\(syncGuard\.run \? \{ session: /)
+    expect(source).toMatch(/createMacFolderSync\(\{[^\n]*stateHeld: !syncGuard\.run \}\)/)
+  })
+})
+
+// Contract: the pages held at a launch are tested in shell/held-pages.test.ts and the passes by date in shell/clock-watch.test.ts; here, that the entry point asks for both.
+describe('the pages held at a launch', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+  it('holds the pages after an abnormal exit or with --tabs-asleep, before the first window starts, and the other windows with it', () => {
+    expect(source).toContain('const holdsPages = tabsAsleep || (lastRun.abnormal && !smoke && !demo)')
+    const hold = source.indexOf('if (holdsPages) browser.holdShownTabs()')
+    expect(hold).toBeGreaterThan(0)
+    expect(source.indexOf('\n  browser.start()\n')).toBeGreaterThan(hold)
+    expect(source).toContain('...(holdsPages ? { held: true as const } : {})')
+    expect(source).toContain('if (!tabsAsleep) browser.wakeAtLaunch()')
+    // The tabs of a window of its own go back to it.
+    expect(source).toContain('...(saved.own ? { own: saved.own } : {})')
+  })
+})
+
+describe('the passes by date and the clock', () => {
+  it('covers the three passes, and the time is kept while Lucium runs and when it ends', () => {
+    const browser = readFileSync(new URL('./shell/browser.ts', import.meta.url), 'utf8')
+    for (const line of ["this.datedPass('archive', ARCHIVE_PASS_GAP_MS,", "this.datedPass('history', FINAL_PASS_GAP_MS,", "this.datedPass('permissions', FINAL_PASS_GAP_MS,"]) expect(browser).toContain(line)
+    const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+    expect(index).toContain('setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)')
+    expect(index).toContain("app.on('will-quit', () => clockWatch.note())")
   })
 })

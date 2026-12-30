@@ -169,23 +169,29 @@ describe('at launch', () => {
     return { ...initial, settings: { ...initial.settings, readLaterOfflineCopy }, readLater: [{ id: 'listed', url: 'https://example.org/a', title: 'T', savedAt: 1 }] }
   }
 
-  it('erases them all when the state could not be read: no list would show them', () => {
+  it('keeps them when a state could not be read: it may be taken back', () => {
     listed()
-    copies.settle({ readable: false, trusted: false }, state(false))
+    copies.settle({ readable: false, trusted: false, fresh: false }, state(false))
+    expect(copies.ids()).toHaveLength(2)
+  })
+
+  it('erases them all on a new profile: no list would show them', () => {
+    listed()
+    copies.settle({ readable: false, trusted: false, fresh: true }, state(false))
     expect(copies.ids()).toEqual([])
   })
 
   it('keeps them all for a state that was read but cannot be trusted', () => {
     listed()
-    copies.settle({ readable: true, trusted: false }, state(false))
+    copies.settle({ readable: true, trusted: false, fresh: false }, state(false))
     expect(copies.ids()).toHaveLength(2)
   })
 
   it('erases what no entry names, and all of them when the setting is off', () => {
     listed()
-    copies.settle({ readable: true, trusted: true }, state(true))
+    copies.settle({ readable: true, trusted: true, fresh: false }, state(true))
     expect(copies.ids()).toEqual(['listed'])
-    copies.settle({ readable: true, trusted: true }, state(false))
+    copies.settle({ readable: true, trusted: true, fresh: false }, state(false))
     expect(copies.ids()).toEqual([])
   })
 })

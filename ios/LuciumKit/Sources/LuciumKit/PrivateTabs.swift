@@ -11,6 +11,21 @@ extension TabItem {
     }
 }
 
+/// What a line of the log may say of a page: nothing of a private tab.
+public enum PrivateLog {
+    public static func named(_ value: String, isPrivate: Bool) -> String {
+        isPrivate ? "(private tab)" : value
+    }
+}
+
+/// Whether the picture the system takes for the app switcher has to be covered for the private tabs: the one on screen is private, or a list that
+/// names the tabs is open while there is a private one.
+public enum AppSwitcherCover {
+    public static func hidesPrivate(activeIsPrivate: Bool, anyPrivate: Bool, listShown: Bool) -> Bool {
+        activeIsPrivate || (anyPrivate && listShown)
+    }
+}
+
 extension BrowserState {
     /// Opens a private tab in a space and shows it. Same refusals as `openTab`.
     @discardableResult

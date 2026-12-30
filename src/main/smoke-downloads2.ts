@@ -22,8 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
-import { frenchSpaces } from '@shared/french-typography'
+import { chooseInDropDown, downloadAsClicked, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 interface Rect {
@@ -247,7 +246,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   /** Starts a download from the page of the test and answers its id once the browser lists it. */
   const start = async (path: string, via: 'url' | 'menu' = 'url'): Promise<string | null> => {
     const known = new Set(downloadsNow().map((d) => d.id))
-    if (via === 'url') page.downloadURL(`${base}${path}`)
+    if (via === 'url') downloadAsClicked(browser, tab.id, `${base}${path}`)
     return (await waitFor(() => downloadsNow().some((d) => !known.has(d.id)), 8000)) ? downloadsNow().find((d) => !known.has(d.id))!.id : null
   }
   const finished = (id: string, timeout = 15_000) => waitFor(() => (dlById(id)?.state ?? 'progressing') !== 'progressing', timeout)
@@ -557,7 +556,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => (record.browser.pageFor(privateTab.id) as unknown as { webContents?: WebContents } | undefined)?.webContents !== undefined)
       const privatePage = (record.browser.pageFor(privateTab.id) as unknown as { webContents: WebContents }).webContents
       await waitFor(() => !privatePage.isLoading())
-      privatePage.downloadURL(`${base}/doc.pdf`)
+      downloadAsClicked(record.browser, privateTab.id, `${base}/doc.pdf`)
       const privateDownload = await waitFor(() => record.browser.snapshot().downloads.some((d) => d.state === 'completed'), 8000)
       calls.openWith.length = 0
       await record.browser.openDownloadWith(record.browser.snapshot().downloads[0]!.id)
@@ -800,8 +799,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     patch({ useReadLaterFolders: true })
     await waitFor(async () => (await countOf(ui, '.readlater-folder')) === 1, 4000)
     check('folders: back on, the folder and its page are back as they were', (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 1)
-    check('folders: deleting a folder (real click) keeps its pages in the list, loose', (await clickOn(ui, '[data-action="delete-folder"]')) && (await waitFor(() => state().readLaterFolders.length === 0, 3000)) && state().readLater.length === baseline + 3 && state().readLater.every((i) => i.folderId === undefined) && (await waitFor(async () => (await countOf(ui, '.readlater-row')) === baseline + 3, 3000)))
+    check('folders: deleting a folder (real click) takes it out of the panel at once, and waits for « Annuler » before it goes', (await clickOn(ui, '[data-action="delete-folder"]')) && (await waitFor(async () => (await countOf(ui, '.readlater-folder')) === 0, 3000)) && state().readLaterFolders.length === 1)
+    // Leaving the panel makes the deletion that was waiting.
     browser.closeOverlay()
+    check('folders: ...and once the panel is left its pages are in the list, loose', (await waitFor(() => state().readLaterFolders.length === 0, 3000)) && state().readLater.length === baseline + 3 && state().readLater.every((i) => i.folderId === undefined))
     for (const n of [1, 2, 3]) browser.dispatch({ type: 'readlater/remove', id: idOf(n) })
 
     // ====================================================================================================================
@@ -829,7 +830,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     // The rows that wait in « Plus de réglages » are reached once it is open.
     await waitFor(() => evaluate<boolean>(settingsWc, OPEN_MORE_SETTINGS), 3000)
     await sleep(300)
-    const labels = ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers'), 'Mémoriser l’application d’ouverture par type de fichier']
+    const labels = ['Demander où enregistrer chaque fichier', 'Classer la liste de lecture dans des dossiers', 'Mémoriser l’application d’ouverture par type de fichier']
     // Réglages › Téléchargements et fichiers (DownloadSettings.tsx): the downloads and the read-later folders in « Téléchargements » (id "downloads"), the
     // opening of files in « Ouverture des fichiers », the group right after it. The title of a group is its .pref-title.
     const placed = await sectionOf(labels)

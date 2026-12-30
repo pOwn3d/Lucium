@@ -81,7 +81,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
         minHeight: bar ? undefined : 360,
         resizable: !bar,
         show: false,
-        backgroundColor: bar ? '#18171b' : '#17171c',
+        backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
         // The window buttons in the middle of the 32 px header the window draws (shared/little-window.ts). Its corners and its shadow are the system's:
         // a window with a title bar takes no radius of its own (`roundedCorners` only switches them off on a frameless one).
         ...platform.windowFrame(LITTLE_TRAFFIC_LIGHTS),
@@ -110,7 +110,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       return view
     }
   })
-  browser.setLittleOpener((url, origin) => little.openLink(url, origin))
+  browser.setLittleOpener((url, origin, window) => little.openLink(url, origin, window))
   // « Image dans l'image » asked from Lucium (the menu, the media player): the live view of the tab in a small window without a frame, above the others,
   // with a bar of controls over it (shell/floating-video.ts). One for the whole group of windows. Its own content is black and loads nothing: the page
   // is lent to it, and the bar is a view of the interface laid over the page.

@@ -1,6 +1,8 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { AutoplayMode } from '@shared/autoplay'
+import type { PagePost } from '@shared/popup'
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
 import type { CallSession } from '@shared/call-window'
@@ -114,6 +116,16 @@ export interface OpenedWindow {
   readonly taken: boolean
 }
 
+/** What the shell answers when it takes the window a page opens: what that window is made with, and what becomes of it. */
+export interface WindowTaker {
+  /** The autoplay rule of the address the window is going to (it cannot be changed once the window exists). */
+  autoplay: AutoplayMode
+  /** The window is made to take the full screen of a Space of its own (see `Engine.createPage`, `ownSpace`). */
+  ownSpace: boolean
+  /** Makes the page of it, `Engine.createPage` taking `window` as `adopt` before this returns, or the engine closes it. */
+  take(window: OpenedWindow): void
+}
+
 export interface PageEvents {
   update(patch: PageUpdate): void
   /** The page was just given the camera, the microphone or a screen to share (`Page.usesCapture`, `Page.sharesScreen`). */
@@ -127,7 +139,7 @@ export interface PageEvents {
    * combination Electron lets the shell tell apart (shared/little-modifier.ts). `features` is the feature list the page gave `window.open`
    * (`details.features`): a sign-in window that asks for a size stays out of the mini window a plain `target="_blank"` link opens.
    */
-  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little' | 'split', byPage?: boolean, chromium?: string, features?: string): void
+  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little' | 'split', byPage?: boolean, chromium?: string, features?: string, post?: PagePost): void
   /**
    * The error page asks for a mini window, which browses normally. True when this page is private (its window or its tab): the address then
    * stays private, and the shell has dealt with it.
@@ -139,6 +151,11 @@ export interface PageEvents {
    * panel) leaves this out, and the request is an `openWindow` as any other.
    */
   openScriptWindow?(window: OpenedWindow, disposition: 'foreground' | 'background'): void
+  /**
+   * A page is about to open a window at a web address (`takesChromiumWindow`, shared/popup.ts). The shell answers with a `WindowTaker` when the
+   * address goes to a place that can be made of that very window, in the session of the page; null (or nothing) keeps the request an `openWindow`.
+   */
+  takeWindow?(request: { url: string; disposition: 'foreground' | 'background'; chromium?: string; features?: string }): WindowTaker | null | undefined
   /**
    * The user pressed the mouse or a key inside this page, or in a cover of ours laid over it (the reader, the page of a crash): it becomes the focused pane of a
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).
@@ -232,6 +249,8 @@ export interface PageEvents {
   passwordSubmitted?(frameUrl: string, submission: Submission): void
   /** The page tried to open a window that no click of the user explains (a script on its own, a click used up already): nothing was opened. `site` is the page's host, as the interface names it. Called once per document. */
   popupBlocked?(site: string, url: string): void
+  /** The page tried to show a document it made itself (`blob:`) in its tab or in a new window, which no tab holds: nothing was opened. Called once per document. */
+  blobRefused?(site: string): void
   /** A `mailto:` or `tel:` link the user clicked, or a link to another application the user said yes to, could not be handed to the system. Only the scheme is reported, never the address. */
   externalLinkFailed?(scheme: string): void
   /** A server asks this page for a client certificate: the sheet of the window of the page. Only wired for the pages of tabs; null when it has nowhere to be shown. */
@@ -257,6 +276,8 @@ export interface PageEvents {
    * answer with `Page.giveFiles`, `Page.openFileField` or `Page.cancelFileField`. False or absent: the system's chooser opens.
    */
   fileWanted?(accept: string, multiple: boolean, fresh: boolean): boolean
+  /** The page asked for Widevine and was refused (Windows and Linux: preload/chrome-app.ts). Told once per document. */
+  protectedPlaybackRefused?(): void
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** « Fenêtre flottante » in the menu of a video; `framed` floats the clicked one where only its own frame reaches it. */
@@ -278,6 +299,8 @@ export interface PageEvents {
   qrCode?(url: string): void
   /** "Désactiver / Activer les gestes de souris sur ce site" chosen in the page's menu. */
   toggleGestureSite?(): void
+  /** The user asked to reload a page that is the answer to a form: it is not sent a second time. `back` returns to the page before, when there is one. */
+  formKept?(back: (() => void) | null): void
   /** "Inspecter l'élément" chosen in the page's menu could not open the tools: the sentence to show the user. Wired by everything that shows a page. */
   /** The developer tools did not open. `retry` opens them again, when the failure can be tried again (the element inspector can). */
   devToolsFailed?(message: string, retry?: () => void): void

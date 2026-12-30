@@ -10,6 +10,7 @@ vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: class {
 vi.mock('electron-chrome-web-store', () => ({}))
 
 const { ElectronEngine } = await import('./electron-engine')
+const { openerAddressOf } = await import('./popup-windows')
 const engineMethods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
 const PROTECTED: GuardPlan = { ...NO_PLAN, fingerprint: { seed: 7 } as unknown as GuardPlan['fingerprint'] }
@@ -59,6 +60,30 @@ describe('the page guard of a popup and of the pages that are not tabs', () => {
     expect(ask(popup, blank)).toBe(PROTECTED)
     expect(provider.mock.calls.map(([request]) => request.pageUrl)).toEqual(['https://tab.example/compte'])
     expect(popup.setWebRTCIPHandlingPolicy.mock.calls).toEqual([['default_public_interface_only']])
+  })
+
+  it('gives the blank window the address its opener had when it was opened, not the one the opener went to since', () => {
+    const { popup, provider, ask } = engineWith(PROTECTED)
+    provider.mockImplementation(({ pageUrl }) => (pageUrl === 'https://excluded.example/' ? NO_PLAN : PROTECTED))
+    const blank = { url: 'about:blank' }
+    const opener = { url: 'https://tab.example/compte' }
+    Object.assign(popup, { mainFrame: blank, opener })
+    // What the creation of the window does.
+    openerAddressOf(popup as never)
+    opener.url = 'https://excluded.example/'
+    expect(ask(popup, blank)).toBe(PROTECTED)
+    expect(provider.mock.calls.map(([request]) => request.pageUrl)).toEqual(['https://tab.example/compte'])
+  })
+
+  it('keeps the first address it read for a window whose creation gave none, for every later document of that window', () => {
+    const { popup, provider, ask } = engineWith(PROTECTED)
+    const blank = { url: 'about:blank' }
+    const opener = { url: 'https://tab.example/compte' }
+    Object.assign(popup, { mainFrame: blank, opener })
+    ask(popup, blank)
+    opener.url = 'https://excluded.example/'
+    ask(popup, blank)
+    expect(provider.mock.calls.map(([request]) => request.pageUrl)).toEqual(['https://tab.example/compte', 'https://tab.example/compte'])
   })
 
   it('answers nothing to a blank window nobody opened', () => {

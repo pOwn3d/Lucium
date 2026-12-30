@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { FilterListSpec } from '@shared/filter-lists'
 import { loadGhosteryBackend } from './ghostery-engine'
 import { BlockingService, type BlockedRequest, type BlockingSettings } from './service'
-import { startTestServer } from './test-server'
+import { startTestServer } from './test-server.test-support'
 
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc') as () => void

@@ -137,23 +137,30 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer({ ...state, settings: { ...state.settings, resourceGauge: false } })).not.toContain('rg-ring')
   })
 
-  it('has the tools in the order of the spec (§ 19.12: Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Nouvel espace » (the square in dotted lines)', () => {
+  it('has « Bibliothèque » for the four places that keep what was seen, then the downloads, a free room, then « Créer » (the square in dotted lines)', () => {
     const markup = footer(createInitialState(ctx))
-    const order = ['footer-archive', 'footer-history', 'footer-readlater', 'footer-library', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
+    const order = ['footer-library', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
     expect(order.every((at) => at > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup).toContain('data-tip="Nouvel espace"')
+    expect(markup).toContain('data-tip="Créer"')
+    expect(markup).not.toMatch(/footer-archive|footer-history|footer-readlater/)
     // The dotted square is the icon of the family `space-new`; the + of a tab stays the row « Nouvel onglet ».
     expect(markup).toContain('stroke-dasharray')
     expect(rule(sidebarCss, '.sidebar .footer-tools .footer-tail')).toBe('margin-left: auto;')
     expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 30px; min-width: 24px; height: 30px')
   })
 
+  it('puts one button before the downloads, and none in a private window: the downloads panel is placed from that count (downloads-popover.ts)', () => {
+    const before = (markup: string): number => markup.slice(markup.indexOf('footer-tools'), markup.indexOf('footer-downloads')).match(/class="footer-side /g)?.length ?? 0
+    // The button of the downloads itself is counted too: the cut is made inside its class.
+    expect(before(footer(createInitialState(ctx)))).toBe(2)
+    expect(before(footer(createInitialState(ctx), { private: true }))).toBe(1)
+  })
+
   it('keeps no history, library, reading list or list of spaces in a private window, which has one space and keeps nothing', () => {
     const markup = footer(createInitialState(ctx), { private: true })
-    expect(markup).toContain('footer-archive')
     expect(markup).toContain('footer-downloads')
-    expect(markup).not.toMatch(/footer-history|footer-library|footer-readlater|space-dot|space-counter/)
+    expect(markup).not.toMatch(/footer-library|space-dot|space-counter/)
     // No row of spaces either: the mention of the window stands among the tools.
     expect(markup).not.toContain('footer-space')
     expect(markup).toContain('<span class="footer-private footer-tail">Fenêtre privée</span>')
@@ -217,24 +224,22 @@ describe('the bar in icons only (§ 5.7)', () => {
     expect(DOCK_WIDTH).toBe(52)
   })
 
-  it('ends in a column: the tile of the space, then the tools stacked, « Nouvel espace », « Nouvel onglet » and « Déplier »', () => {
+  it('ends in a column: the tile of the space, then the tools stacked, « Créer », « Nouvel onglet » and « Déplier »', () => {
     const markup = docked()
-    const order = [markup.indexOf('dock-space'), ...(['archive', 'history', 'library', 'downloads', 'new-space'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
+    const order = [markup.indexOf('dock-space'), ...(['library', 'downloads', 'create'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
     expect(order.every((at) => at > 0), JSON.stringify(order)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     // The « + » of the list comes before the foot: the one of the tools is the last.
-    expect(markup.lastIndexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
+    expect(markup.lastIndexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[3]!)
     expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.lastIndexOf(t('sidebar.nouvel-onglet')))
-    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeGreaterThan(order[2]!)
-    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeLessThan(order[3]!)
-    expect(markup.indexOf('rg-gauge')).toBeGreaterThan(order[4]!)
-    expect(markup.indexOf('rg-gauge')).toBeLessThan(order[5]!)
+    expect(markup.indexOf('rg-gauge')).toBeGreaterThan(order[2]!)
+    expect(markup.indexOf('rg-gauge')).toBeLessThan(order[3]!)
     expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 30px; height: 30px')
   })
 
-  it('has no history or library in a private window', () => {
+  it('has no library in a private window', () => {
     const markup = docked({ private: true })
-    expect(markup).not.toContain(`aria-label="${t('sidebar.bottom.history')}"`)
+    expect(markup).not.toContain(`aria-label="${t('sidebar.bottom.library')}"`)
     expect(markup).not.toContain('dock-space')
   })
 })

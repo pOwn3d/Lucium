@@ -1,6 +1,6 @@
 // The main side of the file library: what it reads, what it refuses to open, and that nothing of a private window is ever listed.
 
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DownloadInfo } from '@shared/model'
@@ -102,9 +102,9 @@ describe('what is listed', () => {
 
   it('leaves out a capture made in private, which stays in its folder', async () => {
     const host = { holdCapture: () => null, openOverlay: () => undefined, currentOverlay: () => null, dropCapture: () => undefined }
-    const secret = await deliverCapture(host, Buffer.from('a'), '-private', true)
+    // Nothing is even written for it: it is only copied.
+    expect(await deliverCapture(host, Buffer.from('a'), '-private', true)).toBeNull()
     await deliverCapture(host, Buffer.from('b'), '-ordinary', false)
-    expect(existsSync(secret!)).toBe(true)
     expect((await names(env().env)).filter((n) => n.includes('private'))).toEqual([])
     expect(await names(env().env)).toHaveLength(1)
   })

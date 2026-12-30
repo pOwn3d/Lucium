@@ -83,21 +83,21 @@ export const DEFAULT_SITE_SEARCHES: SiteSearch[] = [
   { keyword: 'maps', name: 'Google Maps', url: 'https://maps.google.com/?q=%s' }
 ]
 
-/** The four settings that make the protection « Renforcée » rather than « Standard » (settings-presets.ts). */
-export type ProtectionDefaults = Pick<Settings, 'blockCookieBanners' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks'>
+/** The five settings that make the protection « Renforcée » rather than « Standard » (settings-presets.ts). */
+export type ProtectionDefaults = Pick<Settings, 'blockCookieBanners' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks' | 'blockThirdPartyCookies'>
 
 /**
  * A new profile starts at the protection « Renforcée »: the cookie banners blocked, the tracking parameters taken off the addresses opened and
- * copied, and the Global Privacy Control signal sent. A new profile used to have them off (`PROTECTION_OF_EARLIER_PROFILES`).
+ * copied, the Global Privacy Control signal sent, and the third-party cookies neither sent nor kept. A new profile used to have them off (`PROTECTION_OF_EARLIER_PROFILES`).
  */
-export const PROTECTION_OF_NEW_PROFILES: Readonly<ProtectionDefaults> = { blockCookieBanners: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true }
+export const PROTECTION_OF_NEW_PROFILES: Readonly<ProtectionDefaults> = { blockCookieBanners: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, blockThirdPartyCookies: true }
 
 /**
- * What a profile made before that default had for those four settings without choosing them. A saved file that lacks one of them was written before the
+ * What a profile made before that default had for those five settings without choosing them. A saved file that lacks one of them was written before the
  * setting existed, when its default was this: it keeps it (sidebar-state.ts, `mergeSettings`), so that the new defaults never change an existing
  * profile behind its back. A file that holds a value keeps that value, whatever it is.
  */
-export const PROTECTION_OF_EARLIER_PROFILES: Readonly<ProtectionDefaults> = { blockCookieBanners: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false }
+export const PROTECTION_OF_EARLIER_PROFILES: Readonly<ProtectionDefaults> = { blockCookieBanners: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, blockThirdPartyCookies: false }
 
 /**
  * The baseline a saved file that does not name one has: that of a profile made before « Renforcée » was the default. A new profile starts at
@@ -107,11 +107,11 @@ export const PROTECTION_BASELINE_OF_EARLIER_PROFILES: ProtectionBaseline = 'stan
 
 /**
  * The settings the Settings window compares with and goes back to (the « modified » mark, « Rétablir », « Tout rétablir »): the defaults, but for the
- * four settings of the protection, which are those the profile began with (`Settings.protectionBaseline`), so that a profile made before « Renforcée »
- * is not shown as having changed what it never touched, and « Rétablir » gives it back the protection it had.
+ * five settings of the protection, which are those the profile began with (`Settings.protectionBaseline`), so that a profile made before « Renforcée »
+ * is not shown as having changed what it never touched, and « Rétablir » gives it back the protection it had. « Renforcée » did not cut the third-party cookies up to 1.1.30: a profile that began with it then goes back to that.
  */
-export function referenceSettings(settings: Pick<Settings, 'protectionBaseline' | 'cookieBannerBaseline'>): Settings {
-  return { ...defaultSettings(), ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false } : { ...PROTECTION_OF_NEW_PROFILES, refuseCookieBanners: settings.cookieBannerBaseline === 'refuse' }) }
+export function referenceSettings(settings: Pick<Settings, 'protectionBaseline' | 'cookieBannerBaseline' | 'thirdPartyCookieBaseline' | 'safeBrowsingBaseline'>): Settings {
+  return { ...defaultSettings(), safeBrowsing: settings.safeBrowsingBaseline === 'on', ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false } : { ...PROTECTION_OF_NEW_PROFILES, refuseCookieBanners: settings.cookieBannerBaseline === 'refuse', blockThirdPartyCookies: settings.thirdPartyCookieBaseline === 'block' }) }
 }
 
 export function defaultSettings(): Settings {
@@ -135,6 +135,7 @@ export function defaultSettings(): Settings {
     warnBeforeQuitting: true,
     autoUpdate: true,
     windowsAutoUpdate: false,
+    autoInstallUpdates: false,
     updateChannel: 'stable',
     chromeNativeHosts: false,
     littleArcShortcut: true,
@@ -159,6 +160,7 @@ export function defaultSettings(): Settings {
     suggestionsNoticeSeen: false,
     welcomeDone: false,
     firstLaunchDone: false,
+    firstRunStep: 'done',
     arcGuideSeen: false,
     whatsNewSheet: true,
     profileCopyBeforeUpdate: true,
@@ -175,6 +177,7 @@ export function defaultSettings(): Settings {
     reloadAllWakes: false,
     dragWindowFromToolbar: true,
     showMenuBar: false,
+    windowsMenuBar: true,
     boostsEnabled: true,
     boostScriptImport: 'ask',
     boostSharing: true,
@@ -203,11 +206,15 @@ export function defaultSettings(): Settings {
     roundedWindowFullscreen: true,
     fingerprintGenericLocale: false,
     fingerprintExceptions: [],
-    blockThirdPartyCookies: false,
+    // On for a new profile; one made before keeps what it had (`mergeSettings`).
+    blockThirdPartyCookies: PROTECTION_OF_NEW_PROFILES.blockThirdPartyCookies,
+    thirdPartyCookieBaseline: 'block',
     thirdPartyCookieExceptions: [],
     unwrapRedirects: false,
     unwrapExceptions: [],
-    safeBrowsing: false,
+    // On for a new profile; one made before keeps what it had (`mergeSettings`).
+    safeBrowsing: true,
+    safeBrowsingBaseline: 'on',
     safeBrowsingExceptions: [],
     blockPings: false,
     trimReferer: false,
@@ -249,6 +256,7 @@ export function defaultSettings(): Settings {
     siteDataAutoClose: true,
     siteDataNotify: true,
     siteDataAnimation: DEFAULT_SITE_DATA_ANIMATION,
+    siteDataKeepRecents: false,
     siteDataRecents: [],
     developerHosts: [],
     localSiteStrip: false,
@@ -259,6 +267,7 @@ export function defaultSettings(): Settings {
     updateNotices: { version: '', shown: 0 },
     softwareNoticeMuted: false,
     softwareDrawing: false,
+    protectedVideos: true,
     gpuChoice: 'auto',
     httpsUpgrade: true,
     sendGpc: PROTECTION_OF_NEW_PROFILES.sendGpc,
@@ -428,6 +437,9 @@ export function defaultSettings(): Settings {
     annotateGlobalShortcut: false,
     annotateBar: DEFAULT_BAR_POSITION,
     annotateBarHintSeen: false,
+    sidebarKeyNoticeSeen: false,
+    favoritesHintSeen: false,
+    archiveNoticeSeen: false,
     floatingVideoPlace: null,
     discoverTip: true,
     discoverTipDay: '',

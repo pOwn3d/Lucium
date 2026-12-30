@@ -179,6 +179,85 @@ final class LockBrowserTests: BrowserCoreTestCase {
         XCTAssertNil(model.privacyPrompts.refusal, "the alert about a refused certificate names the site")
     }
 
+    func testTheSitesWithDataOfALockedSpaceAreNotListedFromAnotherSpaceOfTheSameProfile() async throws {
+        let (model, lock) = await makeLockedModel(owner: Owner())
+        let first = model.activeSpace
+        guard case .success = model.addSpace(name: "Second", emoji: "📚", profile: .existing(first.profileId), hue: 55) else { return XCTFail("the space was refused") }
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.domain: "journal.example", .path: "/", .name: "who", .value: "me"]))
+        await model.dataStore(forProfile: first.profileId).httpCookieStore.setCookie(cookie)
+        let listed = await model.sitesWithData()
+        XCTAssertTrue(listed.contains("journal.example"), "the list was: \(listed)")
+
+        let locked = await lock.setSpace(first.id, guarded: true)
+        XCTAssertTrue(locked)
+        XCTAssertFalse(model.activeSpaceCovered, "the other space of the profile is on screen")
+        let hidden = await model.sitesWithData()
+        XCTAssertEqual(hidden, [])
+    }
+
+    /// The screen already up reads its list again as the lock changes: leaving Lucium locks the space again under an open sheet of the settings.
+    func testAnOpenClearDataScreenDropsTheSitesOfASpaceThatIsLockedAgain() async throws {
+        let (model, lock) = await makeLockedModel(owner: Owner())
+        let first = model.activeSpace
+        guard case .success = model.addSpace(name: "Second", emoji: "📚", profile: .existing(first.profileId), hue: 55) else { return XCTFail("the space was refused") }
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.domain: "journal.example", .path: "/", .name: "who", .value: "me"]))
+        await model.dataStore(forProfile: first.profileId).httpCookieStore.setCookie(cookie)
+        let guarded = await lock.setSpace(first.id, guarded: true)
+        XCTAssertTrue(guarded)
+        let opened = await lock.unlock(space: first.id)
+        XCTAssertTrue(opened)
+
+        // SwiftUI builds its accessibility nodes only for an assistive technology or a test driver: say there is one.
+        let library = try XCTUnwrap(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW), "no accessibility library")
+        let symbol = try XCTUnwrap(dlsym(library, "_AXSSetAutomationEnabled"), "no automation switch")
+        let setAutomation = unsafeBitCast(symbol, to: (@convention(c) (Int32) -> Void).self)
+        setAutomation(1)
+        defer { setAutomation(0) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let controller = UIHostingController(rootView: NavigationStack { ClearDataScreen(model: model) })
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func listed() -> Bool { Self.labels(in: controller.view).contains { $0.contains("journal.example") } }
+
+        // WebKit is slow to answer on a loaded machine: longer than the usual wait.
+        try await eventually("the open space's site is listed", timeout: .seconds(120)) { listed() }
+        model.lockOnLeaving()
+        try await eventually("the site of the space locked again is gone") { !listed() }
+        let reopened = await lock.unlock(space: first.id)
+        XCTAssertTrue(reopened)
+        try await eventually("the owner's yes brings the list back", timeout: .seconds(120)) { listed() }
+    }
+
+    /// The system takes a moment to answer: what it says after the lock is not shown.
+    func testSitesReadWhileTheSpaceIsBeingLockedAreNotHandedOver() async throws {
+        let (model, lock) = await makeLockedModel(owner: Owner())
+        let first = model.activeSpace
+        guard case .success = model.addSpace(name: "Second", emoji: "📚", profile: .existing(first.profileId), hue: 55) else { return XCTFail("the space was refused") }
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.domain: "journal.example", .path: "/", .name: "who", .value: "me"]))
+        await model.dataStore(forProfile: first.profileId).httpCookieStore.setCookie(cookie)
+        let guarded = await lock.setSpace(first.id, guarded: true)
+        XCTAssertTrue(guarded)
+        let opened = await lock.unlock(space: first.id)
+        XCTAssertTrue(opened)
+
+        let reading = Task { await model.sitesWithData() }
+        await Task.yield()  // the reading has started and waits for WebKit
+        model.lockOnLeaving()
+        let sites = await reading.value
+        XCTAssertEqual(sites, [])
+    }
+
+    private static func labels(in node: NSObject) -> [String] {
+        // A list keeps the cells it has taken off screen, hidden, for later: what they still say is on no screen.
+        if let view = node as? UIView, view.isHidden { return [] }
+        var children = (node.accessibilityElements as? [NSObject]) ?? []
+        if children.isEmpty, let view = node as? UIView { children = view.subviews }
+        return [node.accessibilityLabel].compactMap { $0 } + children.flatMap { labels(in: $0) }
+    }
+
     func testAPromptAboutThePageDoesNotStayOnceItsSpaceIsLockedButTheSheetOfTheSpacesDoes() async throws {
         let (model, lock) = await makeLockedModel(owner: Owner())
         try await load("/a.html", in: model)

@@ -4,7 +4,7 @@ import { api } from './api'
 
 let shown: HTMLElement | null = null
 
-/** Says where the middle of the shield is now; nothing to hang from while it is not drawn (a very narrow bar hides it). The toolbar calls it after each redraw: the chip of a private page moves the shield without changing any size. */
+/** Says where the middle of the shield is now; nothing to hang from while it is not drawn (the whole field goes under the buttons of the system, window-controls.css). The toolbar calls it after each redraw: the chip of a private page moves the shield without changing any size. */
 export function tellShield(): void {
   if (!shown) return
   const box = shown.getBoundingClientRect()

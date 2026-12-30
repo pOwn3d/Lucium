@@ -182,7 +182,7 @@ const ANSWERABLE_FOR_ALL: ReadonlySet<string> = new Set(['notifications'])
 
 /** The remembered answer for a site and a permission: the site's own, else the one for every site when this permission may have one. */
 export function rememberedDecision(sitePermissions: Record<string, Record<string, PermissionDecision>>, origin: string, permission: string): PermissionDecision | undefined {
-  const own = sitePermissions[origin]?.[permission]
+  const own = standingAnswer((name) => sitePermissions[origin]?.[name], permission)
   if (own) return own
   return ANSWERABLE_FOR_ALL.has(permission) ? sitePermissions[ALL_SITES]?.[permission] : undefined
 }
@@ -250,6 +250,8 @@ const PERMISSION_LABELS: Record<string, () => string> = {
   geolocation: () => t('permissions.connaitre-votre-position'),
   'geolocation-approximate': () => t('permissions.connaitre-votre-position-approximative'),
   media: () => t('permissions.utiliser-votre-camera-ou-votre-micro'),
+  camera: () => t('permissions.utiliser-votre-camera'),
+  microphone: () => t('permissions.utiliser-votre-micro'),
   notifications: () => t('permissions.vous-envoyer-des-notifications'),
   midi: () => t('permissions.acceder-a-vos-appareils-midi'),
   midiSysex: () => t('permissions.reconfigurer-vos-appareils-midi'),
@@ -276,6 +278,8 @@ const PERMISSION_LABELS: Record<string, () => string> = {
 
 /** How a remembered answer names the permission in the site panel and in Settings; the ones without a name here show their own. */
 const PERMISSION_NAMES: Record<string, () => string> = {
+  camera: () => t('permissions.camera'),
+  microphone: () => t('permissions.micro'),
   'display-capture': () => t('permissions.partage-d-ecran'),
   geolocation: () => t('permissions.position'),
   'geolocation-approximate': () => t('permissions.position-approximative'),
@@ -306,8 +310,34 @@ export function permissionName(permission: string): string {
   return PERMISSION_NAMES[permission]?.() ?? permission
 }
 
-/** What a page asks for with getUserMedia: one answer for the camera and the microphone together. */
+/**
+ * What a page asks for with getUserMedia. The camera and the microphone are answered apart (`camera`, `microphone`); `media` is both at once,
+ * and an answer kept under it (by an earlier version, or for a request that asked for both) stands for each of them.
+ */
 export const MEDIA_PERMISSION = 'media'
+export const CAMERA_PERMISSION = 'camera'
+export const MICROPHONE_PERMISSION = 'microphone'
+
+/** The name a `media` request is answered under, from the devices it names (`details.mediaTypes`, `details.mediaType`); both, or none told: `media`. */
+export function mediaPermissionOf(types: unknown): string {
+  const list = Array.isArray(types) ? types : [types]
+  const audio = list.includes('audio')
+  if (audio === list.includes('video')) return MEDIA_PERMISSION
+  return audio ? MICROPHONE_PERMISSION : CAMERA_PERMISSION
+}
+
+/**
+ * The answer that stands for a permission among the ones kept (`get`). A camera or a microphone takes its own, else the one for both. Both at
+ * once are refused as soon as one of the two is, and allowed only when the two are (or the answer for both is).
+ */
+export function standingAnswer(get: (permission: string) => PermissionDecision | undefined, permission: string): PermissionDecision | undefined {
+  if (permission === CAMERA_PERMISSION || permission === MICROPHONE_PERMISSION) return get(permission) ?? get(MEDIA_PERMISSION)
+  if (permission !== MEDIA_PERMISSION) return get(permission)
+  const camera = get(CAMERA_PERMISSION)
+  const microphone = get(MICROPHONE_PERMISSION)
+  if (camera === 'deny' || microphone === 'deny') return 'deny'
+  return get(MEDIA_PERMISSION) ?? (camera === 'allow' && microphone === 'allow' ? 'allow' : undefined)
+}
 
 /**
  * Whether a window of the browser has a panel for the question of a page: one of its own pages does, except the preview. The preview is itself the panel on

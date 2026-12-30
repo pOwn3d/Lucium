@@ -2,6 +2,7 @@
 // application it is opened with. The engine test (smoke-downloads2.ts) puts its own in place and answers without a dialog, as the
 // Markdown export does (see markdown-export.ts).
 
+import { shortenFileName } from '@shared/file-name'
 import { app, dialog, shell, type BrowserWindow, type NativeImage, type WebContents } from 'electron'
 import { DEFAULT_APP_ICON } from '@shared/icons'
 import { loadIcon } from './app-icon'
@@ -18,6 +19,10 @@ export interface DownloadUi {
   chooseSave(win: BrowserWindow | null, request: SaveRequest): Promise<string | null>
   /** The warning before a file that can run is saved: true to save it. The first button, « Annuler », is the default and the one Escape presses. */
   confirmExecutable(win: BrowserWindow | null, request: ExecutableRequest): Promise<boolean>
+  /** Asked on Linux before a file that can run is opened from the list. */
+  confirmOpen(win: BrowserWindow | null, filename: string): Promise<boolean>
+  /** Asked before a site saves several files that no click asked for. */
+  confirmMultiple(win: BrowserWindow | null, host: string): Promise<boolean>
   /** The box that chooses an application (where the system keeps them); null when the user gave up. */
   chooseApplication(win: BrowserWindow | null, fileName: string): Promise<string | null>
   /** The system's own way of opening a file: '' when it worked, else the reason. */
@@ -38,6 +43,13 @@ export function applicationPicker(platform: PlatformId, programFiles = process.e
   return { defaultPath: '/Applications', extension: 'app' }
 }
 
+/** A question with « cancel » as its default answer. */
+async function askToGoOn(win: BrowserWindow | null, message: string, detail: string, go: string): Promise<boolean> {
+  const options = { type: 'warning' as const, message, detail, buttons: [go, t('confirm-box.annuler')], defaultId: 1, cancelId: 1 }
+  const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+  return answer.response === 0
+}
+
 const realUi: DownloadUi = {
   async chooseSave(win, request) {
     const options = { get title() { return t('download-ui.enregistrer-sous') }, defaultPath: join(request.folder, request.filename), message: request.url.slice(0, 200) }
@@ -48,13 +60,19 @@ const realUi: DownloadUi = {
     const options = {
       type: 'warning' as const,
       message: t('download-ui.enregistrer-ce-fichier'),
-      detail: t('download-ui.fichier-executable-message', { filename: request.filename.slice(0, 120), host: request.host || '?' }),
-      buttons: [t('confirm-box.annuler'), t('download-ui.enregistrer')],
-      defaultId: 0,
-      cancelId: 0
+      detail: t('download-ui.fichier-executable-message', { filename: shortenFileName(request.filename, 120), host: request.host || '?' }),
+      buttons: [t('download-ui.enregistrer'), t('confirm-box.annuler')],
+      defaultId: 1,
+      cancelId: 1
     }
     const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-    return answer.response === 1
+    return answer.response === 0
+  },
+  async confirmOpen(win, filename) {
+    return askToGoOn(win, t('download-ui.ouvrir-ce-fichier'), t('download-ui.ouvrir-executable-message', { filename: shortenFileName(filename, 120) }), t('download-ui.ouvrir'))
+  },
+  async confirmMultiple(win, host) {
+    return askToGoOn(win, t('download-ui.plusieurs-fichiers'), t('download-ui.plusieurs-fichiers-message', { host: host || '?' }), t('download-ui.autoriser'))
   },
   async chooseApplication(win, fileName) {
     const picker = applicationPicker(currentPlatform().id)

@@ -11,12 +11,13 @@ beforeEach(() => {
 afterEach(() => rmSync(base, { recursive: true, force: true }))
 
 describe('stagingRootFor', () => {
-  it('differs for two data folders and stays inside the temporary folder', () => {
-    const a = stagingRootFor('/data/a', '/tmp')
-    const b = stagingRootFor('/data/b', '/tmp')
+  // Linux keeps the folder in the data folder: the last test of this file.
+  it.each(['darwin', 'win32'] as const)('differs for two data folders and stays inside the temporary folder (%s)', (system) => {
+    const a = stagingRootFor('/data/a', '/tmp', system)
+    const b = stagingRootFor('/data/b', '/tmp', system)
     expect(a).not.toBe(b)
     expect(a.startsWith(join('/tmp', 'lucium-'))).toBe(true)
-    expect(stagingRootFor('/data/a', '/tmp')).toBe(a)
+    expect(stagingRootFor('/data/a', '/tmp', system)).toBe(a)
   })
 })
 
@@ -207,5 +208,12 @@ describe('stagedOutcome', () => {
     expect(stagedOutcome('completed', false)).toBe('completed')
     expect(stagedOutcome('interrupted', false)).toBe('interrupted')
     expect(stagedOutcome('cancelled', false)).toBe('cancelled')
+  })
+})
+
+describe('where files wait on each system', () => {
+  it('is under the data folder on Linux, whose temporary folder is shared', () => {
+    expect(stagingRootFor('/home/a/.config/Lucium', '/tmp', 'linux')).toBe(join('/home/a/.config/Lucium', 'download-staging'))
+    expect(stagingRootFor('/data', '/tmp', 'darwin').startsWith(join('/tmp', 'lucium-'))).toBe(true)
   })
 })

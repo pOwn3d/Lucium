@@ -38,12 +38,12 @@ describe('the memory pressure the sleep sweep reads', () => {
     expect(system.calls()).toBe(2)
   })
 
-  it('falls back on the free memory when sysctl fails or prints what it should not, and says so when it fails', async () => {
+  it('never reads the free memory on a Mac when sysctl fails or prints what it should not, and says so when it fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const failing = sources({ sysctl: () => Promise.reject(new Error('no sysctl')), freeMemory: () => 4, totalMemory: () => 100 })
-    expect(await pressureReader(failing)()).toBe('critical')
+    expect(await pressureReader(failing)()).toBe('normal')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('memory pressure'), 'no sysctl')
-    expect(await pressureReader(sources({ sysctl: () => Promise.resolve('banana'), freeMemory: () => 8, totalMemory: () => 100 }))()).toBe('warning')
+    expect(await pressureReader(sources({ sysctl: () => Promise.resolve('banana'), freeMemory: () => 8, totalMemory: () => 100 }))()).toBe('normal')
   })
 
   it('starts no program elsewhere than macOS', async () => {

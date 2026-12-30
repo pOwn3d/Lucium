@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { exportsWithoutProductUser, isTestFile, withoutComments } from './export-users.test-support'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const RELEASE_TOOLS = JSON.parse(readFileSync(new URL('./release-tools.json', import.meta.url), 'utf8')) as string[]
 
 /**
  * The exports of src/shared no product code read on 11 November 2026, as `file name`. What is left falls in three kinds:
@@ -79,10 +80,8 @@ const KNOWN: readonly string[] = [
   'settings-catalog.ts HOME_MIRROR_KEYS',
   'settings-guide.ts RECOMMENDED_AWAY_FROM_DEFAULTS',
   // The journal of the settled conflicts (card 446): the page « Synchronisation » of the Mac (card 444) and the session of the iPhone (card 445) call these.
-  'sync-conflicts.ts addToJournal',
   'sync-conflicts.ts lastSession',
   'sync-conflicts.ts parseJournal',
-  'sync-conflicts.ts removeFromJournal',
   'sync-conflicts.ts serializeJournal',
   'tab-tree.ts TREE_INDENT',
   'tab-tree.ts treeDepth',
@@ -99,6 +98,76 @@ function productFiles(): Record<string, string> {
     .filter((path) => /\.(ts|tsx|mts|mjs)$/.test(path) && !path.includes('/vendor/') && existsSync(join(ROOT, path)))
   return Object.fromEntries(paths.map((path) => [path, readFileSync(join(ROOT, path), 'utf8')]))
 }
+
+/**
+ * The exports of src/main only tests read (or nobody does), as `file name`, on 28 December 2026. The same rule as above, and the list only gets shorter.
+ * What is left: helpers that reset or look at a module for a test, and the names the release tools keep for their tests.
+ */
+const KNOWN_MAIN: readonly string[] = [
+  'chromium-watch-issue.ts ISSUE_PATTERNS',
+  'drm-fuse-trial.ts TRIAL_NAMES',
+  'engine/ece-router.ts extensionMenuItems',
+  'engine/internal-pages.ts headersGiven',
+  'engine/internal-pages.ts watchInternalRequests',
+  'engine/page-reader.ts isReading',
+  'helper-signature.ts forgetHelperVerdicts',
+  'mac-build-plan.ts archiveNameFor',
+  'mac-build-plan.ts archOfMacTarget',
+  'mac-build-plan.ts attestationNameFor',
+  'mac-build-plan.ts buildRecordNameFor',
+  'mac-build-plan.ts dmgNameFor',
+  'mac-build-plan.ts macTargetOf',
+  'mac-sign-order.ts ENTITLEMENTS_APP',
+  'persist.ts allowWrites',
+  'persistence-notices.ts takePersistenceNotices',
+  'platform/update-feed-env.ts envFilesSettingFeed',
+  'public-export.ts staleInternalPaths',
+  'publish-update.ts findFuseWire',
+  'safe-lists.ts safeListsLoaded',
+  'shell/about.ts appliedAboutPanel',
+  'shell/demo-answers.ts demoSelection',
+  'shell/feature-gate.ts runningGates',
+  'shell/file-library.ts forgetFileLibrary',
+  'shell/keyboard-layout.ts forgetKeyboardLayout',
+  'shell/launch-sheets.ts resetFirstSessionForTest',
+  'shell/recent-files.ts forgetRecentFiles',
+  'shell/update-look.ts forgetUpdateLooks',
+  'shortcut-check-list.ts NO_MENU_ENTRY',
+  'shortcut-check-list.ts SHORTCUT_CHECK_FEATURES',
+  'store.ts loadState',
+  'sync/field-classes.ts SyncedSetting',
+  'sync/limits.ts ARCHIVE_PER_SPACE',
+  'sync/limits.ts COMMIT_BYTES',
+  'sync/mac-folder.ts MARKS_DELAY_MS',
+  'translate/bergamot.ts BERGAMOT_GLUE',
+  'update-feed-signature.ts unsignedFeedText',
+  'vault-keychain.ts KEYCHAIN_HELPER_EXECUTABLE',
+  'vault-keychain.ts KEYCHAIN_HELPER_IDENTIFIER'
+]
+
+describe('the exports of src/main that no product code reads', () => {
+  it('are the known ones, no more and no fewer', { timeout: 60_000 }, () => {
+    const found = exportsWithoutProductUser(productFiles(), 'src/main/').map((entry) => `${entry.file.slice('src/main/'.length)} ${entry.name}`)
+    expect(found.filter((entry) => !KNOWN_MAIN.includes(entry))).toEqual([])
+    expect(KNOWN_MAIN.filter((entry) => !found.includes(entry))).toEqual([])
+  })
+})
+
+/**
+ * Tools of the releases and of CI that live in src/main: run by scripts/, never by the application (the bundler leaves them out because nothing of
+ * the product imports them; this keeps it so). Left out of the coverage figure (vitest.config.mts).
+ */
+describe('the release tools that live in src/main', () => {
+  it('are imported by no file of the application', () => {
+    const files = productFiles()
+    const imports = Object.entries(files)
+      .filter(([path]) => path.startsWith('src/') && !isTestFile(path) && !RELEASE_TOOLS.some((tool) => path === `src/main/${tool}.ts`))
+      .flatMap(([path, source]) => [...withoutComments(source).matchAll(/(?:from |import\()'(\.[^']+|@shared\/[^']+)'/g)].map((match) => ({ path, target: match[1]!.split('/').pop()! })))
+      .filter(({ target }) => RELEASE_TOOLS.includes(target))
+    expect(imports).toEqual([])
+    for (const tool of RELEASE_TOOLS) expect(files[`src/main/${tool}.ts`], tool).toBeDefined()
+  })
+})
 
 describe('the exports of src/shared that no product code reads', () => {
   // Every source file of the tree is read and its names counted: a few seconds, more on a busy machine.

@@ -10,7 +10,7 @@ import { keptOrigins } from '@shared/clear-all'
 const held = vi.hoisted(() => ({ userData: '', asked: [] as Array<{ session: string; call: string; options?: unknown }> }))
 const recorder = (session: string): unknown => {
   const say = (call: string) => async (options?: unknown) => void held.asked.push({ session, call, options })
-  return { clearData: say('clearData'), clearCache: say('clearCache'), clearAuthCache: say('clearAuthCache'), closeAllConnections: say('closeAllConnections'), getStoragePath: () => null, cookies: { get: async () => [], flushStore: async () => undefined } }
+  return { clearData: say('clearData'), clearCache: say('clearCache'), clearAuthCache: say('clearAuthCache'), closeAllConnections: say('closeAllConnections'), clearHostResolverCache: say('clearHostResolverCache'), getStoragePath: () => null, cookies: { get: async () => [], flushStore: async () => undefined } }
 }
 
 vi.mock('electron', async () =>
@@ -31,13 +31,15 @@ afterAll(() => rmSync(held.userData, { recursive: true, force: true }))
 beforeEach(() => (held.asked.length = 0))
 
 const forgetProfile = vi.fn()
+const clearIcons = vi.fn()
 const erase = async (what: { siteData: boolean; cache: boolean }, keep: string[] = ['exemple.org']) => {
   forgetProfile.mockClear()
+  clearIcons.mockClear()
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     containerScopes: new Map(),
     loaded: new Map([['b:ext', { id: 'ext' }]]),
     resume: { forgetProfile },
-    siteIcons: { clear: () => undefined }
+    siteIcons: { clear: clearIcons }
   })
   await methods['clearProfileData']!.call(engine, 'b', keep, false, what)
   const of = (session: string) => held.asked.filter((entry) => entry.session === session)
@@ -55,13 +57,22 @@ describe('« Cache » alone', () => {
     expect(ui.map((entry) => typesOf(entry))).toEqual([['cache']])
     expect(forgetProfile).not.toHaveBeenCalled()
   })
+
+  it('spares the icons of the listed sites with their cache, whichever box is ticked', async () => {
+    for (const what of [{ siteData: false, cache: true }, { siteData: true, cache: false }]) {
+      await erase(what)
+      const [profileId, { goes }] = clearIcons.mock.calls[0] as [string, { goes: (host: string) => boolean }]
+      expect([profileId, goes('www.exemple.org'), goes('autre.example')]).toEqual(['b', false, true])
+    }
+  })
 })
 
 describe('« Cookies et données » alone', () => {
   it('leaves the cache of the profile and of its containers, and signs them out', async () => {
     const { profile, container } = await erase({ siteData: true, cache: false }, [])
     for (const entries of [profile, container]) {
-      expect(calls(entries)).toEqual(['clearData', 'clearAuthCache', 'closeAllConnections'])
+      // The session of the profile empties its DNS cache too; a container's does not (it is wiped whole when the profile is erased).
+      expect(calls(entries)).toEqual(['clearData', 'clearAuthCache', ...(entries === profile ? ['clearHostResolverCache'] : []), 'closeAllConnections'])
       expect(typesOf(entries[0]!)).toContain('cookies')
       expect(typesOf(entries[0]!)).not.toContain('cache')
     }

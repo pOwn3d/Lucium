@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, acceleratorFromKeyEvent, acceleratorMatches, canonicalAccelerator, cleanBindings, keyLayoutOf, parseKeyLayout, heldModifiers, physicalKey, sameAccelerator, effectiveAccelerator, findConflicts, formatAccelerator, isValidAccelerator, macPress, takenExtensionShortcuts, FIXED_SHORTCUTS, otherUseOf, samePress, secondAccelerator, acceleratorKeys, toolbarKeys } from './keybindings'
 import { DEVTOOLS_EXTRA_ACCELERATOR } from './devtools-request'
-import { PASS_SHORTCUT } from './window-share-pass'
+import { PAGE_SHORTCUT } from './page-annotate'
 
 const press = (code: string, mods: Partial<Record<'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({ code, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods })
 
@@ -327,6 +327,12 @@ describe('the shortcuts extensions suggest', () => {
     expect([...takenExtensionShortcuts(suggested, { reload: 'Shift+Alt+9' })].sort()).toEqual(['aaa:clip', 'aaa:free'])
   })
 
+  it('off macOS a key with Ctrl is the one a command holds with CmdOrCtrl', () => {
+    const suggested = [shortcut('aaa', 'tab', 'Ctrl+T')]
+    expect([...takenExtensionShortcuts(suggested, undefined, 'win32')]).toEqual(['aaa:tab'])
+    expect([...takenExtensionShortcuts(suggested, undefined)]).toEqual([])
+  })
+
   it('two extensions that suggest the same key: the first by its id, then by the name of the command, keeps it, whatever order they are listed in', () => {
     const one = shortcut('aaa', 'go', 'Alt+Shift+9')
     const two = shortcut('bbb', 'go', 'Shift+Alt+9')
@@ -392,7 +398,7 @@ describe('the second shortcut of a command', () => {
 
   it('is a press Electron accepts that no command, no fixed entry of the menus and no other second shortcut holds', () => {
     const seconds = COMMANDS.flatMap((c) => (c.second ? [c.second] : []))
-    const held = [...COMMANDS.flatMap((c) => (c.accelerator ? [c.accelerator] : [])), ...FIXED_SHORTCUTS.map((fixed) => fixed.accelerator), DEVTOOLS_EXTRA_ACCELERATOR, PASS_SHORTCUT]
+    const held = [...COMMANDS.flatMap((c) => (c.accelerator ? [c.accelerator] : [])), ...FIXED_SHORTCUTS.map((fixed) => fixed.accelerator), DEVTOOLS_EXTRA_ACCELERATOR, PAGE_SHORTCUT]
     for (const second of seconds) {
       expect(isValidAccelerator(second), second).toBe(true)
       expect(held.filter((other) => samePress(other, second)), second).toEqual([])
@@ -430,10 +436,11 @@ describe('the second shortcut of a command', () => {
     expect(findConflicts({ history: 'Ctrl+CmdOrCtrl+Left' })).toEqual({})
   })
 
-  it('is for macOS: the defaults of the other systems were not looked at', () => {
+  it('is one per system: macOS keeps ⌃⌘←, Windows and Linux the former « [ »', () => {
     expect(secondAccelerator('back', {}, 'darwin')).toBe('Ctrl+CmdOrCtrl+Left')
-    expect(secondAccelerator('back', {}, 'win32')).toBeUndefined()
-    expect(secondAccelerator('back', {}, 'linux')).toBeUndefined()
+    expect(secondAccelerator('back', {}, 'win32')).toBe('CmdOrCtrl+[')
+    expect(secondAccelerator('back', {}, 'linux')).toBe('CmdOrCtrl+[')
+    expect(secondAccelerator('clearSiteData', {}, 'win32')).toBeUndefined()
   })
 
   it('is held against the shortcut an extension suggests, like the first', () => {

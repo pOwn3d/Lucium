@@ -32,7 +32,7 @@ describe('the wiring of --demo-state', () => {
   })
 
   it('starts neither the module of the DRM, nor the check for updates, nor the welcome, and keeps its downloads in the temporary profile', () => {
-    expect(index).toContain('if (!smoke && !demo) void installWidevine(')
+    expect(index).toContain('if (!smoke && !demo && !protectedVideosOff()) void installWidevine(')
     expect(index).toContain('if ((!smoke || measuring) && !demo)\n    gateAutoUpdate(')
     expect(index).toContain('if (!smoke && !demo) {\n      scheduleLaunchSheet(')
     expect(index).toContain("if (smoke || demo) app.setPath('downloads'")

@@ -139,7 +139,7 @@ export function SiteDataSettings({ snapshot, update }: { snapshot: UiSnapshot; u
   const { settings } = snapshot.state
   const locked = snapshot.private === true
   return (
-    <Group id="sitedata" keys={['siteDataConfirm', 'siteDataNotify', 'siteDataAnimation']} title={t('site-data-settings.titre')} footnote={locked ? t('site-data.ces-reglages-sont-ceux-de-la-fenetre-principale') : t('site-data-settings.note')}>
+    <Group id="sitedata" keys={['siteDataConfirm', 'siteDataNotify', 'siteDataKeepRecents', 'siteDataAnimation']} title={t('site-data-settings.titre')} footnote={locked ? t('site-data.ces-reglages-sont-ceux-de-la-fenetre-principale') : t('site-data-settings.note')}>
       <Check
         settingKey="siteDataConfirm"
         label={t('site-data-settings.demander-confirmation')}
@@ -155,6 +155,14 @@ export function SiteDataSettings({ snapshot, update }: { snapshot: UiSnapshot; u
         checked={settings.siteDataNotify}
         disabled={locked}
         onChange={(siteDataNotify) => update({ siteDataNotify })}
+      />
+      <Check
+        settingKey="siteDataKeepRecents"
+        label={t('site-data-settings.retenir-les-sites-effaces')}
+        hint={t('site-data-settings.retenir-les-sites-effaces-aide')}
+        checked={settings.siteDataKeepRecents}
+        disabled={locked}
+        onChange={(siteDataKeepRecents) => update({ siteDataKeepRecents })}
       />
       <Row settingKey="siteDataAnimation" className="sitedata-anim-row" label={t('site-data-settings.animation-sur-la-page')} hint={t('site-data-settings.animation-sur-la-page-aide')}>
         <div className="sitedata-anim-grid" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('site-data-settings.animation-sur-la-page')}>

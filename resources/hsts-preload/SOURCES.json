@@ -1,0 +1,18 @@
+{
+  "builtAt": "2026-12-29",
+  "url": "https://chromium.googlesource.com/chromium/src/+/05aba600759debabd379c735ace0ba70a2b5bfdc/net/http/transport_security_state_static.json",
+  "commit": "05aba600759debabd379c735ace0ba70a2b5bfdc",
+  "licence": "BSD-3-Clause",
+  "sourceSha256": "c4253b92e85ef5779d08a1cc76f265efeb66060e1fe1cced690de13a139a12db",
+  "names": 98069,
+  "files": {
+    "subdomains.bin": {
+      "names": 97819,
+      "sha256": "2da51bd71311e496021d7030799dbebabfabe7ee9d4c8a06e9fc225bf5891578"
+    },
+    "exact.bin": {
+      "names": 250,
+      "sha256": "cbb048d8eef651a06923a4caebd7688430212b4ce822757d892c3c76d07712f4"
+    }
+  }
+}

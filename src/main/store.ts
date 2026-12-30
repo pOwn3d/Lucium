@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, dirname, join } from 'node:path'
+import { PROTECTED_VIDEOS_OFF_MARK } from './engine/protected-videos'
 import { defaultSettings, type SidebarState } from '@shared/model'
 import { createInitialState, NewerStateError, persistableState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { parseStateText, savedStateOf } from '@shared/sidebar-state'
@@ -9,7 +10,7 @@ import { layoutOf, project, release, sameLayout, selectionOf, visibleTabIds, typ
 import { MAIN_WINDOW_KEY, EVERY_TAB_ACTIONS, REPLACING_ACTIONS, handOverTabs, putBackOwnTabs, windowsAreIndependent, withEveryTab } from '@shared/window-tabs'
 import { reportPersistenceNotice } from './persistence-notices'
 import { compareVersions } from '@shared/versions'
-import { DATA_FILE_MAX_BYTES, HeldFileError, copyOnVersionChange, copyToResume, readTextBounded, refuseWrites, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync, writerVersionOf } from './persist'
+import { DATA_FILE_MAX_BYTES, HeldFileError, copyDaily, copyOnVersionChange, copyToResume, readableFutureCopy, readTextBounded, refuseWrites, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync, writerVersionOf } from './persist'
 
 const SAVE_DELAY_MS = 300
 /** The write waits for a quiet moment, but never longer than this from the first change: a title that changes faster than the delay would otherwise hold it back for good. */
@@ -20,6 +21,11 @@ const LABEL_SAVE_DELAY_MS = 10_000
 const LABEL_SAVE_MAX_WAIT_MS = 15_000
 /** After a failed save the state is written again this long afterwards, without waiting for another change. */
 const RETRY_DELAY_MS = 5000
+/**
+ * A state too big for the next launch is not worth a try at every change: making its text only to refuse it held the process for 0.4 s (measured on 180 000 tabs, 29 December
+ * 2026). What the person closes meanwhile is found at the next try, and the write of the quit tries whatever the wait.
+ */
+export const TOO_LARGE_RETRY_MS = 60_000
 
 export const liveCtx = (): Ctx => ({ now: Date.now(), newId: () => randomUUID() })
 
@@ -70,29 +76,76 @@ function knownFields(): { top: ReadonlySet<string>; settings: ReadonlySet<string
   return { top: knownTopLevel, settings: new Set(Object.keys(defaultSettings())) }
 }
 
+/** An error of the system (EBUSY, EIO, EACCES…), which says nothing about what the file holds. */
+const isSystemError = (error: unknown): boolean => /^E[A-Z]+$/.test(String((error as NodeJS.ErrnoException | null)?.code ?? ''))
+
+/** A file held for a moment (antivirus, indexer, network volume) is asked for again. */
+export const READ_RETRY_WAITS_MS: readonly number[] = [20, 100, 400]
+function readRetrying(path: string, readText: (path: string) => string): string {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return readText(path)
+    } catch (error) {
+      const ms = READ_RETRY_WAITS_MS[attempt]
+      if (ms === undefined || !isSystemError(error)) throw error
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    }
+  }
+}
+
 /**
  * Reads the state file. A corrupt file is moved aside (never silently discarded) and replaced by a fresh state; the user is told
  * (persistence-notices.ts). When even the move fails, the fresh state is used all the same and nothing is written over the file.
  * `readable` tells the caller that the state in memory is not the one the user had: what the state no longer names must not be deleted then.
  * The file is parsed once; what it holds that this version does not know is kept for the store made from the state (`foreignOfState`).
  */
-export function readState(path: string, appVersion?: string): LoadedState {
+export function readState(path: string, appVersion?: string, readText: (path: string) => string = (file) => readTextBounded(file, DATA_FILE_MAX_BYTES)): LoadedState {
   if (!existsSync(path)) return { state: freshState(), readable: false, fresh: true, fromNewerVersion: false }
   let parsed: unknown
   let state: SidebarState
   try {
-    parsed = parseStateText(readTextBounded(path, DATA_FILE_MAX_BYTES))
+    parsed = parseStateText(readRetrying(path, readText))
     state = savedStateOf(parsed)
     const { top, settings } = knownFields()
     const foreign = foreignFieldsOf(parsed, top, settings)
     if (foreign) foreignOfState.set(state, foreign)
   } catch (error) {
+    if (isSystemError(error)) {
+      // The disk or another program, not the content: the file stays where it is, and nothing is written over it in this run.
+      refuseWrites(path, `it could not be read (${String(error)})`)
+      console.error(`[store] ${path} could not be read; it is left as it is and nothing is written over it in this run:`, error)
+      reportPersistenceNotice({ kind: 'unreadable', file: basename(path), reason: String((error as Error).message) })
+      return { state: recoveredState(path), readable: false, fresh: false, fromNewerVersion: false }
+    }
     // A file of a more recent version is not damaged: it is kept under its own name, which the pruning of damaged ones never touches.
     setAsideOrHold(path, error, 'store', error instanceof NewerStateError ? 'future' : 'corrupt')
-    return { state: createInitialState(liveCtx()), readable: false, fresh: false, fromNewerVersion: false }
+    return { state: recoveredState(path), readable: false, fresh: false, fromNewerVersion: false }
+  }
+  try {
+    copyDaily(path)
+  } catch (error) {
+    console.error(`[store] no daily copy of ${path} could be made; the launch goes on:`, error)
   }
   const fromNewerVersion = appVersion === undefined ? false : keepStateOfOtherVersion(path, writerVersionOf((parsed as Record<string, unknown>)[WRITER_FIELD]), appVersion)
   return { state, readable: true, fresh: false, fromNewerVersion }
+}
+
+/** What replaces a state that cannot be read. The mark beside it still says protected videos were off: the defaults must not switch them on. */
+function recoveredState(path: string): SidebarState {
+  const state = createInitialState(liveCtx())
+  if (!existsSync(join(dirname(path), PROTECTED_VIDEOS_OFF_MARK))) return state
+  return { ...state, settings: { ...state.settings, protectedVideos: false } }
+}
+
+/** Whether a file set aside as newer is one this version reads. */
+function readsAsState(text: string): boolean {
+  try {
+    savedStateOf(parseStateText(text))
+    return true
+  } catch {
+    // Still a later format, or damaged since: not offered.
+    return false
+  }
 }
 
 /**
@@ -110,7 +163,7 @@ function keepStateOfOtherVersion(path: string, writer: string | null, running: s
   // Looked for before this launch adds its own copy.
   let resume: string | null = null
   try {
-    resume = copyToResume(path, writer, running)
+    resume = copyToResume(path, writer, running) ?? readableFutureCopy(path, readsAsState)
   } catch (error) {
     console.error(`[store] cannot look for a copy of ${path} left by a newer version; none is offered:`, error)
   }
@@ -141,7 +194,9 @@ export function loadState(path: string): SidebarState {
  */
 export function freshState(): SidebarState {
   const state = createInitialState(liveCtx())
-  return { ...state, settings: { ...state.settings, welcomeDone: false } }
+  // Nothing a question of the first launch commands is on before its answer: protected videos ask Google for a module (the other one, updates of
+  // the extensions, is on demand by default already).
+  return { ...state, settings: { ...state.settings, welcomeDone: false, firstRunStep: 'choices', protectedVideos: false } }
 }
 
 export interface StateStoreOptions {
@@ -179,6 +234,8 @@ export class StateStore {
   private urgentSince: number | null = null
   /** The last write failed (the notice was given once, not at each retry). */
   private failing = false
+  /** No timed write before this time (ms): the state was too big (`TOO_LARGE_RETRY_MS`). */
+  private waitUntil = 0
   /** Counts the changes; `onDisk` is the count the file holds. Together they tell a write in flight whether what it carries is still wanted. */
   private version = 0
   private onDisk = 0
@@ -329,6 +386,7 @@ export class StateStore {
   }
 
   private succeeded(): void {
+    this.waitUntil = 0
     if (this.failing) {
       this.failing = false
       console.error(`[store] ${this.path} can be written again`)
@@ -344,7 +402,9 @@ export class StateStore {
       if (!(error instanceof HeldFileError)) reportPersistenceNotice({ kind: 'save-failed', file: basename(this.path!), reason: String((error as Error).message ?? error) })
     }
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(retry, RETRY_DELAY_MS)
+    const wait = error instanceof StateTooLargeError ? TOO_LARGE_RETRY_MS : RETRY_DELAY_MS
+    if (error instanceof StateTooLargeError) this.waitUntil = Date.now() + wait
+    this.timer = setTimeout(retry, wait)
   }
 
   private scheduleSave(previous: SidebarState): void {
@@ -364,7 +424,7 @@ export class StateStore {
     this.dirtySince ??= now
     const labelsRoom = this.dirtySince + LABEL_SAVE_MAX_WAIT_MS - now
     const delay = this.urgentSince === null ? Math.min(LABEL_SAVE_DELAY_MS, labelsRoom) : Math.min(SAVE_DELAY_MS, this.urgentSince + SAVE_MAX_WAIT_MS - now, labelsRoom)
-    this.timer = setTimeout(() => void this.save(), Math.max(0, delay))
+    this.timer = setTimeout(() => void this.save(), Math.max(0, delay, this.waitUntil - now))
   }
 }
 

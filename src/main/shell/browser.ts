@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { onlyProgressMoved } from '@shared/downloads-view'
 import { rememberDownload } from './recent-files'
 import { TabCardHost } from './tab-card-host'
 import { folderCardCommands, tabCardCommands } from './tab-card-actions'
@@ -18,25 +19,30 @@ import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { activeTab } from '@shared/sidebar'
 import { blockingService } from '../blocking'
-import { activeProfileId, knownProfiles, profileDownloadDir, spaceOfProfile } from '@shared/profiles'
+import { activeProfileId, knownProfiles, profileDownloadDir, profileOfSpace, spaceOfProfile } from '@shared/profiles'
+import { downloadHistory } from '../download-history-store'
 import { ExtensionActions } from './extension-actions'
 import { followWindowFocus } from './window-focus'
 import { parseDropTarget } from '@shared/dnd'
 import { DRAG_TTL_MS, tabsToDrag } from '@shared/tab-drag'
 import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
-import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
+import { redactForLock, redactSnapshotForLock, reminderNotificationBody, runtimeOfTabs } from '@shared/lock'
 import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
+import { privateStanding } from '@shared/private-route'
 import { mailHandlerTemplate } from '@shared/mail-handler'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
 import { graphicsCardsOfSnapshot } from '../engine/graphics-cards'
 import { graphicsRestartOfSnapshot } from '../engine/software-drawing'
+import { protectedVideosOfSnapshot } from '../engine/protected-videos'
 import { ExtensionShims } from './extension-shims'
 import { gateAutoArchive } from './auto-archive'
 import { gateHistoryPurge } from './history-purge'
 import { gateTabReminders } from './tab-reminders'
+import { ARCHIVE_PASS_GAP_MS, FINAL_PASS_GAP_MS } from '@shared/clock-jump'
+import { runDatedPass } from './clock-watch'
 import { forgottenNotice, gateUnusedPermissions } from './unused-permissions'
 import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
@@ -82,8 +88,12 @@ import { cardPosition, currentCard } from '@shared/notice-cards'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
 import { BrowserLayout } from './browser-layout'
 import { safeListsStatus } from '../safe-lists'
+import { keyringOfSnapshot } from '../keyring-state'
 
 export { NO_HISTORY, type BrowserOptions, type HistoryLog, type ProfileHistoryLog, type WindowMoves } from './browser-base'
+
+/** The question about the date stays long enough to be read after a launch; unanswered, it comes back at the next one. */
+const CLOCK_QUESTION_MS = 60_000
 
 /**
  * Owns the live side of the browser: which tabs have a web view, what is visible, and how
@@ -182,14 +192,15 @@ export class Browser extends BrowserLayout {
       // The web mail service the user chose for `mailto:` links, if any; one choice for every window (the pages of a private context follow it).
       this.engine.setMailHandler(() => mailHandlerTemplate(this.store.get().settings))
       this.engine.setPermissionPolicy({
-        lookup: (origin, permission) => rememberedDecision(this.store.get().sitePermissions, origin, permission),
+        // A private window refuses what a private context refuses (private-route.ts), and remembers nothing else.
+        lookup: (origin, permission) => (this.isPrivate() ? privateStanding(permission) : rememberedDecision(this.store.get().sitePermissions, origin, permission)),
         ask: (origin, permission, pageId, detail) => this.askPermission(origin, permission, pageId, detail),
         hasPanel: (pageId) => this.hasPermissionPanel(pageId),
         screenShareAllowed: () => this.store.get().settings.allowScreenShare
       })
       // One listener: a second one doing the same work published the whole state twice per progress report.
-      this.engine.onDownload((download, sourcePageId) => {
-        this.noteDownload(download, sourcePageId)
+      this.engine.onDownload((download, sourcePageId, profileId) => {
+        this.noteDownload({ ...download, profileId }, sourcePageId)
         // A file asked for with "Ouvrir sans l’enregistrer" is opened once it is there.
         if (download.temporary === true && download.state === 'completed' && !this.openedTemporary.has(download.id)) {
           addBounded(this.openedTemporary, download.id, MEMORY_MAX)
@@ -229,7 +240,7 @@ export class Browser extends BrowserLayout {
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
       // restored and not loaded yet, a favourite, a bookmark), the engine asks here which profile shows it: this window first, then the others of the group.
-      this.engine.setSiteIconOwners((iconUrl) => siteIconOwner(iconUrl, this.viewsFromThisWindow()))
+      this.engine.setSiteIconOwners((iconUrl, profileId) => siteIconOwner(iconUrl, this.viewsFromThisWindow(), profileId))
       this.pageWatcher = new PageWatcher({
         state: () => ({ enabled: this.store.get().settings.pageWatch, watches: this.store.get().settings.pageWatches }),
         paused: () => batterySaver().active(),
@@ -281,6 +292,8 @@ export class Browser extends BrowserLayout {
         }
       })
     }
+    // The finished downloads of the earlier launches; each window shows the list of this one.
+    if (!this.isPrivate() && !this.isSecondary()) this.adoptSavedDownloads(downloadHistory().read(MAX_DOWNLOADS_KEPT))
     // Resuming downloads after a restart: the engine reads its file of records only while the setting is on (see download-resume-gate.ts).
     if (!this.isPrivate() && !this.isSecondary()) {
       gateDownloadResume(this.gates, {
@@ -364,9 +377,9 @@ export class Browser extends BrowserLayout {
     // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
     if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
     // A private window has no archive to sweep into; the main window sweeps the shared one. No timer and no pass while archiving is off everywhere.
-    if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.dispatch({ type: 'archive/sweep' }))
+    if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.datedPass('archive', ARCHIVE_PASS_GAP_MS, () => void this.archiveSweep().catch((error: unknown) => console.error('[archive] the sweep failed:', error))))
     // The purge of the old pages of the history (« Garder l'historique : N jours »): the main window only, every profile at once; nothing runs while the delay is 0.
-    if (!this.isPrivate() && !this.isSecondary()) gateHistoryPurge(this.gates, () => void this.purgeHistory(Date.now()))
+    if (!this.isPrivate() && !this.isSecondary()) gateHistoryPurge(this.gates, () => this.datedPass('history', FINAL_PASS_GAP_MS, () => void this.purgeHistory(Date.now())))
     // "Rappel d'onglet": one timer for the earliest reminder, in the main window only (a private window keeps none). The notification is local and names the page.
     if (!this.isPrivate() && !this.isSecondary()) {
       gateTabReminders(this.gates, {
@@ -374,10 +387,7 @@ export class Browser extends BrowserLayout {
         now: () => Date.now(),
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
-        notify: (reminder) => {
-          if (!Notification.isSupported()) return
-          new Notification({ title: t('reminder.onglet-rappele'), body: reminder.title, silent: false }).show()
-        },
+        notify: (reminder) => this.showReminderNotification(reminder),
         fire: () => this.dispatch({ type: 'reminder/fire' })
       })
     }
@@ -389,6 +399,7 @@ export class Browser extends BrowserLayout {
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
         dispatch: (action) => this.dispatch(action),
+        whenDateIsSure: (pass) => this.datedPass('permissions', FINAL_PASS_GAP_MS, pass),
         notify: (forgotten) => {
           this.showToast(forgottenNotice(forgotten, this.store.get().settings.forgetUnusedPermissionsDays), undefined, 12_000)
         }
@@ -399,22 +410,42 @@ export class Browser extends BrowserLayout {
     this.sync()
   }
 
+  /** The system's notification of a tab reminder: the title of the page, or nothing of a tab a lock hides. */
+  private showReminderNotification(reminder: { spaceId: string; title: string }): void {
+    if (!Notification.isSupported()) return
+    const lock = getLockService()
+    const body = reminderNotificationBody(reminder, { appLocked: lock?.isAppLocked() === true, lockedSpaces: lock?.lockedSpaces() ?? [] })
+    new Notification({ title: t('reminder.onglet-rappele'), body, silent: false }).show()
+  }
+
+  private profileOfTab(tabId: string | undefined): string | undefined {
+    const state = this.store.get()
+    const tab = state.tabs.find((one) => one.id === tabId)
+    return tab && profileOfSpace(state, tab.spaceId)
+  }
+
   /** A download changed (any context): kept in the list the downloads panel shows. */
   protected noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void {
-    const isNew = !this.downloads.some((d) => d.id === download.id)
+    const before = this.downloads.find((d) => d.id === download.id)
+    const isNew = before === undefined
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    const row = this.isPrivate() ? { ...download, private: true } : download
+    // A download of a container comes without its profile: it is the one of the tab that asked, read while that tab is there.
+    const profileId = download.profileId ?? before?.profileId ?? this.profileOfTab(sourcePageId)
+    const row = { ...download, ...(profileId === undefined ? {} : { profileId }), ...(this.isPrivate() ? { private: true } : {}) }
     this.downloads = withDownload(this.downloads, row, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
     rememberDownload(row)
+    this.keepDownloads()
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
     if (download.unmarked === true && download.state === 'completed') this.showToast(unmarkedNotice(download.filename))
     // One bar on the Dock or taskbar icon, driven by the main window alone.
     if (!this.isPrivate() && !this.isSecondary() && !this.win.isDestroyed()) this.win.setProgressBar(progressBarValue(downloadProgress(this.downloads)))
-    this.publish()
+    // The bytes of a download in progress move four times a second: the whole state is not sent that often for them.
+    if (before && onlyProgressMoved(before, row)) for (const browser of this.group) browser.publishQueue.soon()
+    else this.publish()
   }
 
   /** Opens a tab for an extension in this window (a blank page without an address) and gives it a page at once. */
@@ -563,6 +594,12 @@ export class Browser extends BrowserLayout {
     this.passphraseAnswers.clear()
   }
 
+  /** `shown`: the state the interface is given, without the tabs a lock hides. */
+  private passwordOfferOfSnapshot(shown: SidebarState): Pick<UiSnapshot, 'passwordOffer'> {
+    const tabId = this.passwordView && getPasswordService()?.offeredTab(this.passwordView)
+    return tabId && shown.tabs.some((tab) => tab.id === tabId) ? { passwordOffer: tabId } : {}
+  }
+
   snapshot(): UiSnapshot {
     // A private window that holds its own lock is shown the lock screen of the application (shared/private-lock.ts): its state is redacted like the application's.
     const lock = this.isWindowLocked() ? lockedWindowView(getLockService()?.view()) : getLockService()?.view()
@@ -589,8 +626,10 @@ export class Browser extends BrowserLayout {
       ...annotateToolbarFlag(process.env),
       ...graphicsRestartOfSnapshot(state.settings),
       ...graphicsCardsOfSnapshot(),
+      ...protectedVideosOfSnapshot(state.settings),
       ...annotatingOfSnapshot(() => this.annotationSource()),
       ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
+      ...this.passwordOfferOfSnapshot(state),
       ...this.saverOfSnapshot(),
       ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).
@@ -602,6 +641,7 @@ export class Browser extends BrowserLayout {
       ...updatesByHandOfSnapshot(),
       ...updatesByPackageOfSnapshot(),
       ...updatesByStoreOfSnapshot(),
+      ...keyringOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
       ...shortcutDeliveryOfSnapshot(),
@@ -731,6 +771,11 @@ export class Browser extends BrowserLayout {
   }
 
   // ---- tabs dragged from one window to another ----
+
+  /** A pass that takes something away by date: it waits for the person when the clock jumped ahead since Lucium last ran (clock-watch.ts). */
+  private datedPass(name: string, gapMs: number, pass: () => void): void {
+    runDatedPass(name, gapMs, pass, (days, dateIsRight) => this.showToast(t('clock-jump.question', { days }), { label: t('clock-jump.date-juste'), run: dateIsRight }, CLOCK_QUESTION_MS))
+  }
 
   /** The key the window manager gives this window: `main` for the first one, `window-2`… for the others. */
   private windowKey(): string {

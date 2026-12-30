@@ -10,7 +10,7 @@ import { getLockService } from './lock-service'
 import { reportPersistenceNotice } from './persistence-notices'
 import { DATA_FILE_MAX_BYTES, HeldFileError, readJsonBounded, setAsideOrHold, sideFiles, writeFileAtomic, writeFileAtomicAsync } from './persist'
 
-const MAX_ENTRIES = 20_000
+export const MAX_ENTRIES = 20_000
 /** How long after a visit the page may still give its history entry a new title (see `retitle`). */
 export const RETITLE_WINDOW_MS = 15_000
 /** A visit, or a new title of it, waits this long to be written: the whole file is rewritten each time. A quit writes it at once; a crash loses at most this much. */

@@ -6,14 +6,18 @@ import { notesFileText } from '@shared/notes'
 import { createInitialState, reduce } from '@shared/sidebar'
 
 const userData = vi.hoisted(() => ({ dir: '' }))
+// Where the application's files are: empty, the folder of the project.
+const engine = vi.hoisted(() => ({ appPath: '' }))
 const dialogs = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showMessageBox: vi.fn(), showErrorBox: vi.fn(), showSaveDialog: vi.fn() }))
 const tracing = vi.hoisted(() => ({ startRecording: vi.fn(), stopRecording: vi.fn() }))
 const systemShell = vi.hoisted(() => ({ showItemInFolder: vi.fn(), openPath: vi.fn() }))
-vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () => process.cwd(), isPackaged: false }, contentTracing: tracing, net: {}, shell: systemShell, dialog: dialogs }))
+vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () => engine.appPath || process.cwd(), isPackaged: false }, contentTracing: tracing, net: {}, shell: systemShell, dialog: dialogs }))
 
 import { encryptExport } from '../export-crypto'
-import { exportBookmarksFromMenu, exportHistoryFromMenu, gettingStartedFile, isRecordingTrace, openDocumentation, recordTrace, restoreData } from './menu-actions'
+import { exportBookmarksFromMenu, exportHistoryFromMenu, isRecordingTrace, openDocumentation, recordTrace, restoreData, setHelpOpener, showPrivacyPolicy } from './menu-actions'
+import { gettingStartedFile, gettingStartedPath } from './help-page'
 import { configureNotes } from '../notes-store'
+import { setMacFolderSync, setSyncService } from '../sync/registry'
 import { png } from '../note-capture.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 import { tempDir } from '../temp-dir'
@@ -39,15 +43,33 @@ beforeEach(() => {
 })
 
 describe('Help › Getting Started', () => {
-  afterEach(() => setLanguage('fr'))
-
-  it('opens the README written in the language of the interface, and both are files of the repository that the build ships', async () => {
-    systemShell.openPath.mockReset().mockResolvedValue('')
+  afterEach(() => {
     setLanguage('fr')
+    setHelpOpener(null)
+  })
+
+  const opener = () => {
+    const open = vi.fn()
+    setHelpOpener(open)
+    systemShell.openPath.mockReset().mockResolvedValue('')
+    return open
+  }
+
+  it('opens the help page and hands no file to the system', async () => {
+    const open = opener()
     await openDocumentation('start')
+    expect(open.mock.calls).toEqual([['start']])
+    expect(systemShell.openPath).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+  })
+
+  it('reads the README written in the language of the interface, and both are files of the repository that the build ships', () => {
+    setLanguage('fr')
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.fr.md'))
     setLanguage('en')
-    await openDocumentation('start')
-    expect(systemShell.openPath.mock.calls.map(([path]) => path)).toEqual([join(process.cwd(), 'README.fr.md'), join(process.cwd(), 'README.md')])
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.md'))
+    setLanguage('es')
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.md'))
     const shipped = readFileSync(join(process.cwd(), 'electron-builder.yml'), 'utf8')
     for (const language of ['fr', 'en'] as const) {
       const file = gettingStartedFile(language)
@@ -56,11 +78,30 @@ describe('Help › Getting Started', () => {
     }
   })
 
-  it('says where it looked when the file cannot be opened', async () => {
-    systemShell.openPath.mockReset().mockResolvedValue('no application can open it')
-    setLanguage('fr')
-    await openDocumentation('start')
-    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Documentation introuvable', expect.stringContaining('README.fr.md\n\nno application can open it'))
+  it('says where it looked when the file cannot be read, and opens no empty page', async () => {
+    const open = opener()
+    engine.appPath = userData.dir
+    try {
+      await openDocumentation('start')
+    } finally {
+      engine.appPath = ''
+    }
+    expect(open).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Documentation introuvable', expect.stringContaining('README.fr.md\n\nENOENT'))
+  })
+
+  it('opens the page on the privacy section from the privacy policy', async () => {
+    const open = opener()
+    dialogs.showMessageBox.mockResolvedValue({ response: 1 })
+    showPrivacyPolicy({ win: {} } as never)
+    await vi.waitFor(() => expect(open.mock.calls).toEqual([['privacy']]))
+  })
+
+  it('still hands the folder of the guides to the system', async () => {
+    const open = opener()
+    await openDocumentation('folder')
+    expect(systemShell.openPath.mock.calls).toEqual([[join(process.cwd(), 'docs')]])
+    expect(open).not.toHaveBeenCalled()
   })
 })
 
@@ -108,6 +149,30 @@ describe('Help › Restore Data', () => {
     // The names are the ones Réglages shows for these three switches.
     for (const label of ['web-tools-settings.surveiller-des-pages', 'features.rechercher-les-mises-a-jour-automatiquement'] as const) expect(detail).toContain(`« ${plain(t(label))} »`)
     expect(detail).toContain(`« ${plain(t('features.commandes-par-adresse-lucium-applescript')).replace(/ \(.*$/, '')} »`)
+  })
+
+  it('says in the question, only while a synchronization is on, that what is not in the copy also goes from the other devices', async () => {
+    writeFileSync(join(userData.dir, 'state.json'), 'current')
+    const asked = async (): Promise<string> => {
+      dialogs.showMessageBox.mockClear()
+      await restoreData(setup(() => true).window)
+      return dialogs.showMessageBox.mock.calls[0]![1].detail as string
+    }
+    const line = t('menu-actions.restaurer-synchro')
+    try {
+      expect(await asked()).not.toContain(line)
+      setMacFolderSync({ isOn: () => false } as never)
+      setSyncService({ status: () => ({ enabled: false }) } as never)
+      expect(await asked()).not.toContain(line)
+      setMacFolderSync({ isOn: () => true } as never)
+      expect(await asked()).toContain(line)
+      setMacFolderSync(null)
+      setSyncService({ status: () => ({ enabled: true }) } as never)
+      expect(await asked()).toContain(line)
+    } finally {
+      setMacFolderSync(null)
+      setSyncService(null)
+    }
   })
 
   it('says in the question that the Tweak scripts of the file come back switched off, and only then', async () => {
@@ -218,7 +283,7 @@ describe('Help › Restore Data, with the quick notes of the export', () => {
   })
 })
 
-describe('Lucium › Exporter les signets (HTML)…', () => {
+describe('Fichier › Importer et exporter › Exporter les signets (HTML)…', () => {
   const ctx = { now: 1_700_000_000_000, newId: (() => { let n = 0; return () => `e${++n}` })() }
   const pinned = () => {
     let state = createInitialState(ctx)
@@ -240,7 +305,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
     dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: target() })
     const { showToast, window } = exportWindow()
     await exportBookmarksFromMenu(window, [])
-    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets du jour', checkboxChecked: false }))
+    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets d’Aujourd’hui', checkboxChecked: false }))
     const html = readFileSync(target(), 'utf8')
     expect(html).toContain('https://epingle.example/')
     expect(html).not.toContain('aujourdhui.example')
@@ -296,7 +361,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
   })
 })
 
-describe('Fichier › Exporter l’historique…', () => {
+describe('Fichier › Importer et exporter › Exporter l’historique…', () => {
   const pages = [{ url: 'https://a.example/', title: 'Page A', visitCount: 2, lastVisitAt: Date.UTC(2026, 11, 6, 9, 0, 0) }]
   const historyWindow = (extra: { isPrivate?: boolean; entries?: typeof pages } = {}) => {
     const showToast = vi.fn()
@@ -374,7 +439,7 @@ describe('Help › Restore Data, from an export sealed with a passphrase', () =>
     const { dispatch, window, askPassphrase } = setup(() => true, { askPassphrase: vi.fn().mockResolvedValueOnce('une mauvaise phrase ici').mockResolvedValueOnce(PHRASE) })
     await restoreData(window)
     expect(askPassphrase).toHaveBeenCalledTimes(2)
-    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrecte/))
+    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrect/))
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 

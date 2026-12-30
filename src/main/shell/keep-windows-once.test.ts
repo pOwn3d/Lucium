@@ -58,15 +58,14 @@ describe('the entries that moved between the menus (nothing lost)', () => {
   const app = read('./menu-bar-app.ts')
   const lucium = app.slice(app.indexOf('export function luciumMenu'), app.indexOf('export function extensionsMenu'))
   const help = app.slice(app.indexOf('export function helpMenu'))
-  it('Lucium holds the export of the bookmarks and the two quits, and no longer the share and the privacy policy', () => {
-    expect(lucium).toContain("t('menu.exporter-les-signets-html')")
+  it('Lucium holds what is about the application: the privacy policy, the share (tied to the system sheet) and the two quits', () => {
+    expect(lucium).toContain("label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy }")
+    expect(lucium).toMatch(/platform\.facts\.shareSheet \? \[\{[^\]]*label: t\('menu\.partager-lucium'\)/)
     expect(lucium).toContain("t('menu.quitter-lucium')")
-    expect(lucium).toContain("t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows")
-    expect(lucium).not.toContain('menu.partager-lucium')
-    expect(lucium).not.toContain('menu.politique-de-confidentialite')
+    expect(lucium).toContain("t('menu.quitter-et-garder-les-fenetres'), accelerator: keepWindowsShortcut(platform.id), click: actions.quitKeepingWindows")
   })
-  it('Aide holds « Partager Lucium » and « Politique de confidentialité », the share still tied to the system sheet', () => {
-    expect(help).toContain("platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }]")
-    expect(help).toContain("{ label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy }")
+  it('the bookmarks go out by Fichier, and Aide no longer has the share nor the policy', () => {
+    expect(read('./menu-bar-file.ts')).toContain("t('menu.exporter-les-signets-html')")
+    for (const key of ['menu.exporter-les-signets-html', 'menu.partager-lucium', 'menu.politique-de-confidentialite']) expect(help, key).not.toContain(key)
   })
 })

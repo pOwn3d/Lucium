@@ -1,10 +1,11 @@
+import { withContainerPermission } from './containers'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reduce, createInitialState } from './sidebar'
 import { SITE_PERMISSIONS_MAX } from './state-clean'
-import { ALL_SITES, allowLabel, GRANTED_PERMISSIONS, MEDIA_PERMISSION, REFUSED_PERMISSIONS, appLinkPermission, appLinkSchemeOf, externalSchemeOf, fileSystemDetail, hasQuestionPanel, decisionOfChoice, mayRemember, permissionName, permissionPhrase, permissionSheet, questionPlace, rememberedDecision, routePermission, sitePermissionRows, sitesWithAnswers } from './permissions'
+import { ALL_SITES, allowLabel, GRANTED_PERMISSIONS, MEDIA_PERMISSION, REFUSED_PERMISSIONS, appLinkPermission, appLinkSchemeOf, externalSchemeOf, fileSystemDetail, hasQuestionPanel, decisionOfChoice, mayRemember, permissionName, permissionPhrase, permissionSheet, questionPlace, rememberedDecision, routePermission, sitePermissionRows, sitesWithAnswers, mediaPermissionOf } from './permissions'
 import { frenchSpaces } from './french-typography'
 import { setLanguage } from './i18n'
 
@@ -384,7 +385,7 @@ describe('permissionSheet', () => {
   it('names the site without its scheme and what it wants, with the two answers and a word on the answer not being kept', () => {
     const sheet = permissionSheet('https://meet.google.com', 'media')
     expect(sheet.message).toBe('meet.google.com souhaite utiliser votre caméra ou votre micro.')
-    expect(sheet.deny).toBe('Refuser')
+    expect(sheet.deny).toBe('Bloquer')
     expect(sheet.allow).toBe('Autoriser')
     expect(sheet.detail).toContain('n’est pas mémorisé')
   })
@@ -503,5 +504,39 @@ describe('allowLabel', () => {
     expect(allowLabel(true, false)).toBe('Autoriser')
     expect(allowLabel(false, false)).toBe('Autoriser')
     expect(allowLabel(false, true)).toBe('Autoriser')
+  })
+})
+
+describe('the camera and the microphone, apart', () => {
+  const site = 'https://call.example'
+
+  it('names a request by the devices it asks for', () => {
+    expect(mediaPermissionOf(['audio'])).toBe('microphone')
+    expect(mediaPermissionOf('video')).toBe('camera')
+    expect(mediaPermissionOf(['audio', 'video'])).toBe('media')
+    expect(mediaPermissionOf(undefined)).toBe('media')
+    expect(mediaPermissionOf('unknown')).toBe('media')
+  })
+
+  it('does not let the microphone answer for the camera', () => {
+    const kept = { [site]: { microphone: 'allow' as const } }
+    expect(rememberedDecision(kept, site, 'microphone')).toBe('allow')
+    expect(rememberedDecision(kept, site, 'camera')).toBeUndefined()
+    expect(rememberedDecision(kept, site, 'media')).toBeUndefined()
+    expect(rememberedDecision({ [site]: { microphone: 'allow', camera: 'allow' } }, site, 'media')).toBe('allow')
+  })
+
+  it('keeps an answer for both, and refuses both as soon as one is refused', () => {
+    expect(rememberedDecision({ [site]: { media: 'allow' } }, site, 'camera')).toBe('allow')
+    expect(rememberedDecision({ [site]: { media: 'allow', camera: 'deny' } }, site, 'media')).toBe('deny')
+    expect(rememberedDecision({ [site]: { media: 'allow', camera: 'deny' } }, site, 'camera')).toBe('deny')
+  })
+})
+
+describe('« Caméra et micro » in a container', () => {
+  it('replaces what the camera and the microphone were told apart', () => {
+    const container = { id: 'c', name: 'C', color: 'blue', permissions: { 'https://call.example': { camera: 'deny' } } } as never
+    expect(withContainerPermission(container, 'https://call.example', 'media', 'allow').permissions).toEqual({ 'https://call.example': { media: 'allow' } })
+    expect(withContainerPermission(container, 'https://call.example', 'media', null).permissions).toBeUndefined()
   })
 })

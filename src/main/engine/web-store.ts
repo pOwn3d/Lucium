@@ -13,6 +13,7 @@
 //  - an update that asks for more than the installed version is held back until the user has seen the difference;
 //  - nothing goes to Google until the user acts (opening the store, clicking "Ajouter", asking for an update), unless they chose a schedule.
 
+import type { UpdateAnswer } from '@shared/web-store'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createRequire } from 'node:module'
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
@@ -275,6 +276,7 @@ export class WebStore {
         if (this.refused.length > 200) this.refused.shift()
       },
       inspectPackage: (scan, url) => this.inspect(scan, url),
+      onUpdateAnswer: (answer) => this.answers.push(answer),
       answerLocally: (_url, method) => this.pictureOfPage(method)
     })
     const original = globalThis.fetch
@@ -612,6 +614,9 @@ export class WebStore {
     }
   }
 
+  /** What the update service answered during the check that runs. */
+  private answers: UpdateAnswer[] = []
+
   checkUpdates(): Promise<UpdateReport> {
     this.checking ??= this.runUpdates().finally(() => {
       this.checking = null
@@ -652,8 +657,18 @@ export class WebStore {
         },
         profileDirectory(join(this.host.userData(), STORE_DIR), profileId)
       )
+      this.answers = []
       try {
         await library.updateExtensions(updater as unknown as Session)
+        if (this.answers.some((answer) => answer.unreadable)) {
+          console.error(`[webstore] the answer of the update service could not be read for profile ${profileId}`)
+          report.failed = t('web-store.le-service-de-mise-a-jour-n-a-pas-repondu')
+          report.checked -= loaded.length
+        }
+        for (const id of this.answers.flatMap((answer) => answer.unlisted)) {
+          const name = before.has(id) ? installed.find((e) => e.id === id)?.name : undefined
+          if (name !== undefined && !report.unlisted?.includes(name)) report.unlisted = [...(report.unlisted ?? []), name]
+        }
       } catch (error) {
         console.error(`[webstore] the update check failed for profile ${profileId}:`, error)
         report.failed = (error as Error).message

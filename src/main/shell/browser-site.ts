@@ -2,11 +2,13 @@
 // user scripts and fonts, the Eraser layer, the erasure of site data, the readable mode and the look of the window.
 
 import { randomBytes } from 'node:crypto'
+import { panelWindowBackground } from '@shared/panel-window'
 import { FLOAT_LEAVE_MS } from '@shared/ipc'
 import type { Boost, SidebarState, TabItem } from '@shared/model'
 import { boostRunsScript, scriptPreview, scriptPreviewMessage, scriptSwitchedOff, type ScriptPreviewReply, bundledFaceName, bundledFontsOf, fontById, combineBoosts, missingFacesScript, zapScript, zapSelectors, zapStopName, zapStopScript, type BoostFont } from '@shared/boost'
 import { activeProfileId } from '@shared/profiles'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
+import { countSiteSettings, settingsOfSite } from '@shared/site-own-settings'
 import { chosenZoomOf } from '@shared/site-zoom'
 import { DARK_PROBE_SCRIPT, applyReadable, probePage, readableKey, readablePlan, type ReadablePlan } from '@shared/dark-sites'
 import { readableInUse, readableModeFor } from '@shared/readable-mode'
@@ -19,9 +21,10 @@ import { pageFontCss } from '@shared/page-font'
 import { normalizeSiteDataPrefs, parseSiteHost, quickClearRequest, rememberSiteHosts, siteOrigins, type SiteDataBatchRequest, type SiteDataRequest, type SiteDataResult, type SiteDataSiteResult } from '@shared/site-data'
 import { pageAnimation } from '@shared/site-data-overlay'
 import type { Page } from '../engine/types'
-import { wrapUserScript } from '@shared/userscript'
+import { wrapUserScript, isSensitiveUrl } from '@shared/userscript'
 import { userScripts } from '../userscripts'
 import { fontScript } from './boost-fonts'
+import { guardedScript, isDocumentOf } from './document-guard'
 import { animationPageOf, clearSiteFor, clearSitesFor, clearSitesWithAnimation, runAndTell, type AnimatedPage, type RunReport, type SiteDataEnvironment } from './site-data'
 import { prefersReducedMotion } from './motion'
 import { describeClearFailure, profilesToWipeOnQuit, sitesToClearOnClose, sitesToClearOnQuit, type ClearOnCloseJob } from '@shared/site-clear'
@@ -29,11 +32,20 @@ import { showSystemNotice } from './system-notice'
 import { currentPlatform } from '../platform'
 import { getPageIndex } from '../page-index'
 import { t } from '@shared/i18n'
-import { FLOAT_HIDE_DELAY_MS, NO_HISTORY, WINDOW_BACKGROUND } from './browser-base'
+import { FLOAT_HIDE_DELAY_MS, NO_HISTORY } from './browser-base'
 import { BrowserCapture } from './browser-capture'
 
 /** The two system preferences that force an opaque window (§ 18.2), read from Electron's nativeTheme. */
 const systemLook = (): SystemLook => ({ reduceTransparency: nativeTheme.prefersReducedTransparency, highContrast: nativeTheme.shouldUseHighContrastColors })
+
+/** The script of a Tweak of the site of `siteUrl`, run only in a document of that site (document-guard.ts). */
+function runBoostScript(page: Page, siteUrl: string, js: string, foreign = false): void {
+  try {
+    page.runScript(guardedScript(siteUrl, js, js, { noSecretFields: foreign }))
+  } catch (error) {
+    console.error(`[boost] a script was not run on page ${page.id}:`, error instanceof Error ? error.message : String(error))
+  }
+}
 
 export abstract class BrowserSite extends BrowserCapture {
   // ---- floating sidebar (sidebar hidden, pointer at the left edge) ----
@@ -45,7 +57,8 @@ export abstract class BrowserSite extends BrowserCapture {
 
   hotEdge(inside: boolean): void {
     // Only a window with no sidebar on screen has an edge to touch: the column of a docked sidebar is one (shared/window-sidebar.ts).
-    if (!edgeOpensFloatingSidebar(this.store.get().settings, this.sidebarChoice) || this.fullscreenTab !== null) {
+    // (One too narrow for its full sidebar has it over the page as well, from « Déplier ».)
+    if ((!edgeOpensFloatingSidebar(this.store.get().settings, this.sidebarChoice) && !this.sidebarNarrowed()) || this.fullscreenTab !== null) {
       if (inside) this.sidebarTrace.edgeEvent('ignored', this.sidebarFacts())
       return
     }
@@ -101,15 +114,24 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
-    const { css, scripts } = combineBoosts(boosts)
+    const { css } = combineBoosts(boosts)
+    // A stylesheet cannot ask where it is: the document is read here. The kept address may still name the site of a page that was left.
+    const onSite = isDocumentOf(tab.url, page.documentUrl())
     // The imposed font comes first and gives way to a Tweak of the site that chose its own. It applies to private tabs too (it is a need of the person, not of a site).
     const imposed = boosts.some((boost) => fontById(boost.fontFamily)) ? '' : pageFontCss(this.store.get().settings, tab.url)
-    page.applyCss([imposed, css].filter((part) => part !== '').join('\n'))
+    page.applyCss([imposed, onSite ? css : ''].filter((part) => part !== '').join('\n'))
     const fonts = bundledFontsOf(boosts)
-    if (fonts.length > 0) void this.giveFonts(tabId, page, fonts)
+    if (onSite && fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
     page.setZoom(this.pageZoomOf(tabId))
-    if (runScript) for (const script of scripts) page.runScript(script)
+    // A script that came in with an imported Tweak runs on no sensitive page, as a user script does; what the person wrote themselves does.
+    if (runScript) {
+      const sensitive = isSensitiveUrl(tab.url)
+      for (const boost of boosts) {
+        const script = combineBoosts([boost]).scripts[0]
+        if (script !== undefined && !(boost.foreignScript && sensitive)) runBoostScript(page, tab.url, script, boost.foreignScript)
+      }
+    }
   }
 
   /**
@@ -123,7 +145,7 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = activeTab(state)
     const page = tab ? this.pages.get(tab.id) : undefined
     const preview = scriptPreview(boost, tab && page && boost ? { matches: matchesHost(boost.host, tab.url), private: tab.private === true || this.isPrivate() } : undefined, state.settings.boostsEnabled)
-    if (preview.ok) page!.runScript(preview.js)
+    if (preview.ok) runBoostScript(page!, tab!.url, preview.js)
     else console.warn(`[boost] the preview of the script of Tweak ${boostId} was not run: ${preview.reason}`)
     return { ok: preview.ok, message: scriptPreviewMessage(preview, boost) }
   }
@@ -140,11 +162,16 @@ export abstract class BrowserSite extends BrowserCapture {
     if (!page || !tab) return
     const manager = userScripts()
     for (const script of manager.matching(tab.url, this.isPrivate() || tab.private === true)) {
-      page.evaluate(wrapUserScript(script)).catch((error: unknown) => {
+      const failed = (error: unknown): void => {
         const message = error instanceof Error ? error.message : String(error)
         console.error(`[userscripts] "${script.name}" (${script.id}) failed on tab ${tabId}:`, message)
         manager.recordFailure(script.id, message)
-      })
+      }
+      try {
+        page.evaluate(guardedScript(tab.url, script.source, wrapUserScript(script), { noSecretFields: true })).catch(failed)
+      } catch (error) {
+        failed(error)
+      }
     }
   }
 
@@ -244,7 +271,7 @@ export abstract class BrowserSite extends BrowserCapture {
     })
     // The sites of a private tab are not written to the settings.
     const asked = tabId ? this.store.get().tabs.find((t) => t.id === tabId) : activeTab(this.store.get())
-    if (asked?.private === true) return sites
+    if (asked?.private === true || !this.store.get().settings.siteDataKeepRecents) return sites
     const recents = this.store.get().settings.siteDataRecents
     const next = rememberSiteHosts(recents, request.hosts)
     if (next.join(' ') !== recents.join(' ')) this.dispatch({ type: 'settings/update', patch: { siteDataRecents: next } })
@@ -399,9 +426,17 @@ export abstract class BrowserSite extends BrowserCapture {
       // As for the history above: the data of a private tab or of a container is not the profile's, and neither are its pages in the Back lists.
       closedPages: { removeSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.forgetClosedPages(profileId, { host, subdomains })) },
       visits: { forgetSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.dispatch({ type: 'permission/forget-visits', host, subdomains })) },
+      // Common to every profile and to the containers. A private window has a state of its own, and a private tab writes nothing there: neither erases them.
+      siteSettings: { forget: (host, subdomains) => (isolated || this.isPrivate() ? 0 : this.forgetSettingsOfSite(host, subdomains)) },
       tabs,
       active: current && currentPage ? { url: current.url, page: currentPage } : null
     }
+  }
+
+  private forgetSettingsOfSite(host: string, subdomains: boolean): number {
+    const { choices } = countSiteSettings(this.store.get(), settingsOfSite(host, subdomains))
+    this.dispatch({ type: 'site/forget-settings', host, subdomains })
+    return choices
   }
 
   /** The history of a profile for « Effacer les données du site »: erasing a site's pages from it erases their text from the full-text index too. */
@@ -532,7 +567,7 @@ export abstract class BrowserSite extends BrowserCapture {
       // The material sits behind the web contents: the contents must be transparent for it to show, and opaque again without it.
       const clear = key.endsWith('|clear')
       currentPlatform().applyVibrancy(this.win, settings.windowVibrancy)
-      this.win.setBackgroundColor(clear ? '#00000000' : this.options.private && this.options.guest !== true ? PRIVATE_BACKGROUND : WINDOW_BACKGROUND)
+      this.win.setBackgroundColor(clear ? '#00000000' : this.options.private && this.options.guest !== true ? PRIVATE_BACKGROUND : panelWindowBackground(nativeTheme.shouldUseDarkColors))
     } catch (error) {
       console.error(`[window] cannot apply the window look ${key}:`, error instanceof Error ? error.message : String(error))
     }

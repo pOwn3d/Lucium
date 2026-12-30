@@ -667,3 +667,22 @@ describe('the answer of the page', () => {
     expect(parseFillOutcome('ok')).toBeNull()
   })
 })
+
+describe('a field that is drawn but cannot be seen', () => {
+  const styled = (style: Record<string, string>) => {
+    const { user, password } = signInForm()
+    const w = world({ inputs: [user, password] })
+    ;(w.window as Record<string, unknown>)['getComputedStyle'] = () => style
+    return runInNewContext(fillScript(PLAN), w)
+  }
+
+  it('is not filled when faded or clipped away', () => {
+    expect(styled({ opacity: '0.01' })).toEqual({ ok: false, reason: 'no-form' })
+    expect(styled({ opacity: '1', clipPath: 'inset(100%)' })).toEqual({ ok: false, reason: 'no-form' })
+    expect(styled({ opacity: '1', clip: 'rect(0px, 0px, 0px, 0px)' })).toEqual({ ok: false, reason: 'no-form' })
+  })
+
+  it('is filled when only rounded or slightly faded', () => {
+    expect(styled({ opacity: '0.9', clipPath: 'inset(0px round 8px)' })).toEqual({ ok: true, username: true })
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
+import { whyNeverRuns,
   SENSITIVE_HOSTS,
   USER_SCRIPTS_MAX,
   USER_SCRIPT_MAX_BYTES,
@@ -12,6 +12,7 @@ import {
   sameScript,
   storedForm,
   userScriptMatches,
+  scriptFileName,
   wrapUserScript,
   type UserScript
 } from './userscript'
@@ -453,5 +454,59 @@ describe('parseUserScriptRequest', () => {
     for (const bad of [null, undefined, 'list', [], {}, { kind: 'other' }, { kind: 'source', id: '../etc' }, { kind: 'remove' }, { kind: 'add', text: 3 }, { kind: 'add', text: 'x'.repeat(USER_SCRIPT_MAX_BYTES + 2) }, { kind: 'set-enabled', id, enabled: 'true' }, { kind: 'set-private', id: 'x', allow: true }, { kind: '__proto__' }]) {
       expect(parseUserScriptRequest(bad), JSON.stringify(bad)?.slice(0, 40)).toBeNull()
     }
+  })
+})
+
+describe('an exclusion that cannot be applied', () => {
+  const header = (exclude: string) => `// ==UserScript==\n// @name a\n// @match https://*/*\n// @exclude ${exclude}\n// @grant none\n// ==/UserScript==\n1`
+
+  it('is refused at the import: a regular expression, or a pattern too long to be matched', () => {
+    expect(parseUserScript(header('/^https:.*bank.*/')).ok).toBe(false)
+    expect(parseUserScript(header(`https://a.example/${'x'.repeat(600)}*`)).ok).toBe(true)
+    expect(parseUserScript(header(`*a.example*${'x'.repeat(600)}`)).ok).toBe(false)
+  })
+
+  it('excludes the page when it was kept by an earlier version', () => {
+    const kept = { enabled: true, allowPrivate: false, matches: ['https://*/*'], excludes: ['*'.repeat(600)] }
+    expect(userScriptMatches(kept, 'https://a.example/', false)).toBe(false)
+  })
+})
+
+describe('the sites of the sensitive list', () => {
+  it.each(['https://mail.google.com/', 'https://web.whatsapp.com/', 'https://www.impots.gouv.fr/', 'https://app.boursorama.com/'])('run no user script (%s)', (url) => {
+    expect(isSensitiveUrl(url)).toBe(true)
+  })
+
+  it('leave a parent of a listed host free', () => {
+    expect(isSensitiveUrl('https://www.google.com/search')).toBe(false)
+  })
+})
+
+describe('scriptFileName', () => {
+  it('drops the folders of either system', () => {
+    expect(scriptFileName('C:\\Users\\someone\\Downloads\\x.user.js')).toBe('x.user.js')
+    expect(scriptFileName('/Users/someone/x.user.js')).toBe('x.user.js')
+  })
+})
+
+describe('a script kept by an earlier version with an exclusion that cannot be applied', () => {
+  // 29 December 2026: it was thrown out of the list as a whole.
+  const source = '// ==UserScript==\n// @name a\n// @match https://*/*\n// @exclude /bank/\n// @grant none\n// ==/UserScript==\n1'
+  const load = () => cleanUserScripts({ version: 1, scripts: [{ id: 'us-abcdef123456', source, enabled: true, allowPrivate: false, importedAt: 1 }] })
+
+  it('stays in the list, switched off, with its reason', () => {
+    const { scripts, dropped } = load()
+    expect([scripts.length, dropped]).toEqual([1, 0])
+    expect(scripts[0]).toMatchObject({ enabled: false, excludes: ['/bank/'], source })
+    expect(whyNeverRuns(scripts[0]!)).toContain('/bank/')
+    const parsed = parseUserScript(source, { kept: true })
+    expect(parsed.ok && parsed.warnings.some((warning) => warning.includes('/bank/'))).toBe(true)
+  })
+
+  it('runs on no page even when it says it is switched on, and a script with a glob that can be applied runs', () => {
+    expect(userScriptMatches({ ...load().scripts[0]!, enabled: true }, 'https://a.example/', false)).toBe(false)
+    const glob = { enabled: true, allowPrivate: false, matches: ['https://*/*'], excludes: ['*nowhere*'] }
+    expect(userScriptMatches(glob, 'https://a.example/', false)).toBe(true)
+    expect(whyNeverRuns(glob)).toBeNull()
   })
 })

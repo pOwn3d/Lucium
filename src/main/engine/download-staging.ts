@@ -12,7 +12,9 @@ import { currentPlatform } from '../platform'
 import { isInside } from './download-names'
 
 /** The folder of this installation: named after its data folder, so that two copies of the application (or a test) never sweep each other's files. */
-export function stagingRootFor(userDataDir: string, tempDir: string): string {
+export function stagingRootFor(userDataDir: string, tempDir: string, platform: PlatformId = currentPlatform().id): string {
+  // On Linux the temporary folder is shared by every account, and this name can be guessed and made by another one first: the data folder is ours alone.
+  if (platform === 'linux') return join(userDataDir, 'download-staging')
   return join(tempDir, `lucium-${createHash('sha256').update(userDataDir).digest('hex').slice(0, 12)}`)
 }
 
@@ -144,6 +146,9 @@ const REQUESTS_MAX = 20
  * used up. It does not wait for ever, and does not grow: a link that never downloads (a page that opens) leaves nothing behind.
  */
 export class UnsavedRequests {
+  /** The downloads the person asked for in a menu of Lucium: the engine gives them no gesture of their own (see DownloadBurst). */
+  private fromMenu: UnsavedRequests | undefined
+
   private readonly waiting: Array<{ session: object; url: string; at: number }> = []
 
   constructor(private readonly now: () => number = Date.now) {}
@@ -161,6 +166,14 @@ export class UnsavedRequests {
     if (at < 0) return false
     this.waiting.splice(at, 1)
     return true
+  }
+
+  expectFromMenu(session: object, url: string): void {
+    ;(this.fromMenu ??= new UnsavedRequests(this.now)).expect(session, url)
+  }
+
+  takeFromMenu(session: object, urls: readonly string[]): boolean {
+    return this.fromMenu?.take(session, urls) ?? false
   }
 
   get size(): number {

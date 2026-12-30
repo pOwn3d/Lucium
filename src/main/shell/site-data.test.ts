@@ -14,6 +14,7 @@ function environment(over: Partial<{ clear: SiteDataEnvironment['clear']; tabs: 
   const history: Array<[string, boolean]> = []
   const closedPages: Array<[string, boolean]> = []
   const visits: Array<[string, boolean]> = []
+  const siteSettings: Array<[string, boolean]> = []
   const env: SiteDataEnvironment = {
     clear: over.clear ?? (async (request) => {
       engine.push(request)
@@ -28,10 +29,11 @@ function environment(over: Partial<{ clear: SiteDataEnvironment['clear']; tabs: 
     },
     closedPages: over.closedPages ?? { removeSite: (host, subdomains) => void closedPages.push([host, subdomains]) },
     visits: { forgetSite: (host, subdomains) => void visits.push([host, subdomains]) },
+    siteSettings: { forget: (host, subdomains) => siteSettings.push([host, subdomains]) },
     tabs: over.tabs ?? [],
     active: over.activeUrl ? { url: over.activeUrl, page: { reload: () => navigation.push('reload'), loadURL: (url) => navigation.push(`load ${url}`) } } : null
   }
-  return { env, engine, scripts, navigation, history, closedPages, visits }
+  return { env, engine, scripts, navigation, history, closedPages, visits, siteSettings }
 }
 
 const request = (over: Partial<SiteDataRequest> = {}): SiteDataRequest => ({ host: 'example.com', types: [...SITE_DATA_TYPES], subdomains: false, http: true, reload: false, ...over })
@@ -68,6 +70,16 @@ describe('clearSiteFor', () => {
     const partial = await clearSiteFor(env, request({ subdomains: true, reload: true }))
     expect(partial.at(-1)).toEqual({ type: 'subdomains', ok: false, error: 'unread' })
     expect(navigation).toEqual([])
+  })
+
+  it('forgets the settings of the site only when they are ticked, and says how many went', async () => {
+    const { env, siteSettings } = environment()
+    await clearSiteFor(env, request({ types: ['cookies', 'history'] }))
+    expect(siteSettings).toEqual([])
+    expect(await clearSiteFor(env, request({ types: ['siteSettings'], subdomains: true }))).toEqual([{ type: 'siteSettings', ok: true, count: 1 }])
+    expect(siteSettings).toEqual([['example.com', true]])
+    env.siteSettings.forget = () => { throw new Error('busy') }
+    expect(await clearSiteFor(env, request({ types: ['siteSettings'] }))).toEqual([{ type: 'siteSettings', ok: false, error: 'busy' }])
   })
 
   it('forgets the translations of the session with the data of a site, whatever is erased', async () => {
@@ -391,7 +403,7 @@ describe('runAndTell', () => {
   it('tells the sites that were cleared in a system notice', async () => {
     const { value, notices, toasts } = report()
     await runAndTell(value, request)
-    expect(notices).toEqual([{ title: 'Données effacées', body: frenchSpaces('2 sites : a.example, b.example') }])
+    expect(notices).toEqual([{ title: 'Données effacées', body: frenchSpaces('2 sites') }])
     expect(toasts).toEqual([])
   })
 
@@ -472,7 +484,7 @@ describe('runAndTell', () => {
   it('falls back to the toast of the window with the same words when the system takes no notice', async () => {
     const { value, toasts } = report({ notice: () => false })
     await runAndTell(value, request)
-    expect(toasts).toEqual([frenchSpaces('Données effacées : 2 sites : a.example, b.example')])
+    expect(toasts).toEqual([frenchSpaces('Données effacées : 2 sites')])
   })
 
   it('does not name the sites of a private window, in the notice or in the toast', async () => {
@@ -504,7 +516,7 @@ describe('the shortcut, and the notice it gives', () => {
     const { value, notices, asked } = report(true)
     await runAndTell(value, quickClearRequest('http://localhost:3000/admin', prefs(), { private: false })!)
     expect(asked).toEqual([{ hosts: ['localhost:3000'], types: ['cookies', 'localStorage'], subdomains: false, http: true, reload: true, detached: false }])
-    expect(notices).toEqual([{ title: 'Données effacées', body: 'localhost:3000' }])
+    expect(notices).toEqual([{ title: 'Données effacées', body: '1 site' }])
   })
 
   it('says nothing of a run that went well when « Notifier au raccourci » is off', async () => {

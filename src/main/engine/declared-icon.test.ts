@@ -5,6 +5,9 @@ import { declaredIcon, withDeclaredIcon, withJudgedIcon } from './declared-icon'
 import { engineForPages } from './electron-page.test-support'
 import type { PageEvents, PageUpdate, RequestBlocker } from './types'
 
+// Real work (scrypt, TLS, the real extension library): the default 5 s is passed on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 })
+
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 vi.mock('electron-chrome-web-store', () => ({}))

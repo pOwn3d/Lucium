@@ -88,3 +88,15 @@ describe('« Mettre à jour maintenant »', () => {
     expect(button(container, t('blocking-settings.mettre-a-jour-maintenant')).disabled).toBe(false)
   })
 })
+
+describe('a list file the main process refuses', () => {
+  it('shows the sentence of the main process, without the prefix of the IPC layer', async () => {
+    const addFilterListFile = vi.fn(async () => Promise.reject(new Error("Error invoking remote method 'lucium:add-filter-list-file': Error: Fichier trop grand.")))
+    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = { addFilterListFile }
+    const container = pane()
+    await click(button(container, t('blocking-settings.ajouter-un-fichier')))
+    await settle()
+    expect(container.textContent).toContain('Fichier trop grand.')
+    expect(container.textContent).not.toContain('Error invoking')
+  })
+})

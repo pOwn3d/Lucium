@@ -2,8 +2,10 @@
 // those named by the copies of the state made before Help › Restore Data (`state.json.avant-restauration-*`). Putting one of those back must bring
 // its pictures back with it. No Electron here: the data folder is handed in, so that the rules can be tested against real files.
 
+import { join } from 'node:path'
 import type { SidebarState } from '@shared/model'
 import { isSpaceImageName, referencedImages } from '@shared/space-image'
+import { hasSetAsideFiles } from '../persist'
 import { copiesBeforeRestore, readSessionCopies } from './background-media-sweep'
 import type { SpaceImageStore } from './space-images'
 
@@ -32,5 +34,7 @@ export function imagesNamedByCopies(userDataPath: string): Set<string> | null {
  * nothing to delete and never open them. Answers how many files went.
  */
 export function sweepStoredImages(store: Pick<SpaceImageStore, 'sweep'>, state: Pick<SidebarState, 'spaces' | 'sessions' | 'tabs'>, userDataPath: string): number {
+  // A state set aside beside this one may be taken back: what it names is unknown, nothing goes.
+  if (hasSetAsideFiles(join(userDataPath, 'state.json'))) return 0
   return store.sweep(referencedImages(state), () => imagesNamedByCopies(userDataPath))
 }

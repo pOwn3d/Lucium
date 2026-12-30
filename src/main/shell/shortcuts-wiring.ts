@@ -43,10 +43,10 @@ export function shortcutsPorts(addon: ShortcutsAddon, reveal: () => BrowserWindo
       const win = reveal()
       app.focus({ steal: true })
       // Cancel is the default and what closing the box means: a key pressed by habit gives nothing away.
-      const options = { type: 'question' as const, buttons: [t('confirm-box.annuler'), t('shortcuts.transmettre')], defaultId: 0, cancelId: 0, noLink: true, message: t('shortcuts.lire-les-onglets'), detail: tp('shortcuts.onglets-transmis', count), signal }
+      const options = { type: 'question' as const, buttons: [t('shortcuts.transmettre'), t('confirm-box.annuler')], defaultId: 1, cancelId: 1, noLink: true, message: t('shortcuts.lire-les-onglets'), detail: tp('shortcuts.onglets-transmis', count), signal }
       // Without a window macOS cannot close the box: nothing is asked, so nothing is given.
       if (!win) return false
-      return (await dialog.showMessageBox(win, options)).response === 1
+      return (await dialog.showMessageBox(win, options)).response === 0
     }
   }
 }

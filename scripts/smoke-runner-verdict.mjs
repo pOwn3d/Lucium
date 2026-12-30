@@ -14,14 +14,15 @@
 //                                                             alone is flaky, said and not counted; one that fails alone, or has no report, is not excused
 //
 // The suites of the list are not run by the workflow (LUCIUM_SMOKE_SKIP): they are listed here as not run, with their reason.
-// Exit code: 0 when every suite that failed is in the list, 1 when one is not (or when the chain failed and no suite shows it), 2 when a file is missing or cannot be read.
+// Exit code: 0 when every suite that failed is in the list, 1 when one is not (or when the chain failed and no suite shows it, or too many suites only passed
+// when run again alone: MAX_FLAKY_SUITES), 2 when a file is missing or cannot be read.
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { readReport } from '../src/shared/compat-report.ts'
-import { judgeRun, readRunnerLimits } from '../src/shared/runner-limits.ts'
+import { MAX_FLAKY_SUITES, judgeRun, readRunnerLimits } from '../src/shared/runner-limits.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -84,12 +85,20 @@ if (verdict.flaky.length > 0) console.log(`\n${verdict.flaky.length} failed in t
 if (verdict.notRun.length > 0) console.log(`\n${verdict.notRun.length} named in the limits and not run (left out on request, as the workflow does):\n${verdict.notRun.map((suite) => `  - ${suite}: ${limits[suite]}`).join('\n')}`)
 if (verdict.stale.length > 0) console.log(`\n${verdict.stale.length} named in the limits and passed (the limit may be gone):\n${verdict.stale.map((suite) => `  ? ${suite}`).join('\n')}`)
 
+// Said on the page of the run too, where it is read without opening a log.
+const summary = process.env.GITHUB_STEP_SUMMARY
+if (summary) appendFileSync(summary, `Suites saved by a second run alone: ${verdict.flaky.length} (at most ${MAX_FLAKY_SUITES})${verdict.flaky.length > 0 ? `: ${verdict.flaky.join(', ')}` : ''}\n`)
+
 if (verdict.unexpected.length > 0) {
   console.log(`\n${verdict.unexpected.length} failed and not excused:\n${verdict.unexpected.map((suite) => `  - ${suite}`).join('\n')}`)
   process.exit(1)
 }
 if (chainCode !== 0 && verdict.tolerated.length === 0 && verdict.flaky.length === 0) {
   console.log(`\nThe chain ended with code ${chainCode} and no suite of the report failed: it was stopped or it crashed, and that is not excused.`)
+  process.exit(1)
+}
+if (verdict.flaky.length > MAX_FLAKY_SUITES) {
+  console.log(`\n${verdict.flaky.length} suites passed only when run again alone, more than ${MAX_FLAKY_SUITES}: that is not the noise of a runner.`)
   process.exit(1)
 }
 console.log('\nEvery suite that failed is a limit of the runner; the others passed.')

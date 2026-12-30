@@ -5,6 +5,7 @@
 // cookies, profiles and state.json are not encrypted (Chromium's own storage cannot be, from here), so someone who can read the disk is
 // not stopped by it. The panel says so. Pure rules here; the service that holds the state is main/lock-service.ts.
 
+import { isTrivialPhrase } from './weak-phrase'
 import { defaultSettings, type RuntimeState, type Settings, type SidebarState, type Space } from './model'
 import { cleanId } from './state-clean'
 import { t } from './i18n'
@@ -15,7 +16,7 @@ import { PRIVATE_IDLE_CHOICES } from './private-lock'
 export const LOCK_SETTING_KEYS = ['lockEnabled', 'lockApp', 'lockedSpaces', 'lockTouchId', 'lockPrivateIdle'] as const satisfies readonly (keyof Settings)[]
 
 export const LOCKED_SPACES_MAX = 200
-export const LOCK_PHRASE_MIN = 8
+export const LOCK_PHRASE_MIN = 12
 export const LOCK_PHRASE_MAX = 1024
 
 /** The spaces set to be locked: ids, each once, at most `LOCKED_SPACES_MAX`; `spaceIds`, when given, drops those that do not exist. */
@@ -34,6 +35,7 @@ export function lockPhraseProblem(phrase: unknown): string | null {
   if (typeof phrase !== 'string') return t('lock.la-phrase-du-verrou-est-invalide')
   if ([...phrase.normalize('NFKC')].length < LOCK_PHRASE_MIN) return t('lock.la-phrase-du-verrou-doit-faire-au-moins-lock', { LOCK_PHRASE_MIN })
   if (phrase.length > LOCK_PHRASE_MAX) return t('lock.la-phrase-du-verrou-est-trop-longue')
+  if (isTrivialPhrase(phrase)) return t('lock-settings.code-trop-courant')
   return null
 }
 
@@ -99,6 +101,8 @@ export function redactForLock(state: SidebarState, view: Pick<LockView, 'appLock
       sitePermissions: {},
       clientCertificates: [],
       siteVisits: {},
+      // A reminder carries the address and the title of the page it will bring back.
+      tabReminders: [],
       sidePanelBehavior: {},
       commandBarUsage: {},
       splits: [],
@@ -127,6 +131,8 @@ export function redactForLock(state: SidebarState, view: Pick<LockView, 'appLock
     tabs: state.tabs.filter((tab) => !hidden.has(tab.spaceId)),
     folders: state.folders.filter((folder) => !hidden.has(folder.spaceId)),
     archive: state.archive.filter((entry) => !hidden.has(entry.spaceId)),
+    // The « Rappels d'onglets » menu lists them by title: those of a locked space are part of it.
+    tabReminders: (state.tabReminders ?? []).filter((reminder) => !hidden.has(reminder.spaceId)),
     splits: state.splits.filter((split) => !hidden.has(split.spaceId)),
     // A space put aside keeps its tabs inside the session it became: that session is part of the space.
     sessions: state.sessions.filter((session) => !session.space || !hidden.has(session.space.space.id)),
@@ -163,7 +169,7 @@ export function redactSnapshotForLock<T extends SnapshotExtras>(snapshot: T, vie
   if (!view) return snapshot
   if (view.appLocked) {
     // THE GUARD of what the lock screen is told: nothing but the skeleton of the state and the lock itself.
-    const rest = withoutKeys(snapshot, ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed'])
+    const rest = withoutKeys(snapshot, ['webPanel', 'passwordOffer', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed'])
     return { ...rest, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null }
   }
   snapshot = withShownDeadTabs(snapshot)
@@ -214,7 +220,7 @@ export function runtimeOfTabs(runtime: RuntimeState, shown: Pick<SidebarState, '
 export function hiddenIds(state: SidebarState, view: Pick<LockView, 'appLocked' | 'lockedSpaces'>): Set<string> {
   const shown = redactForLock(state, view)
   if (shown === state) return new Set()
-  const idsOf = (s: SidebarState): string[] => [...s.tabs, ...s.folders, ...s.archive, ...s.splits, ...s.sessions].map((entry) => entry.id)
+  const idsOf = (s: SidebarState): string[] => [...s.tabs, ...s.folders, ...s.archive, ...s.splits, ...s.sessions, ...(s.tabReminders ?? [])].map((entry) => entry.id)
   const kept = new Set(idsOf(shown))
   return new Set(idsOf(state).filter((id) => !kept.has(id)))
 }
@@ -368,7 +374,7 @@ const REPLACES_SPACES = new Set(['state/restore', 'backup/restore', 'import/reve
  * What `lockRefuses` reads of the state to know the space a new folder lands in: the spaces that exist, and the space of each folder; and the space a work
  * view is always opened in (`workViews`, absent: none is).
  */
-export type FolderPlaces = { spaces: readonly { id: string; profileId?: string }[]; folders: readonly { id: string; spaceId: string }[]; workViews?: readonly { id: string; target?: { kind: string; spaceId?: string } }[] }
+export type FolderPlaces = { spaces: readonly { id: string; profileId?: string }[]; folders: readonly { id: string; spaceId: string }[]; workViews?: readonly { id: string; target?: { kind: string; spaceId?: string } }[]; tabReminders?: readonly { id: string; spaceId: string }[] }
 const NO_PLACES: FolderPlaces = { spaces: [], folders: [] }
 
 /** Whether an action is refused because a space is locked. `places`: the state, for an action that makes a folder. (While the whole application is locked the interface's messages are refused at the door: see OPEN_WHILE_LOCKED.) */
@@ -378,6 +384,8 @@ export function lockRefuses(action: unknown, lockedSpaces: readonly string[], ac
   if (typeof type !== 'string') return false
   if (REPLACES_SPACES.has(type)) return true
   const locked = (space: unknown): boolean => typeof space === 'string' && lockedSpaces.includes(space)
+  // Opening or cancelling the reminder of a page of a locked space.
+  if (type === 'reminder/open' || type === 'reminder/cancel') return locked(places.tabReminders?.find((reminder) => reminder.id === id)?.spaceId)
   // Handing a profile over changes the profile of its spaces, as `space/update` does: refused while one of them is locked.
   if (type === 'profile/hand-over') return places.spaces.some((sp) => sp.profileId === id && locked(sp.id))
   // Among the changes of `space/update`, a new profile also loses the pages the tabs were on (they are bound to the session they were made in).
@@ -395,6 +403,11 @@ export function lockRefuses(action: unknown, lockedSpaces: readonly string[], ac
     return locked(typeof spaceId === 'string' && places.spaces.some((sp) => sp.id === spaceId) ? spaceId : activeSpaceId)
   }
   return COPY_OF_ACTIVE_SPACE.has(type) && locked(activeSpaceId)
+}
+
+/** The text of the system notification of a due reminder: the title of the page, or nothing when the lock hides its space. */
+export function reminderNotificationBody(reminder: { spaceId: string; title: string }, view: Pick<LockView, 'appLocked' | 'lockedSpaces'>): string {
+  return view.appLocked || view.lockedSpaces.includes(reminder.spaceId) ? '' : reminder.title
 }
 
 /** The sentence that tells why `lockRefuses` refused an action. */
@@ -439,14 +452,16 @@ export function newFolderRefusal(spaceId: string, lockedSpaces: readonly string[
 }
 
 /** Whether a panel is the editor of a locked space (its name and icon, or its theme): it would only collect changes that are refused. */
-export function editsLockedSpace(request: { panel: string; spaceId?: unknown }, lockedSpaces: readonly string[]): boolean {
+export function editsLockedSpace(request: { panel: string; spaceId?: unknown; remove?: unknown }, lockedSpaces: readonly string[]): boolean {
+  if (request.panel === 'spaces') return typeof request.remove === 'string' && lockedSpaces.includes(request.remove)
   return (request.panel === 'space' || request.panel === 'theme') && typeof request.spaceId === 'string' && lockedSpaces.includes(request.spaceId)
 }
 
 /**
  * What an action becomes while spaces are locked, when it reaches several spaces at once and only the locked ones are to be left alone.
  * « Vider l'archive »: the action with the spaces whose entries stay (the archive of a locked space is hidden, so emptying "the archive" means the
- * one that shows). Whatever the sender put there is replaced: without a locked space the action carries none.
+ * one that shows). The locked spaces are added to those the main process already spares (« Tout effacer » spares the other profiles); what the
+ * interface asked to keep never gets here (`dispatchFromInterface` removes it).
  * « Appliquer ce thème à tous les espaces »: the locked spaces keep their theme.
  */
 export function sparingLockedSpaces<A extends { type: string }>(action: A, lockedSpaces: readonly string[]): A {
@@ -456,6 +471,7 @@ export function sparingLockedSpaces<A extends { type: string }>(action: A, locke
     return { ...action, entries: entries.filter((entry: unknown) => !(typeof entry === 'object' && entry !== null && lockedSpaces.includes((entry as { id?: unknown }).id as string))) }
   }
   if (action.type !== 'archive/clear') return action
-  const { keepSpaces: _sent, ...rest } = action as A & { keepSpaces?: unknown }
-  return (lockedSpaces.length > 0 ? { ...rest, keepSpaces: [...lockedSpaces] } : rest) as A
+  if (lockedSpaces.length === 0) return action
+  const { keepSpaces } = action as A & { keepSpaces?: readonly string[] }
+  return { ...action, keepSpaces: [...new Set([...(keepSpaces ?? []), ...lockedSpaces])] }
 }

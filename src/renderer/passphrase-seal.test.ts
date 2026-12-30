@@ -96,6 +96,6 @@ describe('the sheet of « Exporter cet espace… »', () => {
   it('is written in the language of the interface', () => {
     setLanguage('en')
     const container = sheet()
-    for (const words of ['Encrypted', 'Not encrypted', 'Export…', 'Without this passphrase the file can’t be opened.']) expect(container.textContent, words).toContain(words)
+    for (const words of ['Encrypted', 'Not encrypted', 'Export…', 'Without this password the file can’t be opened.']) expect(container.textContent, words).toContain(words)
   })
 })

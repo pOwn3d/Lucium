@@ -1,6 +1,7 @@
 // What the toolbar above the page shows and how it is laid out.
 
-import { DISPLAY_ORIGIN, displayAddress, isInternalPageUrl } from './internal-page'
+import { getDomain } from 'tldts'
+import { DISPLAY_ORIGIN, displayAddress, isHelpPageUrl, isInternalPageUrl } from './internal-page'
 import { registrableDomain } from './tab-grouping'
 
 /** The address as the toolbar draws it: the host in bold, then (with "show the full URL") the rest in the regular weight. */
@@ -15,6 +16,8 @@ export interface ToolbarAddress {
  */
 export function toolbarAddress(url: string, fullUrl: boolean): ToolbarAddress {
   // The Extensions page has no host to put in bold: the bar says `chrome://extensions` (addressLabel) and, with the full URL, what follows it.
+  // The help page has nothing to add to what the bar already says of it (`lucium://help`).
+  if (isHelpPageUrl(url)) return { host: '', rest: '' }
   if (isInternalPageUrl(url)) return { host: '', rest: fullUrl ? displayAddress(url).slice(DISPLAY_ORIGIN.length) : '' }
   if (!URL.canParse(url)) return { host: '', rest: '' }
   const parsed = new URL(url)
@@ -32,8 +35,12 @@ export function toolbarAddress(url: string, fullUrl: boolean): ToolbarAddress {
 export function hostParts(host: string): { sub: string; domain: string } {
   const port = host.startsWith('[') ? '' : (/:\d+$/.exec(host)?.[0] ?? '')
   const name = host.slice(0, host.length - port.length)
-  const domain = registrableDomain(name)
-  return { sub: name.slice(0, name.length - domain.length), domain: domain + port }
+  // A final dot is part of the host, never of the suffix: `getDomain` drops it, so the cut is measured without it and the dot stays with the domain.
+  const bare = name.replace(/\.+$/, '')
+  // The whole public suffix list (`eu.org`, `s3.amazonaws.com`): the short list of `registrableDomain` would leave the owner's name in the part that gives way.
+  const domain = getDomain(bare, { allowPrivateDomains: true }) ?? registrableDomain(bare)
+  const sub = name.slice(0, bare.length - domain.length)
+  return { sub, domain: name.slice(sub.length) + port }
 }
 
 /**

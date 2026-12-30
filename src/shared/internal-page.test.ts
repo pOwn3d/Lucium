@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DISPLAY_ORIGIN, INTERNAL_ORIGIN, INTERNAL_PAGES_MATCH, chromeAddressOf, displayAddress, internalPageParts, isInternalOrigin, isInternalPageUrl, isInternalScheme } from './internal-page'
+import { DISPLAY_ORIGIN, INTERNAL_ORIGIN, INTERNAL_PAGES_MATCH, chromeAddressOf, displayAddress, internalPageParts, isHelpPageUrl, isInternalOrigin, isInternalPageUrl, isInternalScheme } from './internal-page'
+import { toolbarAddress } from './toolbar'
+import { addressLabel } from './url'
 
 const ID = 'a'.repeat(32)
 
@@ -73,6 +75,17 @@ describe('chromeAddressOf', () => {
 
   it('leaves every other address as it was, an almost-address of the page included', () => {
     for (const url of ['https://example.org/', 'chrome://extensions/', 'lucium-ui://extensions@evil/', 'LUCIUM-UI://EXTENSIONS/', 'lucium-ui://extensions/assets/a.js', '']) expect(chromeAddressOf(url), url).toBe(url)
+  })
+})
+
+describe('the help page', () => {
+  it('is a document of the internal page, told by an address of its own', () => {
+    expect(isHelpPageUrl('lucium-ui://extensions/help#privacy')).toBe(true)
+    for (const url of ['lucium-ui://extensions/', 'lucium-ui://extensions/shortcuts', 'lucium-ui://extensions/help/', 'lucium-ui://help/', 'https://extensions/help']) expect(isHelpPageUrl(url), url).toBe(false)
+    expect(displayAddress('lucium-ui://extensions/help#start')).toBe('lucium://help')
+    expect(chromeAddressOf('lucium-ui://extensions/help')).toBe('lucium://help')
+    expect(addressLabel('lucium-ui://extensions/help')).toBe('lucium://help')
+    expect([toolbarAddress('lucium-ui://extensions/help', false), toolbarAddress('lucium-ui://extensions/help', true)]).toEqual([{ host: '', rest: '' }, { host: '', rest: '' }])
   })
 })
 

@@ -54,6 +54,13 @@ echo "== xcodebuild test"
 (cd "$root/ios" && xcodebuild -project Lucium.xcodeproj -scheme Lucium -destination "id=$udid" -configuration Debug \
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test)
 
+# The tests that drive the application like a person (their own scheme, slower): on demand, and in CI.
+if [ "${LUCIUM_IOS_UI:-0}" = 1 ]; then
+  echo "== xcodebuild test (interface)"
+  (cd "$root/ios" && xcodebuild -project Lucium.xcodeproj -scheme LuciumUI -destination "id=$udid" -configuration Debug \
+    CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test)
+fi
+
 if [ -n "$shots" ]; then
   echo "== Screenshots in $shots"
   mkdir -p "$shots"
@@ -66,5 +73,9 @@ if [ -n "$shots" ]; then
     xcrun simctl io "$udid" screenshot "$shots/lucium-ios-$language.png"
     xcrun simctl terminate "$udid" "$bundle" >/dev/null
   done
+fi
+if [ "${LUCIUM_IOS_IPAD:-0}" = 1 ]; then
+  echo "== once more on an iPad"
+  LUCIUM_IOS_IPAD=0 LUCIUM_IOS_DEVICE=com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3 bash "$root/scripts/ios-check.sh"
 fi
 echo "== done"

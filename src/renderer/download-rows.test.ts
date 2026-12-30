@@ -61,12 +61,13 @@ describe('the name of a finished file', () => {
   const name = (container: HTMLElement, id: string): HTMLElement => [...container.querySelectorAll<HTMLElement>('.dlpop-name')].find((el) => el.textContent === `${id}.pdf`)!
   const fire = (target: HTMLElement, event: Event): void => act(() => void target.dispatchEvent(event))
 
-  it('opens it on a double click, on Enter or Space, and when a screen reader presses it, not on a single click', () => {
+  it('opens it on one click, once for a double click, on Enter or Space, and when a screen reader presses it', () => {
     const container = panel(false)
     const done = name(container, 'done')
     expect([done.getAttribute('role'), done.tabIndex]).toEqual(['button', 0])
     fire(done, new MouseEvent('click', { bubbles: true, detail: 1 }))
-    expect(holder.asked).toEqual([])
+    fire(done, new MouseEvent('click', { bubbles: true, detail: 2 }))
+    expect(holder.asked).toEqual([['done', 'open']])
     fire(done, new MouseEvent('dblclick', { bubbles: true, detail: 2 }))
     fire(done, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     fire(done, new MouseEvent('click', { bubbles: true, detail: 0 }))

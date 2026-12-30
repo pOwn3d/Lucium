@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { HelpDocument } from './help-document'
 import type { PrintAction, PrintPreviewReply, PrintRect, PrintSettings } from './print-preview'
 import type { ClearChoice } from './clear-all'
 import type { TextTranslateReply, TextTranslateRequest } from './translate-text'
@@ -446,7 +447,7 @@ export interface LuciumApi {
   restoreBackup(id: string): Promise<BackupRestoreResult>
   /** Makes a copy of the session now; resolves to the sentence that says how it went. */
   backUpNow(): Promise<{ ok: boolean; message: string }>
-  /** Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
+  /** Onglets › Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
   asideSpace(): void
   /** What the page on screen came over (« Certificat » of the site panel): the main process reads it from the active page, this names no address. */
   pageCertificate(): Promise<CertificateReport>
@@ -540,4 +541,10 @@ export type PageSummaryReply = { ok: true; summary: string; model: string; durat
 export type InternalPageApi = Pick<LuciumApi, 'getSnapshot' | 'onSnapshot' | 'extensionsPage' | 'extensionUpdates' | 'openWebStore' | 'openOverlay' | 'pathOfDroppedFile' | 'openLocalFiles'> & {
   /** Draws the store over this rectangle of the page (CSS pixels), or takes it away (null). Answers whether it is drawn. */
   storeView(rect: StoreViewRect | null): Promise<boolean>
+  /** The help page: the README in the language of the interface, or null when it cannot be read. */
+  help(): Promise<HelpDocument | null>
+  /** Opens a link of the help, as it is written in the README, in a tab. */
+  helpLink(href: string): void
+  /** Copies the n-th block of code of the help. */
+  helpCopy(index: number): Promise<boolean>
 }

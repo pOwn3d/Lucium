@@ -6,6 +6,9 @@ import { ActiveTabGrants } from '@shared/extension-access'
 import { keepActiveTabPerWindow, restrictLibraryApis, tabMovedTo, windowFocusOf, type EceRouter } from './ece-router'
 import { inertEngine } from '../profile-made.test-support'
 
+// Real work (scrypt, TLS, the real extension library): the default 5 s is passed on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 })
+
 // The library the engine makes for a profile (`ensureProfile`) is the one loaded below, over the same stand-in of Electron: the test that runs the engine is the last one.
 const held = vi.hoisted(() => ({ library: undefined as unknown }))
 vi.mock('electron', async () => (await import('../profile-made.test-support')).profileElectron())

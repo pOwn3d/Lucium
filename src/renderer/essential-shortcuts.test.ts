@@ -48,7 +48,7 @@ const tried = (root: HTMLElement): string[] => [...root.querySelectorAll('.es-ca
 describe('the six essential shortcuts', () => {
   it('are six cards in the order of the plate, with the keys in force', () => {
     const root = open()
-    expect(cardsOf(root)).toEqual(['⌘T Barre de commandes', '⌃⇥ Onglet d’avant', '⌥⌘→ Espace suivant', '⌘W Archiver l’onglet', '⌘S Masquer la barre', '⌥⌘N Mini-fenêtre'])
+    expect(cardsOf(root)).toEqual(['⌘T Barre de commandes', '⌃⇥ Onglet d’avant', '⌥⌘→ Espace suivant', '⌘W Fermer l’onglet', '⌘S Masquer la barre', '⌥⌘N Mini-fenêtre'])
     expect(root.querySelector('h2')!.textContent!.replace(/\s/g, ' ')).toBe('Les 6 raccourcis essentiels')
     expect(tried(root)).toEqual([])
   })

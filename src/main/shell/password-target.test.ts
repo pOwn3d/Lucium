@@ -40,6 +40,6 @@ describe('the tab on screen, for the password manager', () => {
   // The listener of a submitted form is made with the page, which only Electron does: its contract is read in the source.
   it('says the same of the page a form was submitted in', () => {
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'browser-pages.ts'), 'utf8')
-    expect(source).toContain('submitted(this.passwordWindow(), { privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission)')
+    expect(source).toContain('submitted(this.passwordWindow(), { tabId: tab.id, privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission)')
   })
 })

@@ -49,7 +49,7 @@ describe('the icons of the new interface', () => {
     expect(markup).not.toContain('<title>')
   })
 
-  // The broom chosen for « Vider le cache et recharger »: handle, head, two bristles.
+  // The broom chosen for « Vider le cache du site et actualiser »: handle, head, two bristles.
   it('draw « cache-clear » as a broom', () => {
     expect(iconShapes('cache-clear').map(({ props }) => props.d)).toEqual(['M8 1.75v5.5', 'M5.5 7.25h5l2 6.5h-9z', 'M6.6 13.75l.4-2.5M9.4 13.75l-.4-2.5'])
   })

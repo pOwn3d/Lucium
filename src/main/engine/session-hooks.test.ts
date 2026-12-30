@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { refuseCheck, refuseLocalFiles, refuseRequest, releaseSessionHooks, type HookedSession } from './session-hooks'
+import { refuseCheck, refuseLocalFiles, refuseRequest, releaseSessionHooks, type HookedSession, guardOwnSession } from './session-hooks'
 
 function hookedSession() {
   const calls: string[] = []
@@ -36,5 +36,23 @@ describe('releaseSessionHooks', () => {
     const verdicts: Record<string, boolean> = {}
     for (const url of ['file:///etc/passwd', 'FILE:///etc/hosts', 'https://lucium.app/']) kept.filter!({ url }, ({ cancel }) => (verdicts[url] = cancel))
     expect(verdicts).toEqual({ 'file:///etc/passwd': true, 'FILE:///etc/hosts': true, 'https://lucium.app/': false })
+  })
+})
+
+describe('the session of a page of Lucium', () => {
+  it('gives it nothing it does not need, by the question and by the check', () => {
+    const held: { request?: (c: unknown, p: string, cb: (g: boolean) => void) => void; check?: (c: unknown, p: string) => boolean } = {}
+    guardOwnSession({ setPermissionRequestHandler: (h) => void (held.request = h as never), setPermissionCheckHandler: (h) => void (held.check = h as never) }, ['display-capture'])
+    const asked = (permission: string): boolean => {
+      let answer = true
+      held.request!(null, permission, (granted) => (answer = granted))
+      return answer
+    }
+    for (const permission of ['media', 'geolocation', 'notifications', 'openExternal']) {
+      expect(asked(permission), permission).toBe(false)
+      expect(held.check!(null, permission), permission).toBe(false)
+    }
+    expect(asked('display-capture')).toBe(true)
+    expect(asked('clipboard-sanitized-write')).toBe(true)
   })
 })

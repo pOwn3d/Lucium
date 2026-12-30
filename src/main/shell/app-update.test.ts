@@ -436,6 +436,17 @@ describe('offerInstall: what the user sees', () => {
     expect((electron.showMessageBox.mock.calls.at(-1)![1] as { message: string }).message).toBe('Lucium 0.2.1 est prêt')
   })
 
+  it('takes « À la prochaine fermeture » as a consent: an update downloaded by itself is then one the person asked for', async () => {
+    const { updater, installer } = setup()
+    void installer.download('0.2.1', undefined, true)
+    updater.emit('update-downloaded')
+    await flush()
+    electron.showMessageBox.mockResolvedValueOnce({ response: 1 })
+    await offerInstall({ win: win as never }, offer, '0.2.0', installer)
+    await installer.dropUnasked()
+    expect(installer.isReady()).toBe(true)
+  })
+
   it('says why a download failed, and offers the download page', async () => {
     const { updater, installer } = setup()
     electron.showMessageBox.mockResolvedValueOnce({ response: 0 }).mockResolvedValueOnce({ response: 0 })
@@ -555,6 +566,16 @@ describe('showUpdateNotice: the notice of the background look', () => {
     showUpdateNotice({ win: win as never, browser: { showToast } }, { kind, version, offer, current: '0.2.1', accepted, ...(withdrawn ? { withdrawn } : {}) }, installer)
     return { showToast, accepted, shown: () => showToast.mock.calls[0] as Shown }
   }
+
+  it('says what a restart cuts before cutting it', () => {
+    const installer = { restart: vi.fn(() => true), readyVersion: () => '0.2.2', installsAtQuit: true }
+    const showToast = vi.fn()
+    electron.showMessageBox.mockResolvedValue({ response: 1 })
+    showUpdateNotice({ win: win as never, browser: { showToast }, restartLoses: () => true }, { kind: 'restart', version: '0.2.2', offer, current: '0.2.1', accepted: vi.fn() }, installer as never)
+    ;(showToast.mock.calls[0] as Shown)[1].run()
+    expect(electron.showMessageBox).toHaveBeenCalledTimes(1)
+    expect(installer.restart).not.toHaveBeenCalled()
+  })
 
   it('is a notice of the sidebar, never a box: « Installer » then the download, then « Installer et relancer »', async () => {
     const { updater, installer } = setup()

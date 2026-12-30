@@ -43,7 +43,7 @@ const rightClick = (selector: string): void => {
 
 describe('the menus of the foot of the sidebar', () => {
   it('say where their button is', () => {
-    for (const [selector, id] of [['.footer-archive', 'archive'], ['.footer-history', 'history'], ['.footer-library', 'library'], ['.footer-downloads', 'downloads'], ['.footer-new-space', 'newspace']] as const) {
+    for (const [selector, id] of [['.footer-library', 'library'], ['.footer-downloads', 'downloads'], ['.footer-new-space', 'newspace']] as const) {
       showMenu.mockClear()
       rightClick(selector)
       expect(showMenu).toHaveBeenCalledExactlyOnceWith({ kind: 'part', id, anchor: { x: 12, y: 700, width: 26, height: 26 } })
@@ -51,9 +51,17 @@ describe('the menus of the foot of the sidebar', () => {
   })
 
   it('say it from the menu key too, which names no pointer', () => {
-    const button = host.querySelector<HTMLElement>('.footer-archive')!
+    const button = host.querySelector<HTMLElement>('.footer-library')!
     button.getBoundingClientRect = () => ({ x: 12, y: 700, width: 26, height: 26 }) as DOMRect
     act(() => void button.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true })))
-    expect(showMenu).toHaveBeenCalledExactlyOnceWith({ kind: 'part', id: 'archive', anchor: { x: 12, y: 700, width: 26, height: 26 } })
+    expect(showMenu).toHaveBeenCalledExactlyOnceWith({ kind: 'part', id: 'library', anchor: { x: 12, y: 700, width: 26, height: 26 } })
+  })
+
+  it('open the places of « Bibliothèque » from a press, over its button', () => {
+    const button = host.querySelector<HTMLElement>('.footer-library')!
+    button.getBoundingClientRect = () => ({ x: 12, y: 700, width: 26, height: 26 }) as DOMRect
+    showMenu.mockClear()
+    act(() => button.click())
+    expect(showMenu).toHaveBeenCalledExactlyOnceWith({ kind: 'part', id: 'places', anchor: { x: 12, y: 700, width: 26, height: 26 } })
   })
 })

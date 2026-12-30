@@ -1,10 +1,10 @@
 // Widevine, the module Netflix, Disney+ and the other video services need to play their protected films. The Electron of the project has no way to load it
 // (docs/drm.md): the castLabs build of Electron ("ECS") does, through a `components` module that installs it from Google's component updater.
 // A build of Lucium on ECS asks for it at start; on the Electron of the project there is no such module and nothing happens (nothing is contacted).
-// The connection this makes, on the DRM build only: Google's component updater, at each launch, with no switch (README, docs/fonctions.md).
+// The connection this makes, on the DRM build only: Google's component updater, at each launch, unless « Vidéos protégées » is off (protected-videos.ts; README, docs/fonctions.md).
 // Asking later, at the first protected video, would not spare it: the updater of ECS checks on its own timer once the browser runs, installed
 // module or not, and only `--disable-component-update` before `app.ready` stops it (docs/drm.md). It would only make the first film after an
-// installation fail while the module downloads. A switch for it is a setting read before `app.ready`, taken at the next launch (docs/drm.md §7).
+// installation fail while the module downloads. That switch is the setting read before `app.ready`, taken at the next launch (engine/protected-videos.ts, docs/drm.md §7).
 
 import { t } from '@shared/i18n'
 
@@ -87,5 +87,20 @@ export async function installWidevine(components: Components | null, options: { 
     return { state: 'failed', reason }
   } finally {
     if (timer !== undefined) clearTimeout(timer)
+  }
+}
+
+/** Whether this copy lacks the module for good: Windows and Linux builds on the Electron of the project. macOS is left as it was (its DRM variant plays). */
+export const widevineMissing = (platform: string, components: Components | null): boolean => platform !== 'darwin' && components === null
+
+/**
+ * Says once per run that protected content does not play, when a page asks for Widevine on a copy that lacks it. `show` answers false when it had
+ * nowhere to say it: the next request tries again.
+ */
+export function protectedPlaybackAlert(): (missing: boolean, show: (message: string) => boolean) => void {
+  let said = false
+  return (missing, show) => {
+    if (!missing || said) return
+    said = show(t('widevine.cette-version-ne-lit-pas'))
   }
 }

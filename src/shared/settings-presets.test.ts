@@ -30,9 +30,9 @@ const presetValues = (preset: Preset, optionId: string): Partial<Settings> => {
 /** The settings once an option is chosen over `base`, written as the window writes them (through the reducer's cleaning). */
 const chosen = (preset: Preset, base: Settings, optionId: string): Settings => withPatch(base, presetChange(preset, base, optionId)?.patch ?? {})
 
-const STANDARD = { blockAds: true, blockTrackers: true, blockCookieBanners: false, blockMode: 'standard', blockCosmetic: true, blockScriptlets: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false }
-const RENFORCEE = { ...STANDARD, blockCookieBanners: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true }
-const STRICTE = { ...RENFORCEE, blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true }
+const STANDARD = { blockAds: true, blockTrackers: true, blockCookieBanners: false, blockMode: 'standard', blockCosmetic: true, blockScriptlets: false, blockThirdPartyCookies: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false, blockPings: false, trimReferer: false }
+const RENFORCEE = { ...STANDARD, blockCookieBanners: true, blockThirdPartyCookies: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true }
+const STRICTE = { ...RENFORCEE, blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true, blockPings: true, trimReferer: true }
 
 describe('what each option writes', () => {
   it('writes, for the protection, Standard then each level on top of the one before', () => {
@@ -119,7 +119,7 @@ describe('the defaults and the guide', () => {
     expect(PRESET_IDS.map((id) => presetOf(PRESETS[id], defaults()))).toEqual(['renforcee', 'equilibre', 'affiches', 'mini'])
   })
 
-  it('keep « Standard » what a profile had before « Renforcée » became the default, and the difference is the four settings of the new default', () => {
+  it('keep « Standard » what a profile had before « Renforcée » became the default, and the difference is the five settings of the new default', () => {
     expect(presetOf(PRESETS.protection, withPatch(defaults(), PROTECTION_OF_EARLIER_PROFILES))).toBe('standard')
     const added = Object.fromEntries(Object.entries(RENFORCEE).filter(([key, value]) => (STANDARD as Record<string, unknown>)[key] !== value))
     expect(added).toEqual(PROTECTION_OF_NEW_PROFILES)
@@ -207,7 +207,7 @@ describe('the notice', () => {
   it('counts the rows that changed, the switch of the ads and its alias as one, and gives the settings to light', () => {
     const toStandard = presetChange(PRESETS.protection, defaults(), 'standard')!
     const notice = presetNotice(toStandard.record, withPatch(defaults(), toStandard.patch))
-    expect(notice).toEqual({ count: 4, folded: 0, keys: ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] })
+    expect(notice).toEqual({ count: 5, folded: 0, keys: ['blockCookieBanners', 'blockThirdPartyCookies', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] })
     const off = withPatch(defaults(), { blockAds: false, blockTrackers: false })
     const on = presetChange(PRESETS.protection, off, 'renforcee')!
     expect(presetNotice(on.record, withPatch(off, on.patch)).count).toBe(1)
@@ -217,7 +217,7 @@ describe('the notice', () => {
   it('counts the rows folded under « Plus de réglages » apart, as the page says they are', () => {
     const change = presetChange(PRESETS.protection, defaults(), 'stricte')!
     const after = withPatch(defaults(), change.patch)
-    expect(presetNotice(change.record, after, (key) => key === 'blockScriptlets' || key === 'blockMode')).toMatchObject({ count: 3, folded: 2 })
+    expect(presetNotice(change.record, after, (key) => key === 'blockScriptlets' || key === 'blockMode')).toMatchObject({ count: 5, folded: 2 })
   })
 
   it('counts nothing once the choices came back to where they started', () => {
@@ -241,12 +241,12 @@ describe('the notice', () => {
   })
 
   it('counts apart, with the table of the window, every setting a preset writes but the one its row stands for', () => {
-    // Renforcée → Standard: the four settings of the new default; the cookie banners and the tracking parameters of the addresses are switches under
-    // the level of protection, GPC and the copied links wait in « Plus de réglages ». Stricte adds three, the fingerprint the only one at the top.
+    // Renforcée → Standard: the five settings of the new default; the cookie banners and the tracking parameters of the addresses are switches under
+    // the level of protection, the third-party cookies, GPC and the copied links wait in « Plus de réglages ». Stricte adds five, the fingerprint the only one at the top.
     const toStandard = presetChange(PRESETS.protection, defaults(), 'standard')!
-    expect(presetNotice(toStandard.record, withPatch(defaults(), toStandard.patch), inFold)).toMatchObject({ count: 4, folded: 2 })
+    expect(presetNotice(toStandard.record, withPatch(defaults(), toStandard.patch), inFold)).toMatchObject({ count: 5, folded: 3 })
     const toStricte = presetChange(PRESETS.protection, defaults(), 'stricte')!
-    expect(presetNotice(toStricte.record, withPatch(defaults(), toStricte.patch), inFold)).toMatchObject({ count: 3, folded: 2 })
+    expect(presetNotice(toStricte.record, withPatch(defaults(), toStricte.patch), inFold)).toMatchObject({ count: 5, folded: 4 })
     // Every tab loaded at the launch: its switch waits; one window only: the row of the preset is the windows of the last session, at the top.
     const allTabs = presetChange(PRESETS.lancement, defaults(), 'tous')!
     expect(presetNotice(allTabs.record, withPatch(defaults(), allTabs.patch), inFold)).toMatchObject({ count: 1, folded: 1 })
@@ -275,15 +275,15 @@ describe('the row of a preset in the window', () => {
     }
   })
 
-  it('draws for the level of protection the row of the blocker with its search id, three switches under it and the five others in « Plus de réglages »', () => {
+  it('draws for the level of protection the row of the blocker with its search id, three switches under it and the eight others in « Plus de réglages »', () => {
     expect(PRESETS.protection.row).toEqual({ searchKey: 'protectionLevel', settingKey: 'blockAds' })
     const atTop = presetKeys(PRESETS.protection).filter((key) => placementOf(key) === 'page')
     expect(atTop).toEqual(['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint'])
-    expect(presetKeys(PRESETS.protection).filter((key) => placementOf(key) === 'more').sort()).toEqual(['blockCosmetic', 'blockMode', 'blockScriptlets', 'sendGpc', 'stripCopiedLinks'])
+    expect(presetKeys(PRESETS.protection).filter((key) => placementOf(key) === 'more').sort()).toEqual(['blockCosmetic', 'blockMode', 'blockPings', 'blockScriptlets', 'blockThirdPartyCookies', 'sendGpc', 'stripCopiedLinks', 'trimReferer'])
   })
 
   it('watches every setting its options write, but the alias of the ads, which goes with its setting', () => {
-    expect(presetKeys(PRESETS.protection).sort()).toEqual(['blockAds', 'blockCookieBanners', 'blockCosmetic', 'blockMode', 'blockScriptlets', 'reduceFingerprint', 'sendGpc', 'stripCopiedLinks', 'stripTrackingParams'])
+    expect(presetKeys(PRESETS.protection).sort()).toEqual(['blockAds', 'blockCookieBanners', 'blockCosmetic', 'blockMode', 'blockPings', 'blockScriptlets', 'blockThirdPartyCookies', 'reduceFingerprint', 'sendGpc', 'stripCopiedLinks', 'stripTrackingParams', 'trimReferer'])
     expect(presetKeys(PRESETS.veille)).toEqual(['sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes'])
     expect(presetKeys(PRESETS.lancement)).toEqual(['restoreWindows', 'loadAllTabsAtLaunch'])
     expect(presetKeys(PRESETS.liens)).toEqual(['externalLinksInLittleArc', 'littleArcNewTabLinks'])

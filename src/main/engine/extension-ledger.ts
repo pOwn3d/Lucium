@@ -1,7 +1,10 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { replaceFileDurably } from '../durable-write'
-import { readTextBounded, SMALL_FILE_MAX_BYTES } from '../persist'
+import { readTextBounded, setAsideOrHold } from '../persist'
+
+/** What the ledger may hold, read and written. */
+export const LEDGER_MAX_BYTES = 8 * 1024 * 1024
 
 /**
  * The version each extension had the last time it was loaded in each profile, kept on disk. It is what tells a first load (the
@@ -11,6 +14,12 @@ export class ExtensionLedger {
   private versions: Record<string, string> | null = null
 
   constructor(private readonly path: string) {}
+
+  /** Every extension ever loaded in a profile and not removed since, those switched off or not loaded yet included. */
+  idsIn(profileId: string): string[] {
+    const prefix = `${profileId}:`
+    return Object.keys(this.load()).filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))
+  }
 
   versionOf(profileId: string, extensionId: string): string | undefined {
     return this.load()[`${profileId}:${extensionId}`]
@@ -79,7 +88,10 @@ export class ExtensionLedger {
     try {
       mkdirSync(dirname(this.path), { recursive: true })
       // Written aside and moved in place, so that a crash cannot leave half a file that would read as "never loaded".
-      replaceFileDurably(this.path, JSON.stringify(versions))
+      const text = JSON.stringify(versions)
+      // Never written larger than it is read: the next launch would set it aside and every grant would be lost.
+      if (Buffer.byteLength(text) > LEDGER_MAX_BYTES) throw new Error(`the ledger would pass ${LEDGER_MAX_BYTES} bytes; the file on disk is kept`)
+      replaceFileDurably(this.path, text)
     } catch (error) {
       console.warn(`[engine] cannot save ${this.path}:`, (error as Error).message)
     }
@@ -88,11 +100,15 @@ export class ExtensionLedger {
   private load(): Record<string, string> {
     if (this.versions) return this.versions
     try {
-      const parsed: unknown = JSON.parse(readTextBounded(this.path, SMALL_FILE_MAX_BYTES))
+      const parsed: unknown = JSON.parse(readTextBounded(this.path, LEDGER_MAX_BYTES))
       this.versions = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {}
     } catch (error) {
-      // No file yet is the first launch; a file that cannot be read is worth a word, and starts the ledger afresh.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn(`[engine] cannot read ${this.path}:`, (error as Error).message)
+      // A damaged file is kept beside the new one and said, like the other files of the application.
+      const { code, message } = error as NodeJS.ErrnoException
+      // Damaged content has no system code; a file the system refuses stays where it is.
+      // A folder under the name is not a file of ours: it stays, and the failed save is said.
+      if (code === undefined && statSync(this.path, { throwIfNoEntry: false })?.isFile()) setAsideOrHold(this.path, error, 'engine')
+      else if (code !== 'ENOENT') console.warn(`[engine] cannot read ${this.path}:`, message)
       this.versions = {}
     }
     return this.versions

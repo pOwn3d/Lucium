@@ -296,7 +296,8 @@ test('auto-archive: a tab of Today left aside longer than the delay is archived 
   // Two days without a look at page A; archiving set to "Jamais" (0): the tab must stay.
   const twoDaysAgo = Date.now() - 48 * 3600_000
   editStateOnDisk(dataDir, (state) => {
-    for (const tab of state.tabs) if (tab['id'] === stale.id) tab['lastActiveAt'] = twoDaysAgo
+    // Chosen, then left, two days ago: the delay runs from the later of the two.
+    for (const tab of state.tabs) if (tab['id'] === stale.id) Object.assign(tab, { lastActiveAt: twoDaysAgo, leftAt: twoDaysAgo })
     state.settings['autoArchiveHours'] = 0
   })
   running = await launchLucium({ dataDir })
@@ -311,7 +312,8 @@ test('auto-archive: a tab of Today left aside longer than the delay is archived 
 
   // The same tab, archiving after 12 hours: the pass made at launch archives it.
   editStateOnDisk(dataDir, (state) => {
-    for (const tab of state.tabs) if (tab['id'] === stale.id) tab['lastActiveAt'] = twoDaysAgo
+    // Chosen, then left, two days ago: the delay runs from the later of the two.
+    for (const tab of state.tabs) if (tab['id'] === stale.id) Object.assign(tab, { lastActiveAt: twoDaysAgo, leftAt: twoDaysAgo })
     state.settings['autoArchiveHours'] = 12
   })
   running = await launchLucium({ dataDir })

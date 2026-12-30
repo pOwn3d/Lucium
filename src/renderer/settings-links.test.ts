@@ -33,22 +33,22 @@ interface Link {
 
 /** Every `pane/anchor` the sources ask for, with the place it announces. */
 const LINKS: Readonly<Record<string, Link>> = {
-  'about/status': { from: 'Aide › État de Lucium… ; la notice d’une erreur interne (« Voir le journal »)', labels: ['menu.etat-d-lucium', 'app.voir-le-journal'], page: 'about', title: 'engine-status.etat-d-lucium', fold: true },
+  'about/status': { from: 'Aide › Dépannage › État de Lucium… ; la notice d’une erreur interne (« Voir le journal »)', labels: ['menu.etat-d-lucium', 'app.voir-le-journal'], page: 'about', title: 'engine-status.etat-d-lucium', fold: true },
   'about/icon': { from: '« Découvrir Lucium » : la carte « Icône de l’application » (« Régler »)', page: 'appearance', title: 'settings.icone-de-l-application' },
   'about/about': { from: 'chrome://settings/help, chrome://settings/about', page: 'about', title: 'about-settings.a-propos' },
   'tools/extensions': { from: 'Extensions › Gérer les extensions ; le menu d’une extension ; la page des extensions', labels: ['menu.gerer-les-extensions'], page: 'tools', title: 'settings.extensions' },
-  'keyboard/shortcuts': { from: 'la barre de commandes ; l’aide des raccourcis ; les raccourcis essentiels, aide des raccourcis coupée', page: 'keyboard', title: 'settings.section-raccourcis-clavier' },
+  'keyboard/shortcuts': { from: 'l’avis du premier ⌘S (« Changer ce raccourci ») ; la barre de commandes ; l’aide des raccourcis ; les raccourcis essentiels, aide des raccourcis coupée', page: 'keyboard', title: 'settings.section-raccourcis-clavier', labels: ['browser.changer-ce-raccourci'] },
   'general/guide': { from: 'Aide › Configuration rapide… ; la feuille d’import ; le premier lancement', page: 'home', title: 'guide.configuration-rapide' },
   'protection/lock': { from: 'le menu d’un espace (Verrouiller l’espace…) ; chrome://settings/passwords, gestionnaire coupé', labels: ['ctx.verrouiller-l-espace-2'], page: 'protection', title: 'lock-settings.verrouillage' },
   'appearance/panelsize': { from: 'la notice de la taille des panneaux (« Régler »)', labels: ['panel-size.regler'], page: 'appearance', title: 'panel-size.titre', fold: true },
   'navigation/links': { from: 'la mini-fenêtre ; le guide « Vous venez d’Arc »', page: 'navigation', title: 'little-arc-settings.mini-fenetre', fold: true },
-  'protection/permissions': { from: 'Infos et réglages du site (Autorisations) ; chrome://settings/content', page: 'protection', title: 'settings.sub-permissions' },
+  'protection/permissions': { from: 'Infos et réglages du site (Autorisations) ; chrome://settings/content', page: 'protection', title: 'settings.autorisations-memorisees' },
   'protection/sitedata': { from: 'la feuille « Effacer les données du site » (Réglages de l’effacement)', page: 'protection', title: 'site-data-settings.titre', fold: true },
   'protection/pageindex': { from: 'le panneau Historique, « Texte des pages » (« Réglages de l’index… »)', page: 'protection', title: 'page-text.recherche-dans-les-pages', fold: true },
   'protection/securitycheck': { from: '« Découvrir Lucium » : la carte « Vérification de sécurité » (« Régler »)', page: 'protection', title: 'security-check.title' },
   'tabs/tabcard': { from: '« Choisir les actions… », dans « ⋯ » de la carte de survol d’un onglet', page: 'tabs', title: 'tab-card.titre', fold: true },
   'profiles/autoarchive': { from: 'le clic droit de l’en-tête « Aujourd’hui » (Changer le délai d’archivage…)', labels: ['ctx.changer-le-delai-d-archivage'], page: 'profiles', title: 'settings-profiles.archiver-les-onglets-apres' },
-  'files/sync': { from: 'Aide › Synchronisation entre appareils…', labels: ['menu.synchronisation-entre-appareils'], page: 'files', title: 'settings.sub-sync' },
+  'files/sync': { from: 'Fichier › Importer et exporter › Synchronisation entre appareils…', labels: ['menu.synchronisation-entre-appareils'], page: 'files', title: 'settings.sub-sync' },
   'files/backups': { from: 'la feuille Sessions (« Réglages des copies… »)', page: 'files', title: 'backup-settings.copies-automatiques' },
   'files/downloads': { from: 'chrome://settings/downloads ; le clic droit du bouton des téléchargements', labels: ['ctx.reglages-des-telechargements'], page: 'files', title: 'download-settings.telechargements-et-lecture' },
   'navigation/engine': { from: 'chrome://settings/search, chrome://settings/searchengines', page: 'navigation', title: 'settings-profiles.moteur-de-recherche' }
@@ -158,7 +158,7 @@ describe('the links that open the Settings at a place', () => {
     expect(wrong).toEqual([])
   })
 
-  it('Aide › État de Lucium… opens « À propos et mises à jour », unfolds « Plus de réglages » and puts the focus on « État de Lucium »', async () => {
+  it('Aide › Dépannage › État de Lucium… opens « À propos et mises à jour », unfolds « Plus de réglages » and puts the focus on « État de Lucium »', async () => {
     const window = await openAt('about', 'status')
     expect(landing(window, 'status')).toEqual({ page: 'about', title: 'État de Lucium', hiddenInFold: false, inFold: true, focus: 'État de Lucium' })
     expect(window.querySelector('#status')?.classList.contains('pref-flash')).toBe(true)
@@ -170,7 +170,7 @@ describe('the links that open the Settings at a place', () => {
   it('a link to one line of the Settings lights that line, with the soft accent, for 1.5 s, and keeps the colour with reduced motion', async () => {
     const window = await openAt('profiles', 'autoarchive')
     const row = window.querySelector('.pref-row[data-setting~="autoArchiveHours"]')
-    expect(row, 'the line « Archiver les onglets du jour inactifs »').not.toBeNull()
+    expect(row, 'the line « Archiver les onglets d’Aujourd’hui inactifs »').not.toBeNull()
     expect(row!.classList.contains('pref-flash')).toBe(true)
     expect(FLASH_MS).toBe(1500)
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'settings.css'), 'utf8')

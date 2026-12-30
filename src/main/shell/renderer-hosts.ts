@@ -4,6 +4,7 @@
 // extension or of a tab.
 
 import { execFile } from 'node:child_process'
+import { basename } from 'node:path'
 import { webContents as allWebContents, type Session, type WebContents } from 'electron'
 import { contentsHost, type RendererHost } from '@shared/processes'
 import { isSurfaceLocked } from './surface-guard'
@@ -17,6 +18,16 @@ export interface RendererInventoryInput {
   renderers: readonly number[]
   /** The name of a tab of the group on this origin, for the service worker of a site. */
   tabOnOrigin: (origin: string) => string | undefined
+  /** The profile a session is of (`profileReader`): an extension's row can then be acted on. */
+  profileOf?: (session: Session) => string | undefined
+}
+
+/** Which of these profiles a session is, by its folder (`Partitions/profile-<id>`, in lower case on the disk). A session is never made by asking. */
+export function profileReader(ids: readonly string[]): (session: Session) => string | undefined {
+  return (session) => {
+    const folder = basename(session.storagePath ?? '').toLowerCase()
+    return ids.find((id) => folder === `profile-${id}`.toLowerCase())
+  }
 }
 
 /** The command lines of these processes, from which the Chromium id of a renderer is read. Some output even when one of them is gone. The system's ps, by its absolute path: never one found on a PATH. */
@@ -47,8 +58,14 @@ function extensionName(ses: Session, url: string): string | undefined {
   return ses.extensions.getExtension(new URL(url).hostname)?.name
 }
 
-function hostOfWorker(ses: Session, scope: string, tabOnOrigin: (origin: string) => string | undefined): RendererHost {
-  if (scope.startsWith('chrome-extension://')) return contentsHost({ url: scope, surface: false, extension: extensionName(ses, scope), persistent: true })
+/** An extension's host with what names it for an action: its id and its profile. Any other host as it is. */
+function identified(host: RendererHost, ses: Session, url: string, profileOf: RendererInventoryInput['profileOf']): RendererHost {
+  const profileId = host.kind === 'extension' ? profileOf?.(ses) : undefined
+  return host.kind === 'extension' && profileId !== undefined ? { ...host, id: new URL(url).hostname, profileId } : host
+}
+
+function hostOfWorker(ses: Session, scope: string, { tabOnOrigin, profileOf }: Pick<RendererInventoryInput, 'tabOnOrigin' | 'profileOf'>): RendererHost {
+  if (scope.startsWith('chrome-extension://')) return identified(contentsHost({ url: scope, surface: false, extension: extensionName(ses, scope), persistent: true }), ses, scope, profileOf)
   if (!ses.isPersistent()) return { kind: 'worker', private: true }
   const owner = URL.canParse(scope) ? tabOnOrigin(new URL(scope).origin) : undefined
   return { kind: 'worker', ...(owner ? { owner } : {}) }
@@ -80,11 +97,11 @@ export async function rendererHosts(input: RendererInventoryInput, readCommandLi
       for (const frame of framesOf(wc)) if (frame.osProcessId > 0) osPidOf.set(frame.processId, frame.osProcessId)
       if (input.pages.has(pid) || hosts.has(pid)) continue
       const url = wc.getURL()
-      found.push([pid, contentsHost({ url, surface: isSurfaceLocked(wc), extension: extensionName(wc.session, url), persistent: wc.session.isPersistent() })])
+      found.push([pid, identified(contentsHost({ url, surface: isSurfaceLocked(wc), extension: extensionName(wc.session, url), persistent: wc.session.isPersistent() }), wc.session, url, input.profileOf)])
     }
     for (const [pid, host] of found) add(pid, host)
     for (const ses of sessions) {
-      for (const info of Object.values(ses.serviceWorkers.getAllRunning())) workers.push({ clientId: info.renderProcessId, host: hostOfWorker(ses, info.scope, input.tabOnOrigin) })
+      for (const info of Object.values(ses.serviceWorkers.getAllRunning())) workers.push({ clientId: info.renderProcessId, host: hostOfWorker(ses, info.scope, input) })
     }
   } catch (error) {
     console.warn('[task manager] the renderers that are not tabs could not all be named:', (error as Error).message)

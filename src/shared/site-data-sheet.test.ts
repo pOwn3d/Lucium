@@ -52,11 +52,11 @@ describe('what the sheet opens with', () => {
     expect(sheetStart(null, settings(), { private: false }).http).toBe(false)
   })
 
-  it('starts from the choices remembered, and offers no history in a private window', () => {
+  it('starts from the choices remembered, and offers neither history nor settings of the site in a private window', () => {
     const remembered = settings({ siteDataTypes: ['cookies', 'history'], siteDataSubdomains: true, siteDataReload: false, siteDataAutoClose: false })
     expect(sheetStart('https://example.com/', remembered, { private: false })).toMatchObject({ types: ['cookies', 'history'], subdomains: true, reload: false, autoClose: false })
     expect(sheetStart('https://example.com/', remembered, { private: true }).types).toEqual(['cookies'])
-    expect(offeredSiteDataTypes(true)).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
+    expect(offeredSiteDataTypes(true)).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history' && type !== 'siteSettings'))
     expect(offeredSiteDataTypes(false)).toEqual([...SITE_DATA_TYPES])
   })
 })

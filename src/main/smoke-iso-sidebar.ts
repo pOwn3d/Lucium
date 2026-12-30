@@ -6,6 +6,7 @@
 // Real mouse and keyboard input (sendInputEvent) drives the clicks, the hover and the typing. The native drag session of the operating system
 // cannot be driven by synthetic input: the drag and drop events themselves are dispatched on the real elements (smoke-sidebar.ts does the same).
 
+import { t } from '@shared/i18n'
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -251,13 +252,15 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('a row the pointer is not on has none', crossHidden === 'none', crossHidden)
   check('and no pin button', await evaluate<boolean>(`!${row('Trois')}.querySelector('[title*="pingler"], [aria-label*="pingler"]')`))
   const crossTitle = await evaluate<string>(`${row('Trois')}.querySelector('.tab-close').getAttribute('title')`)
-  check('the tooltip of the cross of a Today tab says it archives', crossTitle === 'Archiver cet onglet', crossTitle)
+  check('the tooltip of the cross of a Today tab says it archives', crossTitle === 'Fermer cet onglet', crossTitle)
   const pinnedCrossTitle = await evaluate<string>(`${row('Épinglé libre')}.querySelector('.tab-close').getAttribute('title')`)
   check('and that of a pinned tab makes it clear it is pinned and recoverable from the archive', pinnedCrossTitle.includes('épinglé') || pinnedCrossTitle.includes('pinned'), pinnedCrossTitle)
   const archivedBefore = store.get().archive.length
+  // It is said once a session: a tab closed by an earlier check had it.
+  browser.closeNoticeShown = false
   await clickAt(cross!.x + cross!.w / 2, cross!.y + cross!.h / 2)
   check('a click on the cross archives the tab', !tabsOf().some((t) => t.customTitle === 'Trois') && store.get().archive.length === archivedBefore + 1, String(store.get().archive.length - archivedBefore))
-  check('and shows the toast that undoes it', browser.snapshot().toast?.action === 'Annuler')
+  check('and shows the toast that undoes it', browser.snapshot().toast?.message === t('browser.onglet-archive') && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
   // The notice is drawn by the view of the messages (§ 4.9), laid at the foot of the page area.
   const messages = () => (browser as unknown as { messagesView: { current(): WebContentsView | null } | null }).messagesView?.current() ?? null
   const laidOut = (): Electron.Rectangle | undefined => {
@@ -341,8 +344,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   await park()
   check('the folder stays open after its rename (the double-click does not fold it twice)', store.get().folders.find((f) => f.id === folder.id)?.collapsed === false)
 
-  // ======== "Tout archiver" lives in the Today header ========
-  // The header of Today is a row of its own now (the title, then « Ranger » and « Tout archiver » at the right): the old line under it, which shortened when the pointer came, is gone.
+  // ======== "Tout fermer" lives in the Today header ========
+  // The header of Today is a row of its own now (the title, then « Ranger » and « Tout fermer » at the right): the old line under it, which shortened when the pointer came, is gone.
   const headBox = await rect('.today-head')
   const clearBox = await rect('.today-all')
   // Something is pinned here: the 1 px line of the spec (§ 5.1) lies between the pinned part and Today, its margin 4 px on each side, and the header under it is 28 px.
@@ -350,7 +353,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('the Today header is a row of the sidebar, 28 px high, under a line of 1 px that ends what is pinned', within(headBox, sidebar) && near(headBox?.h, 28) && !!divider && near(divider.h, 1) && near(divider.w, SIDEBAR_WIDTH - 16 - 8) && divider.y < headBox!.y, `${fmt(headBox)} / ${fmt(divider)}`)
   const todayCount = await evaluate<{ title: string; count: string; bubble: string }>(`(() => { const c = document.querySelector('.today-count'); return { title: document.querySelector('.today-title')?.textContent ?? '', count: c?.querySelector('.today-count-words')?.textContent ?? '', bubble: c?.getAttribute('title') ?? '' } })()`)
   check('it reads « Aujourd’hui » then the count of the tabs of Today, with no folder of Today here to count: no bubble', todayCount.title === 'Aujourd’hui' && todayCount.count === `${todayRows.length} onglets` && todayCount.bubble === '', JSON.stringify(todayCount))
-  check('the current action is the Today header button "Tout archiver", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
+  check('the current action is the Today header button "Tout fermer", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
   check('and there is no legacy per-line or per-header clear button in this runtime', await evaluate<boolean>(`!document.querySelector('.section-divider .space-clear') && !document.querySelector('.space-header .space-clear')`))
   await park()
 
@@ -452,7 +455,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const sleeping = await evaluate<{ icon: string; title: string; awakeTitle: string; row: string }>(`({ icon: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-icon > :not(.tab-moon)')).opacity, title: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-title')).color, awakeTitle: getComputedStyle(${row('Trois')}.querySelector('.tab-title')).color, row: getComputedStyle(${row('Dans le dossier')}).opacity })`)
   check('a sleeping tab has its icon dimmed and its title in the colour of any title (spec § 5.2), not its row', Number(sleeping.icon) < 1 && sleeping.title === sleeping.awakeTitle && sleeping.row === '1', JSON.stringify(sleeping))
   const moon = await evaluate<{ box: Box | null; bubble: string; pill: number | null }>(`(() => { const icon = ${row('Dans le dossier')}.querySelector('.tab-icon'); const moon = icon.querySelector('.tab-moon'); const r = moon?.getBoundingClientRect(); const i = icon.getBoundingClientRect(); return { box: r ? { x: +(r.x - i.x).toFixed(2), y: +(r.y - i.y).toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } : null, bubble: icon.getAttribute('title') ?? '', pill: moon ? Number(getComputedStyle(moon).opacity) : null } })()`)
-  check('it wears a moon of 12 px at the bottom right of its icon, at full strength, and the icon says what it means', !!moon.box && near(moon.box.w, 12) && near(moon.box.h, 12) && moon.box.x > 8 && moon.box.y > 8 && moon.pill === 1 && moon.bubble === frenchSpaces('En veille : se recharge à l’ouverture'), JSON.stringify(moon))
+  check('it wears a moon of 12 px at the bottom right of its icon, at full strength, and the icon says what it means', !!moon.box && near(moon.box.w, 12) && near(moon.box.h, 12) && moon.box.x > 8 && moon.box.y > 8 && moon.pill === 1 && moon.bubble === frenchSpaces('En veille : s’actualise à l’ouverture'), JSON.stringify(moon))
   check('and the tab on screen wears none', await evaluate<boolean>(`!${row('Un')}.querySelector('.tab-moon')`))
 
   // The media player at the foot of the sidebar has its own file: smoke-iso-media.ts.

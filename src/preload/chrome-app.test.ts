@@ -7,7 +7,8 @@ vi.mock('electron', () => ({ contextBridge }))
 
 const g = globalThis as Record<string, any>
 const proc = process as unknown as { contextIsolated?: boolean }
-const before = { isolated: proc.contextIsolated }
+const before = { isolated: proc.contextIsolated, platform: process.platform }
+const runOn = (name: NodeJS.Platform): void => void Object.defineProperty(process, 'platform', { value: name, configurable: true })
 
 /** Loads the preload as a page would, and gives back the function it handed to the main world. */
 async function load(): Promise<() => void> {
@@ -29,6 +30,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   proc.contextIsolated = before.isolated
+  runOn(before.platform)
   delete g['chrome']
   delete g['location']
   vi.restoreAllMocks()
@@ -127,13 +129,16 @@ describe('a document without context isolation (an offscreen document of an exte
     expect(console.warn).not.toHaveBeenCalled()
   })
 
-  it('keeps both in a page that has isolation, a tab', async () => {
+  // The third call is the watch of a refused protected playback, which macOS does not need (its build carries Widevine).
+  it.each([['darwin', 2], ['win32', 3], ['linux', 3]] as const)('keeps them in a page that has isolation, a tab (%s: %i calls)', async (system, calls) => {
+    runOn(system)
     proc.contextIsolated = true
     await load()
-    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(2)
+    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(calls)
   })
 
   it('still tries where the renderer does not say (no `contextIsolated` at all), and says why when Electron refuses', async () => {
+    runOn('darwin')
     proc.contextIsolated = undefined
     refuse()
     await import('./chrome-app')

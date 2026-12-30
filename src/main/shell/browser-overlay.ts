@@ -318,6 +318,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'tabcycle') this.dropCycle()
     // The page was put away for the veil: it comes back where it was.
     if (closing.panel === 'splitdrop') this.layout()
+    // « Reprendre où vous en étiez ? » was answered, or left: the pages that waited for it load.
+    if (closing.panel === 'restore') this.releaseHeld()
     // A split view that was waiting for its other page is given up with the command bar (Escape: one page, no tab added).
     if (closing.panel === 'commandbar') this.pendingSplit = null
     if (closing.panel === 'plus') this.publish()
@@ -481,13 +483,25 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.cycle) this.cycleKey({ ...key, code: physicalKey(key) })
   }
 
-  protected startCycle(direction: 1 | -1, accelerator: string): boolean {
+  /** The tabs in the order they were last used, as the panel of ⌃Tab shows them. */
+  private recentCards() {
     const state = this.store.get()
     // A tab lives in one window at a time: the ones another window shows are not this window's to go to.
     const elsewhere = new Set([...this.group].filter((b) => b !== this).flatMap((b) => visibleTabIds(b.store.get())))
     const source = this.thumbnailSource
     // Over the lock screen the panel would show the titles and pictures of what the lock hides: it is made from the state the interface is given.
-    const cards = visibleRecentCards(state, getLockService()?.view(), { exclude: elsewhere, usedAt: this.usedAt, ...(source ? { thumb: (tabId: string) => source.get(tabId) } : {}) })
+    return visibleRecentCards(state, getLockService()?.view(), { exclude: elsewhere, usedAt: this.usedAt, ...(source ? { thumb: (tabId: string) => source.get(tabId) } : {}) })
+  }
+
+  /** Onglets › « Onglet suivant (utilisation récente) » and « précédent » chosen in the menu: no key is held, so the tab is shown at once, without the panel. */
+  goToRecentTab(direction: 1 | -1): void {
+    const cards = this.recentCards()
+    const index = firstSelection(cards.length, direction)
+    if (index !== null) this.dispatch({ type: 'tab/select', id: cards[index]!.id })
+  }
+
+  protected startCycle(direction: 1 | -1, accelerator: string): boolean {
+    const cards = this.recentCards()
     const index = firstSelection(cards.length, direction)
     // One tab (or none): there is nowhere to go, and the key is spent all the same.
     if (index === null) return true

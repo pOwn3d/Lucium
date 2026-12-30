@@ -56,7 +56,7 @@ html.private .shell {
 .tb-button:hover:not(:disabled) { background: var(--tb-hover); }
 /* A disabled glyph is a dimmer glyph (25 %), not a faded button: the global disabled opacity does not apply here. */
 .tb-button:disabled, .tb-link:disabled { opacity: 1; color: var(--tb-icon-off); }
-/* « Vider le cache et recharger »: unavailable it keeps its tooltip, so it is not `disabled`; at work its icon is the accent and a thin bar slides under it. */
+/* « Vider le cache du site et actualiser »: unavailable it keeps its tooltip, so it is not `disabled`; at work its icon is the accent and a thin bar slides under it. */
 .tb-button.tb-purge[aria-disabled='true'] { color: var(--tb-icon-off); background: none; }
 .tb-button.tb-purge.clearing { position: relative; color: var(--accent); }
 .tb-purge.clearing::after { content: ''; position: absolute; left: 6px; bottom: 2px; width: 7px; height: 2px; border-radius: 1px; background: var(--accent); animation: tb-purge 0.9s ease-in-out infinite alternate; }
@@ -86,16 +86,17 @@ html.private .shell {
 /* The field of the address (design handoff § 6.2): 30 px, radius 8, the surface of the tokens with a line, aligned to the left, whatever the colour of the bar
    (a page's `theme-color` tints the bar around it, never the field). The host is 13 px semi-bold, the path 13 px regular in the tertiary text. */
 .tb-address-inner { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-width: 0; height: 30px; padding: 0 var(--e-1) 0 var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
-/* « Infos et réglages du site » at the start of the field; for a page that is not safe, the warning and « Non sécurisé » on the same button, in the danger ink. */
+/* « Infos et réglages du site » at the end of the field (at its start for a page that is not safe); for a page that is not safe, the warning and « Non sécurisé » on the same button, in the danger ink. */
 .tb-address-inner .tb-control { width: 24px; height: 22px; border-radius: 6px; background: var(--surface-2); color: var(--texte-2); }
 .tb-address-inner .tb-control:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-address-inner .tb-control[data-insecure] { display: inline-flex; align-items: center; gap: var(--e-1); width: auto; padding: 0 var(--e-1); background: var(--danger-doux); color: var(--danger); }
 .tb-address-inner .tb-control .tb-insecure { padding: 0; background: none; }
-/* The field keeps to the middle of its room on a wide window; with the whole address (« show the full URL ») it takes it all. */
-.tb-address-inner:not(:has(.tb-rest)) { max-width: 520px; }
 .tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; margin-left: auto; color: var(--texte-2); }
 .tb-link:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-link:disabled { color: var(--texte-3); }
+.tb-star.on, .tb-star.on:hover { color: var(--accent); }
+.tb-key, .tb-key:hover:not(:disabled) { background: var(--accent-doux); color: var(--accent); }
+:is(.tb-star, .tb-key) + .tb-link { margin-left: 0; }
 /* « Navigation privée » with the mask, before the address, of a private window or tab (a label, not a dot: design handoff § 6.3). */
 .tb-chip { display: none; flex: none; align-items: center; gap: var(--e-1); height: 20px; padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
 html.private .tb-chip, .tb-chip.on { display: inline-flex; }
@@ -142,22 +143,56 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .page-toolbar { container: toolbar / inline-size; }
 /* The field of the address is measured on its own: the menu button, the buttons of the system and the pinned extensions narrow it in a bar of the same width. */
 .tb-address { container: address / inline-size; }
+@container address (max-width: 410px) {
+  /* Beside « Non sécurisé » the words of the mask go sooner. */
+  .tb-address-inner:where(:has(.tb-insecure)) .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }
+}
 @container address (max-width: 360px) {
   /* The mask alone: the words stay read by a screen reader. */
   .tb-address-inner .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }
 }
-@container address (max-width: 280px) {
+@container address (max-width: 305px) {
   /* A page that is not safe keeps its warning sign; the words give their room to the host and « Copier l'adresse », and stay read by a screen reader. */
   .tb-address-inner { position: relative; }
   .tb-address-inner .tb-insecure { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
-/* A field too narrow for « Copier l'adresse » (its shortcut and the menu keep it): never left under the button next to the field. */
-@container address (max-width: 150px) {
-  .tb-address-inner:has(.tb-zoom) .tb-link { display: none; }
+/* The shield never leaves the field, whatever its width and whatever else is in it: every other mark gives way before it is pushed out, and the address keeps some 24 px
+   as long as one of them is left. Each width is what the marks still there need (the sweep of address-room.test.ts holds them to it). The order: the star, « Copier l'adresse »,
+   the zoom (⌘0 and the menu keep them), the key of a password (the panel of the passwords asks too), then the mask of a private page. */
+@container address (max-width: 220px) {
+  /* Two marks or more among the mask, the zoom and the key. */
+  .tb-address-inner:has(.tb-zoom):has(.tb-key) .tb-link:not(.tb-key),
+  :is(html.private .tb-address-inner, .tb-address-inner:has(.tb-chip.on)):has(.tb-zoom, .tb-key) .tb-link:not(.tb-key) { display: none; }
 }
+@container address (max-width: 190px) {
+  .tb-address-inner .tb-star { display: none; }
+  :is(html.private .tb-address-inner, .tb-address-inner:has(.tb-chip.on)):has(.tb-key) .tb-zoom { display: none; }
+}
+@container address (max-width: 160px) {
+  .tb-address-inner:has(.tb-zoom, .tb-key, .tb-chip.on) .tb-link:not(.tb-key), html.private .tb-address-inner .tb-link:not(.tb-key) { display: none; }
+  .tb-address-inner:has(.tb-key, .tb-chip.on) .tb-zoom, html.private .tb-address-inner .tb-zoom { display: none; }
+}
+@container address (max-width: 140px) {
+  html.private .tb-address-inner .tb-key, .tb-address-inner:has(.tb-chip.on) .tb-key { display: none; }
+}
+@container address (max-width: 120px) {
+  .tb-address-inner .tb-zoom { display: none; }
+}
+/* A field too narrow for « Copier l'adresse » (its shortcut and the menu keep it): never left under the button next to the field. */
 @container address (max-width: 110px) {
   .tb-address-inner .tb-link { display: none; }
 }
+/* The mask and the shield alone no longer fit: the words stay read by a screen reader. */
+@container address (max-width: 80px) {
+  .tb-address-inner { position: relative; }
+  .tb-address-inner .tb-chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* The shield alone, edge to edge. */
+@container address (max-width: 60px) {
+  .tb-address-inner { gap: 0; padding: 0; }
+}
+/* The narrowest field holds the shield (24 px and the two lines): the groups of buttons give way for it below. Under the buttons of the system the whole field goes instead (window-controls.css). */
+:root:not([data-controls='overlay']) .tb-address { min-width: 26px; }
 /* They give their room up before the buttons of the bar as it was: those a person added first, then capture, downloads and split view. All stay in « Plus d'actions ». */
 /* « Vider le cache » is the first to leave for « ⋯ »: before the buttons a person added give way, and before capture. */
 @container toolbar (max-width: 640px) {
@@ -172,6 +207,10 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 @container toolbar (max-width: 460px) {
   .tb-button.tb-action { display: none; }
 }
+/* The pinned icons, where hardly one fits: « Extensions » next to them opens the same list. */
+@container toolbar (max-width: 395px) {
+  .tb-right:has(.tb-extensions) .tb-actions { display: none; }
+}
 @container toolbar (max-width: 340px) {
   .tb-address { margin: 0 var(--e-1); }
   .tb-address-inner .tb-link, .tb-address-inner .tb-conn.lock, .tb-right .tb-rule { display: none; }
@@ -181,9 +220,16 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
   /* Reload put after the address (« Personnaliser la barre d'outils… ») gives way at the same width. */
   .tb-right .tb-reload, .tb-right .tb-purge { display: none; }
 }
-@container toolbar (max-width: 190px) {
-  /* The mark of a page that is not safe never leaves. */
-  .tb-address-inner .tb-control:not([data-insecure]) { display: none; }
+/* The shield stays in the narrowest bar: the gaps close, then the buttons of the left give it their room, all but the first, then that one. */
+@container toolbar (max-width: 275px) {
+  .tb-address { margin: 0; }
+  .tb-right { gap: 0; }
+}
+@container toolbar (max-width: 220px) {
+  .tb-left .tb-button:not(:first-child) { display: none; }
+}
+@container toolbar (max-width: 122px) {
+  .tb-left { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }

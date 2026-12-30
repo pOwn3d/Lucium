@@ -180,3 +180,110 @@ struct PageShareTests {
         #expect(PageShare.pdfFileName(title: "  ", fallback: "") == "téléchargement.pdf", "an empty fallback is still a name")
     }
 }
+
+@Suite("The list of downloads that is kept")
+struct DownloadsKeptTests {
+    private func list() -> DownloadList {
+        var list = DownloadList()
+        list.begin(id: "a", source: "files.example")
+        list.begin(id: "b", source: "files.example", isPrivate: true)
+        list.begin(id: "c", source: "files.example")
+        list.finish(id: "c")
+        return list
+    }
+
+    @Test func nothingOfAPrivateTabIsKept() {
+        #expect(list().kept.map(\.id) == ["c", "a"])
+        var closed = list()
+        closed.forgetPrivate()
+        #expect(closed.items.map(\.id) == ["c", "a"])
+    }
+
+    @Test func aLineThatWasRunningComesBackFailedAndResumesOnlyWithItsData() {
+        let restored = DownloadList(restoring: list().items) { $0 == "a" }
+        #expect(restored.items.map(\.id) == ["c", "a"])
+        #expect(restored.item("a")?.phase == .failed)
+        #expect(restored.item("a")?.canResume == true)
+        #expect(restored.item("c")?.phase == .finished)
+        #expect(DownloadList(restoring: list().items) { _ in false }.item("a")?.canResume == false)
+    }
+
+    @Test func onlyAFailedLineCanBeGivenWhatResumingNeeds() {
+        var list = list()
+        list.canBeResumed(id: "c")
+        #expect(list.item("c")?.canResume == false)
+        list.fail(id: "a", message: "cut", canResume: false)
+        list.canBeResumed(id: "a")
+        #expect(list.item("a")?.canResume == true)
+    }
+
+    @Test func theQuestionSaysNoSizeWhenTheServerAnnouncedNone() {
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: -1, spaceId: "s").bytes == nil)
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42, spaceId: "s").bytes == 42)
+    }
+
+    @Test func theQuestionKeepsTheSpaceOfThePageThatAsked() {
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42, spaceId: "work").spaceId == "work")
+    }
+}
+
+@Suite("When the list of downloads is written again")
+struct DownloadsWriteTests {
+    @Test func onAChangeOfTheLinesAndNotOfTheBytes() {
+        var list = DownloadList()
+        list.begin(id: "a", source: "files.example")
+        var next = list
+        next.progress(id: "a", received: 10, total: 100)
+        #expect(!next.differsOnDisk(from: list))
+        next.finish(id: "a")
+        #expect(next.differsOnDisk(from: list))
+        var secret = list
+        secret.begin(id: "p", source: "files.example", isPrivate: true)
+        #expect(!secret.differsOnDisk(from: list))
+    }
+}
+
+@Suite("Whose file a line of the list is")
+struct DownloadOwnershipTests {
+    private func failed(_ id: String, in list: inout DownloadList, name: String = "report.pdf", canResume: Bool = false) {
+        list.begin(id: id, source: "example.com")
+        list.named(id: id, fileName: name)
+        list.fail(id: id, message: "offline", canResume: canResume)
+    }
+
+    @Test func aLineWhosePartialFileWentOwnsNothingAndStillSaysItsName() {
+        var list = DownloadList()
+        failed("a", in: &list)
+        #expect(list.item("a")?.holdsFile == true)
+        let before = list
+        list.lostFile(id: "a")
+        #expect(list.item("a")?.holdsFile == false)
+        #expect(list.item("a")?.fileName == "report.pdf")
+        #expect(list.differsOnDisk(from: before), "the next run must know it too")
+    }
+
+    @Test func aNewFileOfTheSameNameTakesItFromTheOlderLine() {
+        var list = DownloadList()
+        failed("old", in: &list, canResume: true)
+        list.begin(id: "new", source: "example.com")
+        list.named(id: "new", fileName: "Report.PDF")
+        #expect(list.item("old")?.holdsFile == false)
+        #expect(list.item("old")?.canResume == false, "resuming would write over the new file")
+        #expect(list.item("new")?.holdsFile == true)
+    }
+
+    @Test func aListOfAnEarlierVersionGivesNoFileToALineThatHadFailedForGood() throws {
+        func line(_ id: String, _ name: String, _ phase: String, canResume: Bool = false) -> String {
+            #"{"id":"\#(id)","fileName":"\#(name)","source":"a.example","spaceId":"","phase":"\#(phase)","receivedBytes":1,"totalBytes":2,"canResume":\#(canResume),"isPrivate":false}"#
+        }
+        let json = "[" + [line("done", "a.pdf", "finished"), line("lost", "a.pdf", "failed"), line("dead", "b.pdf", "failed"),
+                          line("held", "c.pdf", "failed", canResume: true), line("running", "d.pdf", "running"),
+                          line("older", "d.pdf", "finished")].joined(separator: ",") + "]"
+        let kept = try JSONDecoder().decode([DownloadItem].self, from: Data(json.utf8))
+        let list = DownloadList(restoring: kept) { $0 == "held" }
+        #expect(list.items.filter(\.holdsFile).map(\.id) == ["done", "held", "running"])
+        // Written back and read again, the line that was running still has its partial file.
+        let again = DownloadList(restoring: list.kept) { $0 == "held" }
+        #expect(again.items.filter(\.holdsFile).map(\.id) == ["done", "held", "running"])
+    }
+}

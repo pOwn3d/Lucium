@@ -4,7 +4,7 @@ import { formatWhen } from './engine-status'
 import { FEATURES, featurePatch, isFeatureOn } from './features'
 import { setLanguage } from './i18n'
 import { defaultSettings, type Settings } from './model'
-import { buildProblemReport, EXTENSION_LINES_BUDGET, EXTENSION_LINES_MAX, EXTENSION_TEXT_MAX, PROBLEM_REPORT_MAX, PROBLEM_REPORT_REQUEST, PROBLEM_SITE_URLS, reportFileName, type ProblemReportInput } from './problem-report'
+import { buildProblemReport, EXTENSION_LINES_BUDGET, EXTENSION_LINES_MAX, EXTENSION_TEXT_MAX, KEPT_LINES_BUDGET, PROBLEM_REPORT_MAX, PROBLEM_REPORT_REQUEST, PROBLEM_SITE_URLS, reportFileName, type ProblemReportInput } from './problem-report'
 import { frenchSpaces } from './french-typography'
 
 const NOW = new Date(2026, 10, 7, 21, 49).getTime()
@@ -24,6 +24,7 @@ const input = (over: Partial<ProblemReportInput> = {}): ProblemReportInput => ({
   ],
   settings: defaultSettings(),
   log: ['2026-11-07T10:00:00.000Z [site] the data of shop.example was not erased', '2026-11-07T10:01:00.000Z [state] cannot read state.json'],
+  kept: [],
   ...over
 })
 
@@ -206,5 +207,24 @@ describe('the page of the site', () => {
 
   it('is asked for with a request that carries no address', () => {
     expect(PROBLEM_REPORT_REQUEST).toEqual({ panel: 'problemreport' })
+  })
+})
+
+describe('the journal of the earlier launches in the report', () => {
+  const kept = Array.from({ length: 300 }, (_, i) => `2026-11-06T10:00:00.000Z [state] TypeError via index.js:${i}:1`)
+
+  it('comes before the lines of this launch, its newest lines within its share, and leaves them their room', () => {
+    const log = Array.from({ length: 50 }, (_, i) => `2026-11-07T10:00:00.000Z [a] ${i} ${'x'.repeat(280)}`)
+    const report = buildProblemReport(input({ kept, log }))
+    expect(report.length).toBeLessThanOrEqual(PROBLEM_REPORT_MAX)
+    const earlier = report.slice(report.indexOf('Journal gardé'), report.indexOf('Journal des erreurs'))
+    expect(earlier).toContain('index.js:299:1')
+    expect(earlier).not.toContain('index.js:0:1')
+    expect(earlier.length).toBeLessThanOrEqual(KEPT_LINES_BUDGET + 2)
+    expect(report).toContain('[a] 49 ')
+  })
+
+  it('is not there when the earlier launches left nothing', () => {
+    expect(buildProblemReport(input())).not.toContain('Journal gardé')
   })
 })

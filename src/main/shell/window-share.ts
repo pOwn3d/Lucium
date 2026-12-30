@@ -3,7 +3,8 @@
 // passage mode sends the clicks of the view to the shared window (Accessibility, see window-share-native.ts). The frames stay in memory: nothing
 // is recorded, written to disk or sent. Built by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts).
 
-import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, webContents, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { guardOwnSession } from '../engine/session-hooks'
 import {
   WINDOW_SHARE_CHANNEL,
   capturableWindows,
@@ -19,8 +20,10 @@ import {
   type WindowExclusions
 } from '@shared/window-share'
 import { DEFAULT_BRUSH, isBrush, isEditCommand, type Brush, type DrawAction } from '@shared/window-share-draw'
-import { PASS_SHORTCUT, isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
+import { pageShortcut } from '@shared/page-annotate'
+import { isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
 import { shortcutUncertainHere } from './shortcut-delivery'
+import { focusedContents } from './focused-contents'
 import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
@@ -102,6 +105,8 @@ export class WindowShare {
   private shortcutHeld = false
   /** ⌥⌘P is not held because the annotation of a page, which has the same shortcut, holds it. */
   private shortcutOwn = false
+  /** ⌥⌘P as this system holds it. */
+  private readonly passKeys = pageShortcut(currentPlatform().id)
   /** A click is being sent: the next one waits for it (and for CLICK_QUIET_MS after it). */
   private clicking = false
   private quietUntil = 0
@@ -109,7 +114,9 @@ export class WindowShare {
 
   constructor(private readonly deps: WindowShareDeps) {
     // Only the page of the view is given the window that was chosen: not a frame inside it, nor another page that would live in its partition.
-    session.fromPartition(VIEW_PARTITION).setDisplayMediaRequestHandler((request, callback) => {
+    const own = session.fromPartition(VIEW_PARTITION)
+    guardOwnSession(own, ['display-capture'])
+    own.setDisplayMediaRequestHandler((request, callback) => {
       const source = sourceForView(this.source, request.frame, this.view !== null && !this.view.isDestroyed() ? this.view.webContents.mainFrame : null)
       callback(source ? { video: { id: source.id, name: source.name } } : null)
     })
@@ -161,7 +168,7 @@ export class WindowShare {
       return
     }
     // The keyboard is given back to this window (and the page inside it) when the palette closes. Read before the new window takes it.
-    this.opener = { win: BrowserWindow.getFocusedWindow(), contents: webContents.getFocusedWebContents() }
+    this.opener = { win: BrowserWindow.getFocusedWindow(), contents: focusedContents() }
     const win = new BrowserWindow({
       // A popover of Lucium without a frame (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
       ...paletteWindowOptions(640),
@@ -388,10 +395,10 @@ export class WindowShare {
   private syncShortcut(): void {
     const wanted = this.source !== null && this.shortcutWanted && this.offersPass()
     if (wanted && !this.shortcutHeld) {
-      this.shortcutOwn = globalShortcut.isRegistered(PASS_SHORTCUT)
-      this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(PASS_SHORTCUT, () => void this.setPass(!this.pass))
+      this.shortcutOwn = globalShortcut.isRegistered(this.passKeys)
+      this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(this.passKeys, () => void this.setPass(!this.pass))
     } else if (!wanted && this.shortcutHeld) {
-      globalShortcut.unregister(PASS_SHORTCUT)
+      globalShortcut.unregister(this.passKeys)
       this.shortcutHeld = false
     }
   }

@@ -78,11 +78,11 @@ electronFuses:
   enableCookieEncryption: true
   # Changing a fuse invalidates the ad-hoc signature Electron ships with; on Apple silicon macOS then kills the app at launch (exit 137).
   resetAdHocDarwinSignature: true
-# Help › Getting Started and Documentation open these files (menu-actions.ts reads them from the application's resources).
+# Help › Getting Started draws its page from the README, Help › Documentation opens the folder (both read from the application's resources).
 extraResources:
   - from: README.md
     to: docs/README.md
-  # « Premiers pas » opens the README in the language of the interface (gettingStartedFile).
+  # « Premiers pas » shows the README in the language of the interface (gettingStartedFile).
   - from: README.fr.md
     to: docs/README.fr.md
   # The licence of the application travels with the binary (GPL-3.0-or-later), with its notice (the copyright holder, what is not under the GPL, the
@@ -107,6 +107,9 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
+  # The HSTS preload list of Chromium (main/hsts-preload.ts reads it from here), renewed with each version, its licence and commit beside it.
+  - from: resources/hsts-preload
+    to: hsts-preload
   # The translation engine and the French and English models (scripts/translation-models.cjs): fetched and checked by before-pack, the same on the three systems.
   - from: out-models/translation
     to: translation
@@ -147,6 +150,8 @@ asarUnpack:
   - out/preload/internal-extensions.js
 mac:
   category: public.app-category.productivity
+  # The oldest macOS the site, the README and the Homebrew cask promise (the floor of the Electron inside): checked by `pnpm verify:app`.
+  minimumSystemVersion: '13.0'
   # The Lucium icon (the default version of the fan logo, Clair), written by `pnpm icons:logo` from the drawing of scripts/logo/fan-logo.ts.
   icon: build/icon.icns
   # `dir` is what `pnpm package` builds: the Apple silicon app, so building on arm64 must produce an arm64 app, not an x64 bundle. The Intel build exists too, through `zip` and `dmg` below.
@@ -290,6 +295,8 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # An unsigned installer run from the temporary folder must never ask for administrator rights (windows-update.ts).
+  allowElevation: false
   deleteAppDataOnUninstall: false
   # build/installer.nsh is included by electron-builder by itself (its default `include`): the registry entries that make Lucium selectable as default browser.
 
@@ -347,6 +354,23 @@ linux:
   synopsis: Web browser with a vertical sidebar and spaces, built on Chromium
   maintainer: Lucium contributors <contact@lucium.app>
   vendor: Lucium contributors
+  # The right click on the icon of the launcher, the counterpart of the menu of the Dock (macOS) and of the taskbar (Windows, main/shell/taskbar-tasks.ts). The
+  # switch is read by src/shared/launch-flags.ts. The command is the one the packages install (/opt/Lucium/lucium, in the PATH as `lucium`).
+  # electron-builder writes the sections of the actions but not the key that lists them.
+  desktop:
+    entry:
+      Actions: new-window;new-private-window;
+    desktopActions:
+      new-window:
+        Name: New Window
+        Name[fr]: Nouvelle fenêtre
+        Name[es]: Nueva ventana
+        Exec: lucium --launcher-window=new
+      new-private-window:
+        Name: New Private Window
+        Name[fr]: Nouvelle fenêtre privée
+        Name[es]: Nueva ventana privada
+        Exec: lucium --launcher-window=private
   # What makes the launcher offer Lucium as a web browser (xdg-settings); the %U argument is added by electron-builder.
   mimeTypes:
     - x-scheme-handler/http
@@ -408,6 +432,11 @@ deb:
     # loaded at run time (dlopen), so absent from DT_NEEDED and unseen by ldd: without it, installed without the recommended packages, Lucium crashes
     # at start on Ubuntu 22.04 and Debian 12
     - libgl1
+  # Recommended, not required: `gio` (« Open with », default browser) is in libglib2.0-bin, which a minimal Debian or Ubuntu may lack. The first name is
+  # electron-builder's own default, which this list replaces.
+  recommends:
+    - libappindicator3-1
+    - libglib2.0-bin
   # The definition of the Tweak file type, where the system reads them (fpm takes "source=destination"); the post-install of the package refreshes the database.
   fpm:
     - build/linux/lucium-boost.xml=/usr/share/mime/packages/lucium-boost.xml

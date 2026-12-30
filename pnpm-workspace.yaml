@@ -1,3 +1,6 @@
+# A version of a dependency is taken one day after its publication at the earliest (the default of pnpm, written so that it does not change under us).
+minimumReleaseAge: 1440
+
 allowBuilds:
   electron: true
   # Windows-only Squirrel installer helper pulled in by electron-builder: not needed to package for macOS.

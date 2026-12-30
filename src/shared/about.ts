@@ -117,14 +117,17 @@ export interface AboutEngine {
   system?: string
   /** The processor of a Windows machine, named on the same line. Absent on the other systems. */
   windows?: 'x64' | 'arm'
+  /** The day this copy was built ("2026-12-28"), on Windows and Linux only, where the person has to look for a newer version by hand. Absent when the build wrote none. */
+  built?: string
 }
 
-/** What the About window knows of the updates, without asking anything: one waits to be installed, the last look of this run found none, or nothing (null). */
-export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current'; checkedAt?: number; automatic?: boolean } | null
+/** What the About window knows of the updates, without asking anything: one waits to be installed or to be downloaded, the last look of this run found none, or nothing (null). */
+export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current'; checkedAt?: number; automatic?: boolean } | { kind: 'available'; version: string } | null
 
 export function aboutUpdateLabel(state: AboutUpdateState): string {
   if (state === null) return ''
   if (state.kind === 'current') return t('about.a-jour')
+  if (state.kind === 'available') return t('about.lucium-version-disponible', { version: state.version })
   return state.version ? t('about.mise-a-jour-version-prete', { version: state.version }) : t('about.mise-a-jour-prete')
 }
 
@@ -154,21 +157,37 @@ export function aboutVersionLine(version: unknown, engine: AboutEngine | null): 
 const PLATFORM_NAMES: Readonly<Record<string, string>> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 const majorOf = (version: unknown): string => (typeof version === 'string' ? (/^\d+/.exec(version)?.[0] ?? '') : '')
 
+/** A real calendar day written "YYYY-MM-DD". */
+const isDay = (value: string): boolean => {
+  const at = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value
+}
+
 /** What the main process knows (`process.versions`, `process.platform`) as the three words of the window; a version that is not one is left out. */
-export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string, store?: boolean, system?: string): AboutEngine {
+export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string, store?: boolean, system?: string, built?: string): AboutEngine {
   const mac = platform !== 'darwin' ? undefined : arch === 'arm64' ? ('apple' as const) : arch === 'x64' ? ('intel' as const) : undefined
   const windows = platform !== 'win32' ? undefined : arch === 'arm64' ? ('arm' as const) : arch === 'x64' ? ('x64' as const) : undefined
-  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(store ? { updatesByStore: true as const } : {}), ...(mac ? { mac } : {}), ...(platform === 'darwin' && system && VERSION.test(system) ? { system } : {}), ...(windows ? { windows } : {}) }
+  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(store ? { updatesByStore: true as const } : {}), ...(mac ? { mac } : {}), ...(platform === 'darwin' && system && VERSION.test(system) ? { system } : {}), ...(windows ? { windows } : {}), ...(platform !== 'darwin' && built && isDay(built) ? { built } : {}) }
+}
+
+/** Windows and Linux have no stable update feed (docs/community/release-process.md): the person looks for a newer version by hand, the Store's packages excepted. */
+const looksByHand = (engine: AboutEngine): boolean => engine.platform === PLATFORM_NAMES['win32'] || engine.platform === PLATFORM_NAMES['linux']
+
+/** Whether the About window puts a note under its button: on macOS, which looks by itself, it has none. */
+export function aboutShowsCheckNote(engine: AboutEngine | null): boolean {
+  return engine !== null && (engine.updatesByStore === true || looksByHand(engine))
 }
 
 /**
- * The note under the button « Rechercher les mises à jour » of the About window. With a background look to switch (macOS and Windows, which has its own switch, off
- * by default, under the same name, which Linux has too; and while the engine is not known yet) it says the button looks at once whether or not that switch is on; on a
- * copy that has none (a Linux copy that is neither an AppImage nor a .deb), it says where the button leads.
+ * The note under the button « Rechercher les mises à jour » of the About window. On Windows and Linux it asks to check by hand, with the day this copy was
+ * built when the build wrote one. Elsewhere (and while the engine is not known) it says the button looks at once whether or not the switch is on.
  */
 export function aboutCheckNote(engine: AboutEngine | null): string {
   if (engine?.updatesByStore === true) return t('settings.cette-version-vient-du-microsoft-store')
-  return engine?.updatesByHand === true ? t('about-window.cette-version-ne-se-met-pas-a-jour') : t('about-window.cherche-maintenant-setting', { setting: t('features.rechercher-les-mises-a-jour-automatiquement') })
+  if (engine === null || !looksByHand(engine)) return t('about-window.cherche-maintenant-setting', { setting: t('features.rechercher-les-mises-a-jour-automatiquement') })
+  if (engine.built === undefined) return t('about-window.verifiez-a-la-main')
+  const date = new Date(`${engine.built}T00:00:00Z`).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return t('about-window.verifiez-a-la-main-date', { date })
 }
 
 /** "Chromium 156 · Electron 45 · macOS": the parts there are. */

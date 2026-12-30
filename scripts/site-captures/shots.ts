@@ -42,7 +42,7 @@ export type SettingsPaneKey = 'home' | 'appearance' | 'tabs' | 'navigation' | 'p
  * its page opens, on a page of its own. Its rows are drawn there only, so a scene that shows one opens the subpage at its address.
  */
 export type SettingsSubpageKey =
-  | 'contrast' | 'awake' | 'containers' | 'sitesearches' | 'linkroutes' | 'exceptions' | 'clearonclose' | 'permissions' | 'lockoptions' | 'filterlists'
+  | 'contrast' | 'awake' | 'containers' | 'sitesearches' | 'linkroutes' | 'exceptions' | 'clearonclose' | 'permissions' | 'passwords' | 'lockoptions' | 'filterlists'
   | 'network' | 'extensionfolders' | 'translatelists' | 'userscripts' | 'pagewatches' | 'focus' | 'shortcuts' | 'gestureshapes' | 'siteexclusions' | 'sync' | 'securitycheck'
 
 export type Localized<T> = Readonly<Record<Lang, T>>
@@ -218,7 +218,7 @@ const FILE_CHOOSER = 'le sélecteur de fichiers est répondu dans le processus p
 export const SHOTS: readonly Shot[] = [
   {
     id: 'main-window',
-    description: 'Fenêtre principale : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets du jour, le carnet de notes à l’écran.',
+    description: 'Fenêtre principale : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets d’Aujourd’hui, le carnet de notes à l’écran.',
     session: 'demo',
     window: 'main',
     size: MAIN_SIZE,

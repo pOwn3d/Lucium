@@ -5,6 +5,7 @@ import type { CommandAction } from './command-bar-types'
 
 export const ACTION_ICON_NAMES: Readonly<Record<CommandAction, string>> = {
   'pin-toggle': 'pin',
+  'favorite-toggle': 'star',
   'toggle-sidebar': 'sidebar',
   'clear-today': 'clean',
   'close-tab': 'close',

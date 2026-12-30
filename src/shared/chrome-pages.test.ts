@@ -5,7 +5,7 @@ import { chromePageOf, extensionTabPage, parseChromeAddress, type ChromePageCont
 import { normalizeWindowUrl } from './chrome-compat'
 import { rankCandidates, type Candidate } from './command-bar'
 import { isPageOpenUrl } from './external-links'
-import { SETTINGS_ANCHORS, SETTINGS_PANES, type OverlayRequest } from './ipc'
+import { isSettingsAnchor, SETTINGS_PANES, type OverlayRequest } from './ipc'
 import { createInitialState } from './sidebar'
 import { isNavigableUrl, isTypedAddress, resolveInput } from './url'
 import { frenchSpaces } from './french-typography'
@@ -105,7 +105,9 @@ describe('the table of addresses', () => {
     expect(detail('chrome://gpu')).toBe('Diagnostic du moteur, sans équivalent')
     expect(detail('chrome://webrtc-internals')).toBe('Diagnostic du moteur, sans équivalent')
     expect(detail('chrome://ukm')).toBe('Aucune statistique collectée ni envoyée')
-    expect(detail('chrome://sync-internals')).toBe('Ni compte ni synchronisation dans Lucium')
+    expect(detail('chrome://sync-internals')).toBe(frenchSpaces('Pas de compte : la synchronisation de Lucium passe par un dossier ou votre réseau local'))
+    // chrome://settings/sync leads to the settings of the synchronisation that exists
+    expect(chromePageOf('chrome://settings/syncSetup', ON)!.request).toEqual({ panel: 'settings', pane: 'files', anchor: 'sync' })
     for (const text of ['chrome://gpu', 'chrome://net-internals', 'chrome://inspect', 'chrome://tracing', 'chrome://ukm', 'chrome://webrtc-internals']) {
       const page = chromePageOf(text, ON)!
       expect(page.request, text).toBeUndefined()
@@ -132,7 +134,7 @@ describe('the table of addresses', () => {
       expect(request.panel, text).toBe('settings')
       if (request.panel !== 'settings') continue
       expect(SETTINGS_PANES as readonly string[], text).toContain(request.pane)
-      if (request.anchor !== undefined) expect(SETTINGS_ANCHORS as readonly string[], text).toContain(request.anchor)
+      if (request.anchor !== undefined) expect(isSettingsAnchor(request.anchor), text).toBe(true)
     }
   })
 })

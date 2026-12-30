@@ -37,7 +37,7 @@ The cask is generated, never written by hand (below). For version 1.0.0 it reads
 | `auto_updates true` | | Lucium updates itself (Squirrel.Mac): `brew upgrade` leaves it alone, `brew upgrade --greedy` installs the cask's version when it is newer |
 | `depends_on arch: :arm64`, `depends_on macos: :ventura` | Apple silicon, macOS 13 or later | the `LSMinimumSystemVersion` of the Electron inside (13.0 in the 0.3.0 app): read it again at every upgrade of Electron. Homebrew 7 deprecates the string form `">= :ventura"`: the symbol alone means "this version or later" |
 | `app` | `Lucium.app` | |
-| `zap trash:` | the seven paths below | |
+| `zap trash:` | the eight paths below | |
 
 No `preflight`, `postflight` or `uninstall` script: the cask copies the application, nothing else, and never touches the quarantine mark. Gatekeeper checks the notarized image as it would a download from the site.
 
@@ -46,6 +46,7 @@ No `preflight`, `postflight` or `uninstall` script: the cask copies the applicat
 | Path | What it is |
 |---|---|
 | `~/Library/Application Support/Lucium` | the data folder: profile, state, history, password vault, extensions (Electron's `userData`, `productName` of `package.json`) |
+| `~/Library/Application Support/lucium-profile-backups` | the dated copies of the profile Lucium keeps before an update (two at most) |
 | `~/Library/Caches/app.lucium.browser` | the download cache of the updater |
 | `~/Library/Caches/app.lucium.browser.ShipIt` | the update the updater prepares ([docs/drm.md](../drm.md), section 12) |
 | `~/Library/HTTPStorages/app.lucium.browser` | the network storage of the updater |
@@ -53,7 +54,7 @@ No `preflight`, `postflight` or `uninstall` script: the cask copies the applicat
 | `~/Library/Preferences/ByHost/app.lucium.browser.ShipIt.*.plist` | the preferences the updater keeps for this Mac |
 | `~/Library/Saved Application State/app.lucium.browser.savedState` | the state of the windows AppKit saves (macOS 13 to 15) |
 
-The first six were seen on the maintainer's Mac for the application (under the identifier it had before it was renamed: the same files); the first is Electron's `userData` for the `productName` Lucium, and `src/main/shell/squirrel-staging.ts` works in the third. The seventh is where AppKit keeps the windows of an application on macOS 13 to 15; the maintainer's Mac, on a later macOS, has no such folder. Every path is one entry, named after Lucium, directly inside a folder of `~/Library` that other applications share: never the shared folder itself, never a folder of another application (a test refuses it). Not trashed: the items Lucium keeps in the keychain (Electron's "Lucium Safe Storage", the key of the vault; Homebrew cannot remove them), the downloads, and the crash reports macOS keeps in its own folders.
+All of them but the copies and the saved state were seen on the maintainer's Mac for the application (under the identifier it had before it was renamed: the same files); the data folder is Electron's `userData` for the `productName` Lucium, and `src/main/shell/squirrel-staging.ts` works in the `.ShipIt` one. The last is where AppKit keeps the windows of an application on macOS 13 to 15; the maintainer's Mac, on a later macOS, has no such folder. The copies are written by `src/main/profile-copy.ts`. Every path is one entry, named after Lucium, directly inside a folder of `~/Library` that other applications share: never the shared folder itself, never a folder of another application (a test refuses it). Not trashed: the items Lucium keeps in the keychain (Electron's "Lucium Safe Storage", the key of the vault; Homebrew cannot remove them), the downloads, and the crash reports macOS keeps in its own folders.
 
 ## Generating the cask
 

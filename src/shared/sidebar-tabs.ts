@@ -7,7 +7,7 @@ import { SPLIT_MIN_RATIO, equalRatios } from './split'
 import { arranged, isJoinZone, isSplitArrangement, joined, withoutPane } from './split-grid'
 import { splitJoin } from './split-place'
 import { hostOf, isExtensionPageUrl, isNavigableUrl, isViewSourceUrl } from './url'
-import { isInternalPageUrl } from './internal-page'
+import { isHelpPageUrl, isInternalPageUrl } from './internal-page'
 import { t } from './i18n'
 import { autoReloadSeconds } from './auto-reload'
 import { isSpaceImageName } from './space-image'
@@ -42,8 +42,8 @@ export function reduceTabs(state: SidebarState, action: Action, ctx: Ctx, again:
         id: ctx.newId(),
         spaceId,
         url: action.url,
-        // Until the page says it itself (its document title), the Extensions page is called what it is: it has no host to stand for it.
-        title: internal ? t('extpage.extensions') : hostOf(action.url) || action.url,
+        // Until the page says it itself (its document title), an internal page is called what it is: it has no host to stand for it.
+        title: internal ? t(isHelpPageUrl(action.url) ? 'help.title' : 'extpage.extensions') : hostOf(action.url) || action.url,
         pinned: false,
         ...(action.private === true ? { private: true } : {}),
         ...(container !== undefined ? { container } : {}),
@@ -88,7 +88,10 @@ export function reduceTabs(state: SidebarState, action: Action, ctx: Ctx, again:
       const closed: SidebarState = tab.pinned
         ? replaceTab(state, tab.id, (t) => ({ ...t, url: anchorOf(t) ?? t.url }))
         : { ...state, tabs: state.tabs.filter((t) => t.id !== tab.id) }
-      const nextActive = wasActive ? pickNeighbor(state, tab) : state.activeTabBySpace[tab.spaceId]
+      // A pinned tab stays in its split view: one of the other panes, selected, would put the whole view back on screen and load the closed tab again.
+      const panes = tab.pinned ? (splitFor(state, tab.id)?.tabIds ?? []) : []
+      const candidates = panes.length > 0 ? { ...state, tabs: state.tabs.filter((t) => t.id === tab.id || !panes.includes(t.id)) } : state
+      const nextActive = wasActive ? pickNeighbor(candidates, tab) : state.activeTabBySpace[tab.spaceId]
       const withActive = {
         ...closed,
         activeTabBySpace: { ...closed.activeTabBySpace, [tab.spaceId]: nextActive === tab.id ? null : (nextActive ?? null) }

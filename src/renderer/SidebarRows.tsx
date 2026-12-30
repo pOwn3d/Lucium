@@ -23,8 +23,8 @@ import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
 import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
 import { TabMark } from './TabPicture'
-import { ExtensionsFaviconIcon, FaviconIcon } from './components/favicon-icon'
-import { isInternalPageUrl } from '@shared/internal-page'
+import { ExtensionsFaviconIcon, FaviconIcon, HelpFaviconIcon } from './components/favicon-icon'
+import { isHelpPageUrl, isInternalPageUrl } from '@shared/internal-page'
 import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
 
@@ -130,7 +130,8 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
   // The picture is the copy the main process keeps of the icon, never the site's address (shared/site-icon.ts).
   const source = iconSource(tab.faviconUrl)
   if (source && failed !== attempt) return <img className="favicon" src={source} alt="" draggable={false} onError={() => setFailed(attempt)} />
-  // The Extensions page has no site, so no letter to stand for it: a puzzle piece.
+  // An internal page has no site, so no letter to stand for it: a question mark for the help, a puzzle piece for the extensions.
+  if (isHelpPageUrl(tab.url)) return <HelpFaviconIcon className="favicon favicon-icon-fallback" />
   if (isInternalPageUrl(tab.url)) return <ExtensionsFaviconIcon className="favicon favicon-icon-fallback" />
   // No icon of its own: the first letter of its domain on a colour of its own; the globe only for a page without an address.
   const stand = monogramFor(tab.url)
@@ -318,7 +319,7 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
   const icon = (
     <>
       <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} reloadAt={info?.reloadAt} />
-      {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
+      {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}><Icon name="split" /></span>}
     </>
   )
   return (
@@ -504,6 +505,8 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
         aria-label={dismissLabel}
         onClick={(e) => {
           e.stopPropagation()
+          // On a pinned tab the second click of a double click would unpin what the first only closed.
+          if (tab.pinned && e.detail > 1) return
           dismiss()
         }}
       >
@@ -536,7 +539,7 @@ function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { 
   const closeLabel = archives ? t('sidebar.archiver-les-onglets-de-la-vue-scindee', { count: tabs.length }) : t('sidebar.fermer-les-onglets-de-la-vue-scindee', { count: tabs.length })
   const closeAll = () => {
     ui.hoverEnd()
-    for (const action of splitCloseActions(tabs, (id) => !runtime.tabs[id]?.awake)) void act.dispatch(action)
+    for (const action of splitCloseActions(tabs, (id) => !runtime.tabs[id]?.awake, activeId)) void act.dispatch(action)
   }
   // The row stands where `anchor` (the first of its tabs in the list) is: a mark before or after the row is one before or after that tab.
   return (
@@ -621,6 +624,8 @@ function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { 
         aria-label={closeLabel}
         onClick={(e) => {
           e.stopPropagation()
+          // The row of pinned tabs stays under the pointer: the second click of a double click would unpin what the first only closed.
+          if (e.detail > 1 && tabs.some((tab) => tab.pinned)) return
           closeAll()
         }}
       >
@@ -752,6 +757,8 @@ export function FolderBlock({ folder, holdsActive, held, feed, first, side, coun
           draggable
           data-drop="folder"
           data-id={folder.id}
+          // An open folder has no card: a name cut by the sidebar is told by the capsule (tip-delegate.ts).
+          data-carded={folder.collapsed ? undefined : 'no'}
           data-parent={folder.parentId ?? ''}
           data-first={first}
           data-side={side}

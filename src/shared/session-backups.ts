@@ -3,8 +3,9 @@
 // that decides when to copy (main/shell/backups.ts) and the panel: what a copy holds, how a file is read back, how copies are named and
 // pruned, and what replaces what when one is restored. The reducer's `backup/restore` does the replacing.
 
-import { STATE_REVISION, STATE_VERSION, type ArchivedTab, type Folder, type SidebarState, type Space, type SplitView, type TabItem } from './model'
+import { STATE_REVISION, STATE_VERSION, type ArchivedTab, type Favorite, type Folder, type SidebarState, type Space, type SplitView, type TabItem } from './model'
 import { slimTab } from './sessions'
+import { settingsOfAllBut, withoutSiteSettings } from './site-own-settings'
 import { isRecord } from './state-clean'
 import { readRestoredState } from './sidebar'
 import { cleanClosedHistory, closedHistoryAfter, type ClosedPagesScope } from './closed-history'
@@ -19,7 +20,7 @@ export const COPY_BYTES_MAX = 32 * 1024 * 1024
 export const COPY_REASONS = ['auto', 'quit', 'manual', 'before-restore'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
 
-/** What a copy holds: the spaces with their tabs and folders, the split views, the archive and what was on screen. Not the favourites, Tweaks, sessions or settings. */
+/** What a copy holds: the spaces with their tabs and folders, the split views, the archive, what was on screen and the favourites. Not the Tweaks, sessions or settings. */
 export interface SessionCopyData {
   spaces: Space[]
   tabs: TabItem[]
@@ -28,6 +29,8 @@ export interface SessionCopyData {
   activeTabBySpace: Record<string, string | null>
   splits: SplitView[]
   archive: ArchivedTab[]
+  /** Absent from a copy written before copies held them. A restoration only adds back the missing ones: it never removes a favourite. */
+  favorites?: Favorite[]
 }
 
 export interface SessionCopy {
@@ -45,7 +48,8 @@ export function copyDataOf(state: SidebarState): SessionCopyData {
     activeSpaceId: state.activeSpaceId,
     activeTabBySpace: state.activeTabBySpace,
     splits: state.splits,
-    archive: state.archive
+    archive: state.archive,
+    favorites: state.favorites.map(({ faviconUrl, ...favorite }) => (faviconUrl?.startsWith('data:') ? favorite : { ...favorite, ...(faviconUrl ? { faviconUrl } : {}) }))
   }
 }
 
@@ -56,8 +60,8 @@ export const hasSessionContent = (state: Pick<SidebarState, 'tabs'>): boolean =>
  * Whether there is anything a restoration would replace that is worth a copy first (and a manual copy keeps): a tab, but also a folder, the
  * archive or a second space, which a session with no open tab can hold. A scheduled copy still asks for a tab (`hasSessionContent`).
  */
-export const holdsRestorableContent = (state: Pick<SidebarState, 'tabs' | 'folders' | 'archive' | 'spaces'>): boolean =>
-  hasSessionContent(state) || state.folders.length > 0 || state.archive.length > 0 || state.spaces.length > 1
+export const holdsRestorableContent = (state: Pick<SidebarState, 'tabs' | 'folders' | 'archive' | 'spaces' | 'favorites'>): boolean =>
+  hasSessionContent(state) || state.folders.length > 0 || state.archive.length > 0 || state.spaces.length > 1 || state.favorites.length > 0
 
 /**
  * What changes when the session changes in a way worth a copy: the spaces and what is in them. Not the time a tab was last used, nor a
@@ -71,7 +75,8 @@ export function copyFingerprint(data: SessionCopyData): string {
     data.activeSpaceId,
     data.activeTabBySpace,
     data.splits,
-    data.archive.map((a) => a.id)
+    data.archive.map((a) => a.id),
+    (data.favorites ?? []).map((f) => [f.profileId, f.url, f.title])
   ])
 }
 
@@ -106,7 +111,8 @@ export function parseCopy(text: string): SessionCopy {
     archive: data['archive'],
     activeSpaceId: data['activeSpaceId'],
     activeTabBySpace: data['activeTabBySpace'],
-    splits: data['splits']
+    splits: data['splits'],
+    favorites: data['favorites']
   })
   // A repair that failed is not a copy without spaces: the reason goes with the error, which the caller logs or shows.
   if (!read.ok && 'error' in read) throw new Error(`the copy could not be repaired (${read.error instanceof Error ? read.error.message : String(read.error)})`, { cause: read.error })
@@ -200,8 +206,48 @@ function forgetProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet
   return changed
 }
 
-/** `copyAfterForgetting` for whole profiles: their tabs and archive leave the copy. */
-export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): CopyEdit {
+/** The profile of every space there is today, those put aside included. */
+export type LivingSpaces = ReadonlyMap<string, string>
+
+export const livingSpacesOf = (state: Pick<SidebarState, 'spaces' | 'sessions'>): LivingSpaces =>
+  new Map([...state.spaces, ...state.sessions.flatMap((session) => (session.space ? [session.space.space] : []))].map((space) => [space.id, space.profileId]))
+
+/**
+ * What only the deletion of a profile takes, after `forgetProfilesIn`: its favourites and work views, the pinned tabs of its spaces that are gone,
+ * and the link of its spaces to it, so that restoring a session copy does not bring the profile back (a state copy still holds its name, its
+ * settings and the spaces put aside that used it). A space that lives on under another profile keeps its pinned tabs and takes that profile; a
+ * gone one comes back empty of tabs, on the default profile. Answers whether something changed.
+ */
+function forgetDeletedProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet<string>, living: LivingSpaces): boolean {
+  const deleted = (entry: unknown): entry is Record<string, unknown> => isRecord(entry) && typeof entry['profileId'] === 'string' && profileIds.has(entry['profileId'])
+  let changed = false
+  for (const key of ['favorites', 'workViews']) {
+    const list = data[key]
+    if (!Array.isArray(list)) continue
+    const kept = list.filter((entry) => !deleted(entry))
+    if (kept.length === list.length) continue
+    data[key] = kept
+    changed = true
+  }
+  const spaces = Array.isArray(data['spaces']) ? data['spaces'].filter(deleted) : []
+  const gone = new Set(spaces.map((space) => space['id']).filter((id) => typeof id === 'string' && !living.has(id)))
+  if (Array.isArray(data['tabs'])) {
+    const tabs = data['tabs'].filter((tab) => !isRecord(tab) || !gone.has(tab['spaceId']))
+    if (tabs.length !== data['tabs'].length) changed = true
+    data['tabs'] = tabs
+  }
+  for (const space of spaces) {
+    space['profileId'] = living.get(String(space['id'])) ?? 'default'
+    changed = true
+  }
+  return changed
+}
+
+/**
+ * `copyAfterForgetting` for whole profiles: their tabs and archive leave the copy. `livingSpaces` is given only when the profiles themselves are
+ * deleted (see `forgetDeletedProfilesIn`): an erasure of their data leaves them their favourites and pinned tabs.
+ */
+export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>, livingSpaces?: LivingSpaces): CopyEdit {
   if (text.length > COPY_BYTES_MAX) return { kind: 'left', why: 'too big' }
   let raw: unknown
   try {
@@ -212,11 +258,13 @@ export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<s
   if (!isRecord(raw) || raw['format'] !== COPY_FORMAT || raw['version'] !== COPY_VERSION) return { kind: 'left', why: 'not a copy of this version' }
   const data = raw['data']
   if (!isRecord(data)) return { kind: 'unchanged' }
-  return forgetProfilesIn(data, profileIds, currentSpaces) ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
+  let changed = forgetProfilesIn(data, profileIds, currentSpaces)
+  if (livingSpaces && forgetDeletedProfilesIn(data, profileIds, livingSpaces)) changed = true
+  return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 
-/** What an erasure takes from a copy of the state file: the history of a profile, or everything whole profiles held. */
-export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string> }
+/** What an erasure takes from a copy of the state file: the history of a profile, everything whole profiles held, or the settings of the sites. */
+export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string>; livingSpaces?: LivingSpaces } | { kind: 'site-settings'; keepHosts: readonly string[] }
 
 /** The lists of the settings that name visited sites (see `eraseBrowsingHistory`). */
 const VISITED_LISTS = ['siteDataRecents', 'searchDiscoverySeen', 'miniWindowAsked'] as const
@@ -266,11 +314,18 @@ export function stateCopyAfterErasing(text: string, erasure: StateErasure, curre
     return { kind: 'left', why: 'not JSON' }
   }
   if (!isRecord(raw) || !Array.isArray(raw['spaces'])) return { kind: 'left', why: 'not a state file' }
+  if (erasure.kind === 'site-settings') {
+    const after = withoutSiteSettings(raw, settingsOfAllBut(erasure.keepHosts))
+    return after === raw ? { kind: 'unchanged' } : { kind: 'changed', text: JSON.stringify(after) }
+  }
   let changed = false
   for (const profileId of erasure.kind === 'profiles' ? erasure.profileIds : [erasure.profileId]) {
     if (forgetHistoryIn(raw, profileId, currentSpaces)) changed = true
   }
-  if (erasure.kind === 'profiles' && forgetProfilesIn(raw, erasure.profileIds, currentSpaces)) changed = true
+  if (erasure.kind === 'profiles') {
+    if (forgetProfilesIn(raw, erasure.profileIds, currentSpaces)) changed = true
+    if (erasure.livingSpaces && forgetDeletedProfilesIn(raw, erasure.profileIds, erasure.livingSpaces)) changed = true
+  }
   return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 

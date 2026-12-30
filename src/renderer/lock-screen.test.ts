@@ -40,7 +40,7 @@ describe('the lock screen', () => {
     const markup = screen({ touchId: false, spaces: 3 })
     expect(markup).toContain('class="lock-tile"')
     expect(markup).toContain('>Lucium est verrouillé</h1>')
-    expect(markup).toContain('lock-sub">Saisissez la phrase du verrou pour afficher vos onglets.</p>')
+    expect(markup).toContain('lock-sub">Saisissez le code de verrouillage pour afficher vos onglets.</p>')
     expect(markup).toMatch(/aria-label="Lucium est verrouillé"/)
   })
 
@@ -59,7 +59,7 @@ describe('the lock screen', () => {
   it('makes Touch ID the main action where the Mac has it, the phrase becoming the other way in', () => {
     const markup = screen({ touchId: true, spaces: 1 })
     expect(markup).toMatch(/<button type="button" class="lu lu-btn primary large lock-button" data-touch-id=""[^>]*><span class="lu-icon"[\s\S]*?Déverrouiller avec Touch ID<\/button>/)
-    expect(markup).toContain('>ou saisir la phrase du verrou</label>')
+    expect(markup).toContain('>ou saisir le code de verrouillage</label>')
     // The button of the phrase is then the second one.
     expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary lock-button"/)
   })
@@ -67,7 +67,7 @@ describe('the lock screen', () => {
   it('makes the phrase the way in without Touch ID: the field keeps its name for screen readers and the button is the main one', () => {
     const markup = screen({ touchId: false, spaces: 1 })
     expect(markup).not.toContain('data-touch-id')
-    expect(markup).toMatch(/<label for="[^"]+" class="lu-sr">Phrase du verrou<\/label>/)
+    expect(markup).toMatch(/<label for="[^"]+" class="lu-sr">Code de verrouillage<\/label>/)
     expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary large lock-button"/)
   })
 
@@ -76,7 +76,7 @@ describe('the lock screen', () => {
     const markup = screen({ touchId: true, spaces: 3 })
     expect(markup).toContain('>Lucium is locked</h1>')
     // The line under the title says what the phrase opens, as in French, and names no space (de56921c).
-    expect(markup).toContain('lock-sub">Enter the lock passphrase to show your tabs.</p>')
+    expect(markup).toContain('lock-sub">Enter the lock code to show your tabs.</p>')
     expect(markup).not.toContain('Autre 1')
     expect(markup).toContain('Unlock with Touch ID')
   })
@@ -109,5 +109,15 @@ describe('the sheet of the lock screen', () => {
     expect(lockCss).toContain('blur(20px)')
     expect(lockCss).toMatch(/prefers-reduced-transparency: reduce\) \{ \.lock-card \{ background: var\(--surface\)/)
     expect(lockCss).toMatch(/data-transparency='reduce'\] \.lock-card \{ background: var\(--surface\)/)
+  })
+})
+
+describe('a forgotten phrase', () => {
+  it('has a way out named on the screen, with the file to delete, with and without Touch ID', () => {
+    for (const touchId of [true, false]) {
+      const markup = screen({ touchId, spaces: 1 })
+      expect(markup).toContain(t('lock-screen.phrase-oubliee'))
+      expect(markup).toContain('~/Library/Application Support/Lucium/lock.json')
+    }
   })
 })

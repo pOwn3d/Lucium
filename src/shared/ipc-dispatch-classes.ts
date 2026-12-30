@@ -36,11 +36,11 @@ export const AGREEMENT_ACTION_TYPES = ['extension/set-proxy-control', 'extension
 /** The settings the interface writes with `settings/update`, as the settings pages, the guide and the menus do. */
 export const INTERFACE_SETTING_KEYS = [
   'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'mailtoWebHandler', 'mailtoWebHandlerUrl', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
-  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar', 'showMenuBar',
-  'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
+  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar', 'showMenuBar', 'windowsMenuBar',
+  'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'firstRunStep', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'tabCard', 'tabCardImage', 'tabCardActions', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
   'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
-  'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
+  'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'autoInstallUpdates', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
   'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
   'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
@@ -49,9 +49,9 @@ export const INTERFACE_SETTING_KEYS = [
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',
   'sleepExcludedHosts', 'sleepExcludedKeepAll', 'miniWindowSites', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'webStoreInstall',
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
-  'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
+  'siteDataAnimation', 'siteDataKeepRecents', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',
-  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'gpuChoice', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
+  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'protectedVideos', 'gpuChoice', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
   'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteLanguage', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
   'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts', 'siteJavascriptOff', 'siteCopyUnblock', 'customFilterListsEnabled', 'autoBackup',
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',
@@ -67,7 +67,7 @@ export const INTERFACE_SETTING_KEYS = [
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
   'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
   'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',
-  'annotateBarHintSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
+  'annotateBarHintSeen', 'sidebarKeyNoticeSeen', 'favoritesHintSeen', 'archiveNoticeSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
   'annotateLetterKeys', 'urlAutomation', 'forgetUnusedPermissionsDays', 'tabReminders', 'bookmarkManager', 'liveFolders', 'webAppWindows',
   'documentPictureInPicture', 'notes', 'notesListButton', 'notesSiteReminder', 'ollamaConfig', 'aiSummary', 'spotlightIndex', 'spotlightHistory'
 ] as const satisfies readonly (keyof Settings)[]

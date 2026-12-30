@@ -9,7 +9,7 @@
 // told apart): replaces what the library got wrong. An API exists only for an extension that declared its permission, as the extension platform documents.
 
 import { contextBridge, ipcRenderer } from 'electron'
-import { NAMESPACE_PERMISSION } from '@shared/extension-access'
+import { NAMESPACE_PERMISSION } from '@shared/extension-namespaces'
 import { Channel } from '@shared/ipc-channels'
 import { DATA_API_EVENTS, DATA_API_METHODS } from '@shared/extension-data-api'
 import { LENT_PAYLOAD_MAX, NO_RECEIVER, PORT_CLOSED, TOO_LONG } from '@shared/lent-tab-runtime'
@@ -1233,6 +1233,26 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
         hasListener: (fn: unknown) => held.some((entry) => entry.fn === fn),
         hasListeners: () => held.length > 0
       }
+    }
+  }
+
+  // No extension acts in a page of the Chrome Web Store, as in Chrome: its main world holds the calls that install and remove extensions. The
+  // engine restricts no address, and only the declared content scripts of a store extension are kept out of it (content-prelude.ts).
+  if (chrome.scripting && chrome.tabs && typeof chrome.tabs.get === 'function') {
+    for (const name of ['executeScript', 'insertCSS', 'removeCSS']) {
+      const native = chrome.scripting[name]
+      if (typeof native !== 'function' || native.__luciumStoreGuard) continue
+      const guarded: any = promised(async (injection: any) => {
+        const tabId = injection && injection.target && injection.target.tabId
+        // An address the extension may not read is one it has no access to: the engine judges it.
+        const tab = typeof tabId === 'number' ? await nativeCall(chrome.tabs, chrome.tabs.get, [tabId]).catch(() => undefined) : undefined
+        if (tab && typeof tab.url === 'string' && tab.url.indexOf('https://chromewebstore.google.com/') === 0) {
+          throw new Error('Cannot access contents of the page. Extension manifest must request permission to access the respective host.')
+        }
+        return nativeCall(chrome.scripting, native, [injection])
+      })
+      guarded.__luciumStoreGuard = true
+      chrome.scripting[name] = guarded
     }
   }
 

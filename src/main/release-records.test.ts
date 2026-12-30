@@ -165,6 +165,13 @@ describe('the build record that is written', () => {
     expect(w.said.join('\n')).not.toContain('⚠️')
   })
 
+  it('keeps the versions of the machine that built, and the publication still reads it', () => {
+    const w = world()
+    writeBuildRecord(input, { ...w.deps, machine: () => ({ macos: '26.2', xcode: 'Xcode 27.3', node: 'v26.0.0' }) })
+    expect(JSON.parse(w.written[FILE] ?? '{}')).toMatchObject({ machine: { macos: '26.2', xcode: 'Xcode 27.3', node: 'v26.0.0' } })
+    expect(gate.readBuildRecord(w.written[FILE] ?? '')).toHaveProperty('record')
+  })
+
   it('says, in the record and aloud, that a tracked file was modified before or after the build', () => {
     for (const change of [{ start: { commit: COMMIT, modified: true } }, { statuses: [' M src/main/index.ts\n'] }] as Array<{ start?: typeof input.start; statuses?: string[] }>) {
       const w = world(change.statuses ? { statuses: change.statuses } : {})

@@ -4,8 +4,8 @@
 import { escapeHtml } from './html-escape'
 import { PDF_MARGINS, pdfDateText, pdfSourceAddress, type PdfMargins } from './pdf-source'
 
-export const PRINT_PAPERS = ['A4', 'A5', 'Letter'] as const
-export const PRINT_SCALES = [100, 90, 75, 125] as const
+export const PRINT_PAPERS = ['A4', 'A5', 'A3', 'Letter', 'Legal'] as const
+export const PRINT_SCALES = [100, 90, 75, 50, 125, 150] as const
 export const PRINT_MARGINS = ['normal', 'narrow', 'wide'] as const
 export const PRINT_COPIES_MAX = 99
 /** The longest text read from the field of the pages. */

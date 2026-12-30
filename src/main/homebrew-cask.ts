@@ -36,6 +36,8 @@ export const APP_FILE = 'Lucium.app'
 export const BUNDLE_ID = 'app.lucium.browser'
 /** The data folder under ~/Library/Application Support (package.json `productName`). */
 export const DATA_FOLDER = 'Lucium'
+/** The dated copies of the profile Lucium keeps beside it (shared/profile-copy.ts, `PROFILE_COPIES_DIR`; written here again: no import between two files a script reads). */
+export const COPIES_FOLDER = 'lucium-profile-backups'
 /** The https folder of the stable channel, where the archive, the disk image and the feed are published (publish-update.ts `PUBLIC_CHANNELS`). */
 export const STABLE_FOLDER = 'https://lucium.app/updates/darwin-arm64/'
 /** The feed installed copies read on the stable channel. */
@@ -84,18 +86,20 @@ export const SHARED_FOLDERS: readonly string[] = [
 ]
 
 /**
- * What `brew uninstall --zap --cask lucium` moves to the Trash. The first six were seen on the maintainer's Mac for the application (under the
- * identifier it had before the rename: the same files):
+ * What `brew uninstall --zap --cask lucium` moves to the Trash. The data folder, Squirrel's four and the preferences were seen on the maintainer's Mac
+ * for the application (under the identifier it had before the rename: the same files):
  *   - the data folder: the profile, the state, the history, the vault, the extensions (Electron's `userData`, package.json `productName`);
+ *   - the dated copies of it, beside it, which src/main/profile-copy.ts writes before an update;
  *   - Squirrel.Mac's own: the cache of its download (`Caches/<id>`, `HTTPStorages/<id>`), the update it prepares (`Caches/<id>.ShipIt`, where
  *     shell/squirrel-staging.ts works) and the preferences ShipIt keeps per Mac (`Preferences/ByHost/<id>.ShipIt.<UUID of the Mac>.plist`);
  *   - the preferences macOS keeps for the application.
- * The seventh is where AppKit saves the state of the windows on macOS 13 to 15 (that Mac, on a later macOS, has no such folder).
+ * The last one is where AppKit saves the state of the windows on macOS 13 to 15 (that Mac, on a later macOS, has no such folder).
  * Not trashed, because Homebrew cannot or must not: the items of the keychain (Electron's "Lucium Safe Storage", the key of the vault), the
  * downloads, and the crash reports macOS keeps in its own shared folders.
  */
 export const ZAP_TRASH: readonly string[] = [
   `~/Library/Application Support/${DATA_FOLDER}`,
+  `~/Library/Application Support/${COPIES_FOLDER}`,
   `~/Library/Caches/${BUNDLE_ID}`,
   `~/Library/Caches/${BUNDLE_ID}.ShipIt`,
   `~/Library/HTTPStorages/${BUNDLE_ID}`,
@@ -105,7 +109,7 @@ export const ZAP_TRASH: readonly string[] = [
 ]
 
 /** Whether the last part of a path names Lucium: its data folder, or a file or folder of its identifier (`app.lucium.browser`, `.ShipIt`, `.plist` after it). */
-const namesLucium = (name: string): boolean => name === DATA_FOLDER || name === BUNDLE_ID || name.startsWith(`${BUNDLE_ID}.`)
+const namesLucium = (name: string): boolean => name === DATA_FOLDER || name === COPIES_FOLDER || name === BUNDLE_ID || name.startsWith(`${BUNDLE_ID}.`)
 
 /** Why a list of paths may not be the `zap trash:` of the cask, or nothing. */
 export function zapProblems(paths: readonly string[]): string[] {

@@ -1,5 +1,5 @@
-// The section of the page summary says what happens to a page with the settings as they are, names its fields, says that the page leaves the
-// Mac as soon as the address is the one of another computer, refuses a public host, and offers no online provider. The real component, rendered to markup or called as a function.
+// The section of the page summary says what happens to a page with the settings as they are, names its fields, refuses the
+// address of another computer, and offers no online provider. The real component, rendered to markup or called as a function.
 
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,7 +14,7 @@ vi.mock('react', async (importOriginal) => {
   return { ...actual, useState: <T>(initial: T): [T, () => void] => [initial, () => undefined] }
 })
 
-import { AISettings, addressNote, summaryDataText } from './AISettings'
+import { AISettings, summaryDataText } from './AISettings'
 
 afterEach(() => setLanguage('fr'))
 
@@ -26,7 +26,7 @@ const props = (patch: Partial<Props> & { ollama?: Partial<OllamaConfig> } = {}):
 const markup = (settings: Props) => renderToStaticMarkup(createElement(AISettings, { settings, update: () => undefined }))
 /** A public host: refused. */
 const REMOTE = 'https://ollama.exemple.fr'
-/** A computer of the local network, by its private address: accepted, and said. */
+/** A computer of the local network, by its private address: refused too. */
 const NETWORK = 'http://10.0.0.5:11434'
 
 describe('the sentence at the head of the section', () => {
@@ -39,37 +39,12 @@ describe('the sentence at the head of the section', () => {
     expect(summaryDataText(props({ aiSummary: false }))).toBe(t('ollama-settings.donnees-off'))
     expect(summaryDataText(props())).toBe(t('ollama-settings.donnees-aucun'))
     expect(summaryDataText(props({ ollama: { enabled: true, url: REMOTE } }))).toBe(t('ollama-settings.donnees-aucun'))
+    expect(summaryDataText(props({ ollama: { enabled: true, url: NETWORK } }))).toBe(t('ollama-settings.donnees-aucun'))
   })
 
   it('is translated', () => {
     setLanguage('en')
     expect(summaryDataText(props({ ollama: { enabled: true } }))).toContain('nothing leaves it')
-  })
-
-  // Guard: with another computer in the address, the sentence no longer says that nothing leaves the machine.
-  it('names the computer of the local network and says that the page leaves this Mac', () => {
-    const said = summaryDataText(props({ ollama: { enabled: true, url: NETWORK } }))
-    expect(said).toBe(t('ollama-settings.donnees-reseau', { host: '10.0.0.5:11434' }))
-    expect(said).toMatch(/10\.0\.0\.5:11434.*quittent ce Mac/)
-    expect(markup(props({ ollama: { enabled: true, url: NETWORK } }))).not.toContain(t('ollama-settings.donnees-local'))
-  })
-})
-
-describe('the address of a computer of the local network', () => {
-  // Guard: the sentence is there as soon as the address is typed, whether or not anything answers at it.
-  it('is said to take the page text out of this Mac, in clear over http, in both languages', () => {
-    const html = markup(props({ ollama: { enabled: true, url: NETWORK } }))
-    expect(html).toContain('le texte de la page et son adresse quittent ce Mac, en clair sur le réseau local')
-    expect(html).not.toContain(t('ollama-settings.adresse-refusee'))
-    setLanguage('en')
-    expect(markup(props({ ollama: { enabled: true, url: NETWORK } }))).toContain('the page text and its address leave this Mac, unencrypted on the local network')
-  })
-
-  it('is not said to be in clear over https, and nothing is said for an address of this Mac', () => {
-    expect(addressNote('https://10.0.0.5')).toBe(t('ollama-settings.reseau-chiffre'))
-    expect(addressNote(NETWORK)).toBe(t('ollama-settings.reseau-en-clair'))
-    expect(addressNote(REMOTE)).toBe(t('ollama-settings.adresse-refusee'))
-    for (const url of ['http://localhost:11434', 'http://127.0.0.1:11434', 'http://[::1]:11434']) expect(addressNote(url), url).toBeNull()
   })
 })
 
@@ -89,7 +64,7 @@ describe('the fields of Ollama', () => {
   })
 })
 
-// The summary is made by a model on this Mac or on the local network, or not at all: the section offers no online provider and no key.
+// The summary is made by a model on this Mac, or not at all: the section offers no online provider and no key.
 describe('the section', () => {
   it('is called a summary by a local model, in both languages, never an assistant', () => {
     for (const language of ['fr', 'en'] as const) {
@@ -112,7 +87,7 @@ describe('the section', () => {
   })
 })
 
-describe('the address of a public host', () => {
+describe.each([['a public host', REMOTE], ['a computer of the local network', NETWORK]])('the address of %s', (_name, REFUSED) => {
   const elementsOf = (node: ReactNode): ReactElement<Record<string, unknown>>[] => {
     if (Array.isArray(node)) return node.flatMap(elementsOf)
     if (!isValidElement(node)) return []
@@ -123,14 +98,14 @@ describe('the address of a public host', () => {
 
   // Guard: the refusal is said next to the address, and nothing offers to send a page there.
   it('is said to be refused, with no way to confirm it', () => {
-    const elements = elementsOf(AISettings({ settings: props({ ollama: { enabled: true, url: REMOTE } }), update: () => undefined }))
+    const elements = elementsOf(AISettings({ settings: props({ ollama: { enabled: true, url: REFUSED } }), update: () => undefined }))
     const html = renderToStaticMarkup(createElement('div', null, ...elements))
     expect(html).toContain(t('ollama-settings.adresse-refusee'))
     expect(elements.filter((element) => element.type === 'button').map((element) => element.props['children'])).toEqual([t('ollama-settings.models-read'), t('ollama-settings.test-button')])
   })
 
   it('is not asked anything: the test and the list of the models are disabled', () => {
-    const elements = elementsOf(AISettings({ settings: props({ ollama: { enabled: true, url: REMOTE } }), update: () => undefined }))
+    const elements = elementsOf(AISettings({ settings: props({ ollama: { enabled: true, url: REFUSED } }), update: () => undefined }))
     expect(button(elements, 'ollama-settings.test-button').props['disabled']).toBe(true)
     expect(button(elements, 'ollama-settings.models-read').props['disabled']).toBe(true)
   })
@@ -146,7 +121,7 @@ describe('the address of a public host', () => {
     const update = vi.fn()
     const elements = elementsOf(AISettings({ settings: props({ ollama: { enabled: true } }), update }))
     const address = elements.find((element) => element.type === 'input' && element.props['aria-label'] === t('ollama-settings.url-label'))!
-    ;(address.props['onChange'] as (event: unknown) => void)({ target: { value: REMOTE } })
-    expect(update).toHaveBeenLastCalledWith({ ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: REMOTE } })
+    ;(address.props['onChange'] as (event: unknown) => void)({ target: { value: REFUSED } })
+    expect(update).toHaveBeenLastCalledWith({ ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: REFUSED } })
   })
 })

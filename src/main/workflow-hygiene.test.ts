@@ -636,6 +636,14 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).not.toMatch(/warn-only: true|continue-on-error/)
   })
 
+  it('sbom.yml names the castLabs engine of the pinned version, with its recorded sums', () => {
+    const workflow = code(read('.github/workflows/sbom.yml'))
+    expect(workflow).toContain('--slurpfile sums scripts/ecs-checksums.json')
+    const pinned = (JSON.parse(read('package.json')) as { devDependencies: { electron: string } }).devDependencies.electron
+    const sums = JSON.parse(read('scripts/ecs-checksums.json')) as Record<string, Record<string, string>>
+    expect(Object.keys(sums[`v${pinned}+wvcus`] ?? {}).length).toBeGreaterThan(0)
+  })
+
   it('sbom.yml writes CycloneDX from the lockfile and checks the files before keeping them', () => {
     const workflow = code(read('.github/workflows/sbom.yml'))
     expect(workflow.match(/pnpm sbom --sbom-format cyclonedx --sbom-type application --lockfile-only /g)).toHaveLength(2)
@@ -913,6 +921,8 @@ describe('what `pnpm typecheck` and `pnpm lint` cover', () => {
     expect(new Set(Object.values(config.categories))).toEqual(new Set(['off']))
     expect(config.rules).toEqual({
       'typescript/no-floating-promises': 'error',
+      'typescript/no-misused-promises': ['error', { checksVoidReturn: false }],
+      'typescript/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
       'no-unused-vars': ['error', { args: 'after-used', argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }]
     })
     // The hooks rules, on the whole interface; no other part of the tree has rules of its own, so none can switch a rule off for a folder.

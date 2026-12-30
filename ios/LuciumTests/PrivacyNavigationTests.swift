@@ -221,6 +221,181 @@ final class PrivacyNavigationTests: BrowserCoreTestCase {
         XCTAssertNil(model.loadFailures[tab], "a page that loaded leaves no error screen behind")
     }
 
+    /// The web view stays on the page before when a load fails: the pill, the address of the command bar and « Copy address » speak of the address that
+    /// failed, the one the error screen names, for as long as the screen is up.
+    func testTheBarSpeaksOfTheAddressThatFailedWhileItsScreenIsUp() async throws {
+        let closed = try LocalServer(routes: [:])
+        let closedPort = try await closed.start()
+        closed.stop()
+        let model = await makeModel()
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        let page = address("/a.html").absoluteString
+        let pageHost = "127.0.0.1:\(port)"
+        XCTAssertEqual(model.host, pageHost)
+        let dead = "http://127.0.0.1:\(closedPort)/x"
+
+        model.addressText = dead
+        model.submitAddress()
+        try await eventually("the error screen is on", timeout: .seconds(20), { model.loadFailures[tab] != nil && !model.isLoading })
+        XCTAssertEqual(model.host, "127.0.0.1:\(closedPort)")
+        XCTAssertEqual(model.addressText, dead)
+
+        // Another tab, then this one again.
+        model.newTab()
+        XCTAssertEqual(model.host, "")
+        model.openTab(try XCTUnwrap(model.state.tabs.first { $0.id == tab }))
+        XCTAssertEqual(model.host, "127.0.0.1:\(closedPort)")
+
+        // « Go back » shows the page that was there again: no load, so nothing but the screen changes.
+        model.navigationPolicy.goBack(tab: tab)
+        XCTAssertNil(model.loadFailures[tab])
+        XCTAssertEqual(model.host, pageHost)
+        XCTAssertEqual(model.addressText, page)
+
+        // A new load that succeeds takes the bar with it.
+        model.addressText = dead
+        model.submitAddress()
+        try await eventually("the error screen is on again", timeout: .seconds(20), { model.loadFailures[tab] != nil && !model.isLoading })
+        try await go("/b.html", in: model)
+        XCTAssertEqual(model.host, pageHost)
+        XCTAssertEqual(model.addressText, address("/b.html").absoluteString)
+    }
+
+    /// Fails a load of the page on screen, as WebKit tells it: the screen comes up over the page, which stays where it was.
+    private func failOverThePage(_ view: WKWebView, of model: BrowserModel, at failed: URL? = URL(string: "https://example.org/x")) {
+        let userInfo: [String: Any] = failed.map { [NSURLErrorFailingURLErrorKey: $0] } ?? [:]
+        model.navigationPolicy.webView(view, didFailProvisionalNavigation: nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut, userInfo: userInfo))
+    }
+
+    /// The bar names the address that failed: the page under the screen is not saved, printed, shared or searched under that name.
+    func testNothingIsMadeOfThePageUnderTheScreenOfAFailure() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        XCTAssertEqual(model.shareURL, address("/a.html"))
+
+        failOverThePage(view, of: model)
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertNil(model.shareURL)
+        XCTAssertNil(model.sharedURL)
+        XCTAssertFalse(model.canSavePDF, "save as PDF and print")
+        XCTAssertFalse(model.canFindInPage)
+        XCTAssertFalse(model.canChangeDisplay)
+        await model.savePageAsPDF()
+        XCTAssertTrue(model.downloads.list.items.isEmpty, "no file of the page before under the name of the one that failed")
+
+        model.navigationPolicy.goBack(tab: tab)
+        XCTAssertEqual(model.shareURL, address("/a.html"), "the page is there again, and its actions with it")
+    }
+
+    /// The page under the screen is alive: its dialog goes as the screen comes up, and none opens while the screen is there.
+    func testNoDialogOfThePageStaysOrOpensOverTheScreenOfAFailure() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        var answers: [String?] = []
+        func panel() -> PagePanel { PagePanel(kind: .prompt(defaultText: ""), host: "127.0.0.1", message: "your code?") { answers.append($0) } }
+        model.show(panel(), in: view)
+        XCTAssertNotNil(model.pagePanels[tab])
+
+        failOverThePage(view, of: model)
+        XCTAssertNil(model.pagePanels[tab], "the dialog that was up")
+        XCTAssertEqual(answers, [nil], "answered no, once: the page is not left waiting")
+
+        model.show(panel(), in: view)
+        XCTAssertNil(model.pagePanels[tab], "a dialog asked for under the screen")
+        XCTAssertEqual(answers, [nil, nil])
+
+        model.navigationPolicy.goBack(tab: tab)
+        model.show(panel(), in: view)
+        XCTAssertNotNil(model.pagePanels[tab], "once the page is on screen again it may ask")
+        model.answerPanel(tab: tab, nil)
+    }
+
+    /// The web view is still on the page before: « Reload » (bars, sidebar, command bar, ⌘R) tries the address the screen names, not that page.
+    func testReloadOnTheScreenOfAFailureTriesTheAddressThatFailed() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        failOverThePage(view, of: model, at: address("/b.html"))
+        XCTAssertEqual(model.loadFailures[tab]?.retryAddress, address("/b.html").absoluteString)
+
+        model.reloadOrStop()
+        try await eventually("the address that failed is loaded", timeout: .seconds(20), { view.url == address("/b.html") && !view.isLoading })
+        XCTAssertNil(model.loadFailures[tab])
+    }
+
+    /// A failure with no address to try again: « Reload » does not fall back on the page under the screen.
+    func testReloadOnAFailureWithNothingToTryLoadsNothing() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        failOverThePage(view, of: model, at: nil)
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertNil(model.loadFailures[tab]?.retryAddress)
+
+        model.reloadOrStop()
+        XCTAssertFalse(view.isLoading)
+        try await Task.sleep(for: .milliseconds(500))  // a reload would have started by now, and taken the screen away
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertEqual(server.requestedPaths.filter { $0 == "/a.html" }.count, 1)
+    }
+
+    /// The page under the screen is alive and may still ask: it gets neither the camera, nor the microphone, nor a window.
+    func testThePageUnderTheScreenOfAFailureGetsNoCameraMicrophoneNorWindow() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        XCTAssertEqual(model.capturePermission(for: view), .prompt)
+        let tabs = model.state.tabs.count
+
+        failOverThePage(view, of: model)
+        XCTAssertEqual(model.capturePermission(for: view), .deny)
+        XCTAssertNil(model.openWindow(of: view, configuration: WKWebViewConfiguration(), address: address("/b.html")))
+        XCTAssertEqual(model.state.tabs.count, tabs)
+        XCTAssertEqual(model.activeTab?.id, tab)
+
+        model.navigationPolicy.goBack(tab: tab)
+        XCTAssertEqual(model.capturePermission(for: view), .prompt, "once the page is on screen again it may ask")
+        XCTAssertNotNil(model.openWindow(of: view, configuration: WKWebViewConfiguration(), address: address("/b.html")))
+        XCTAssertEqual(model.state.tabs.count, tabs + 1)
+    }
+
+    /// No screen, or a screen with no address to name, changes nothing in the bar; an https address that never answered is not « Not secure » for what
+    /// the page before (or the blank one) was.
+    func testTheBarKeepsThePageWhenNoFailedAddressCanBeNamed() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        let page = address("/a.html").absoluteString
+        let pageHost = "127.0.0.1:\(port)"
+        func fail(_ code: Int, at address: String?) {
+            let userInfo: [String: Any] = address.map { [NSURLErrorFailingURLErrorKey: URL(string: $0)!] } ?? [:]
+            model.navigationPolicy.webView(view, didFailProvisionalNavigation: nil, withError: NSError(domain: NSURLErrorDomain, code: code, userInfo: userInfo))
+        }
+
+        fail(NSURLErrorCancelled, at: "https://example.org/")
+        XCTAssertNil(model.loadFailures[tab])
+        XCTAssertEqual(model.host, pageHost)
+
+        fail(NSURLErrorTimedOut, at: nil)
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertEqual(model.host, pageHost, "a failure that names no address leaves no empty pill")
+        XCTAssertEqual(model.addressText, page)
+
+        XCTAssertTrue(model.isInsecure, "the page that is there came over http")
+        fail(NSURLErrorTimedOut, at: "https://example.org/")
+        XCTAssertEqual(model.host, "example.org")
+        XCTAssertFalse(model.isInsecure, "nothing of the https address came over an unencrypted connection")
+    }
+
     func testACancelledLoadLeavesNoErrorScreenAndARefusedCertificateGetsItsOwn() async throws {
         let model = await makeModel()
         let view = try XCTUnwrap(model.webView)

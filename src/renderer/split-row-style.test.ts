@@ -90,25 +90,13 @@ describe('the rows of split views in the sidebar', () => {
   })
 })
 
-// The tip of the second button of the foot ("Téléchargements (⇧⌘J)") was centred on it and cut by the edge of the window.
 describe('the tips of the foot of the sidebar', () => {
-  it('start at the button for the first three of the row of the tools (archive, history, library), whose centred tip would leave the window on the left', () => {
-    expect(sidebar).toMatch(/\.sidebar \.footer-tools > \[data-tip\]:nth-child\(-n\+3\)::after,\s*\.sidebar \.footer-tools > :nth-child\(-n\+3\) \[data-tip\]::after\s*\{\s*left:\s*0;\s*transform:\s*none/)
-  })
-
-  it('does the same for the button of the downloads when it sits in the group of the chip, as it does with the chip on', () => {
-    // The second rule above reaches a tip one level down: the chip's group is the child of the foot, its button carries the tip.
+  it('are named by `data-tip`, which the one tooltip reads (tip-delegate.ts), on the button of the downloads too, in the group of the chip', () => {
     const download = { id: 'd1', filename: 'a.pdf', url: 'https://exemple.fr/a.pdf', path: '/tmp/a.pdf', state: 'progressing' as const, receivedBytes: 1, totalBytes: 10, startedAt: 0 }
     for (const view of [chipView([], noStatus()), chipView([download], noStatus())]) {
       const markup = renderToStaticMarkup(createElement(DownloadChip, { view, onOpenPanel: noop, onCancel: noop }))
       expect(markup, view.state).toMatch(/^<div class="dlc-group[^"]*"><button[^>]*class="footer-side footer-downloads[^"]*"[^>]*data-tip="[^"]+"/)
     }
-  })
-
-  it('end at the button for the last, whose centred tip would leave it on the right', () => {
-    expect(rule('.sidebar .footer-tools > [data-tip]:last-child::after')).toMatch(/right:\s*0/)
-    // The button that stands for the media player's bar sits before it, and it can be the one pushed to the right edge: same tip.
-    expect(rule('.sidebar .footer-tools > .footer-tail[data-tip]::after')).toMatch(/right:\s*0/)
   })
 })
 

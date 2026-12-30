@@ -79,7 +79,7 @@ describe('the erasure at close of the last tab of a site, with windows of their 
     await dispatch(0, { type: 'tab/close', id: mine })
     // The second window goes on to another site: its tab of the shop, left a day ago, is swept by the first window.
     second.dispatch({ type: 'tab/open', url: 'https://other.example/' })
-    shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => ({ ...tab, lastActiveAt: 1_000 })) })
+    shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => ({ ...tab, lastActiveAt: 1_000, leftAt: 1_000 })) })
     vi.spyOn(Date, 'now').mockReturnValue(1_000 + 24 * 3_600_000)
     await dispatch(0, { type: 'archive/sweep' })
     expect(shared.get().tabs.some((tab) => tab.id === theirs)).toBe(false)

@@ -82,6 +82,13 @@ describe('the sentences of the catalogues', () => {
     expect(t('features.demande-une-confirmation-avant-q')).toBe('Asks for confirmation before ⌘Q.')
   })
 
+  it('writes the fixed shortcuts of the annotation and of the quit with the Shift that Windows adds, and Linux without', () => {
+    const text = 'Annoter (⌥⌘M), dessiner (⌥⌘P), quitter (⌥⌘Q), copier (⌥⌘C).'
+    const read = (platform: 'linux' | 'win32') => macKeysFor(text, platform, FRENCH)
+    expect(read('win32')).toBe('Annoter (Ctrl+Alt+Maj+M), dessiner (Ctrl+Alt+Maj+P), quitter (Ctrl+Alt+Maj+Q), copier (Ctrl+Alt+C).')
+    expect(read('linux')).toBe('Annoter (Ctrl+Alt+M), dessiner (Ctrl+Alt+P), quitter (Ctrl+Alt+Q), copier (Ctrl+Alt+C).')
+  })
+
   it('leave what the user typed alone: a name with a ⌘ in it is not a shortcut', () => {
     setKeyPlatform('linux')
     expect(t('notes.cmd-clic-pour-ouvrir-url', { url: '⌘ docs' })).toBe('Ctrl-clic pour ouvrir ⌘ docs dans un onglet')

@@ -54,3 +54,11 @@ describe('the Info.plist of the macOS build', () => {
     expect(extendInfo).toMatch(/^ {4}NSCameraUseContinuityCameraDeviceType: true$/m)
   })
 })
+
+describe('an update never asks for administrator rights', () => {
+  it('the installer of Windows never elevates', () => {
+    const nsis = /^nsis:\n((?:(?: {2}.*)?\n)+)/m.exec(readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8'))?.[1] ?? ''
+    expect(nsis).toMatch(/^ {2}allowElevation: false$/m)
+    expect(nsis).toMatch(/^ {2}perMachine: false$/m)
+  })
+})

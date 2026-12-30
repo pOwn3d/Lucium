@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { app, type WebContents } from 'electron'
+import { finalPathOf } from '@shared/download-part'
 import { FINGERPRINT_BYTES, RESUME_FILE, RESUME_MAX_AGE_MS, type ResumeRecord } from '@shared/download-resume'
 import type { DownloadInfo, Settings } from '@shared/model'
 import { persistableState } from '@shared/sidebar'
@@ -20,7 +21,7 @@ import { menuItems } from './shell/context-menus'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf, checkPrivateFile } from './smoke-kit'
+import { downloadAsClicked, noteCheck, sleep, waiterOf, checkPrivateFile } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -182,9 +183,8 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
   const tab = state().tabs.at(-1)!
   const wcOf = (id: string) => (browser.pageFor(id) as unknown as { webContents: WebContents } | undefined)?.webContents
   await waitFor(() => wcOf(tab.id) !== undefined && browser.snapshot().runtime.tabs[tab.id]?.loading === false)
-  const page = wcOf(tab.id)!
   /** Starts a download from the page and answers the id of the row that appears. */
-  const start = async (path: string, from: { downloadURL(url: string): void; id: () => string[] } = { downloadURL: (url) => page.downloadURL(url), id: () => downloadsNow().map((d) => d.id) }): Promise<string | null> => {
+  const start = async (path: string, from: { downloadURL(url: string): void; id: () => string[] } = { downloadURL: (url) => downloadAsClicked(browser, tab.id, url), id: () => downloadsNow().map((d) => d.id) }): Promise<string | null> => {
     const known = new Set(from.id())
     from.downloadURL(`${base}${path}`)
     return (await waitFor(() => from.id().some((id) => !known.has(id)), 10_000)) ? from.id().find((id) => !known.has(id))! : null
@@ -317,7 +317,10 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
     check('downloadresume: a real click on “Reprendre”', await clickOn(ui, '.dlpop-button[data-action="resume"]'))
     const completed = await waitFor(() => dlById(recordId)?.state === 'completed', 60_000)
     check('downloadresume: the same row completes (the download goes on in place)', completed, JSON.stringify(dlById(recordId)))
-    const finalFile = existsSync(partialPath) ? readFileSync(partialPath) : Buffer.alloc(0)
+    // Written under a waiting name (download-part.ts), it takes its own once whole.
+    const finalPath = finalPathOf(partialPath)
+    const finalFile = existsSync(finalPath) ? readFileSync(finalPath) : Buffer.alloc(0)
+    check('downloadresume: nothing is left under the waiting name', partialPath !== finalPath && !existsSync(partialPath), partialPath)
     check('downloadresume: the file is the server’s file, byte for byte', finalFile.length === BIG_SIZE && sha(finalFile) === sha(big), `${finalFile.length} bytes`)
     const sent = requests.slice(before).filter((r) => r.path === '/big.bin')
     check('downloadresume: the server was asked first for the one byte at the offset, on the condition of the ETag', sent[0]?.range === `bytes=${offset}-${offset}` && sent[0].ifRange === '"big-1"', JSON.stringify(sent.slice(0, 3)))
@@ -461,7 +464,7 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
       const wc = (record.browser.pageFor(tabId) as unknown as { webContents: WebContents }).webContents
       await waitFor(() => !wc.isLoading())
       return {
-        downloadURL: (url) => wc.downloadURL(url),
+        downloadURL: (url) => downloadAsClicked(record.browser, tabId, url),
         rows: () => record.browser.snapshot().downloads,
         resume: (rowId) => record.browser.resumeDownload(rowId),
         close: async () => {
@@ -480,9 +483,8 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
     // A private tab and a container tab are tabs of the main window: their rows are in the main list, their sessions are not the profile’s.
     const ofTab = (tabId: string, closeAfter: () => void) => async (): Promise<Context> => {
       await waitFor(() => wcOf(tabId) !== undefined && browser.snapshot().runtime.tabs[tabId]?.loading === false)
-      const wc = wcOf(tabId)!
       return {
-        downloadURL: (url) => wc.downloadURL(url),
+        downloadURL: (url) => downloadAsClicked(browser, tabId, url),
         rows: () => downloadsNow(),
         resume: (rowId) => browser.resumeDownload(rowId),
         close: async () => closeAfter()

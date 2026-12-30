@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
+import { ARCHIVE_LIMIT } from '@shared/state-clean'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent, PEEK_OPEN_KEYS } from '@shared/peek'
@@ -16,6 +17,7 @@ import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayR
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { keptOrigin } from '@shared/download-history'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
@@ -267,14 +269,13 @@ export function DownloadsPanel() {
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 {d.state === 'completed' ? (
-                  // « Ouvrir » without the menu of the row: a double click, Enter or Space (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  // « Ouvrir » without the menu of the row: a click, Enter or Space. The second click of a double click opens nothing more.
                   <div
                     className="dlpop-name"
                     role="button"
                     tabIndex={0}
-                    title={t('panels.ouvrir-au-double-clic', { name: displayFileName(d.filename) })}
-                    onDoubleClick={() => act.downloadAction(d.id, 'open')}
-                    onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
+                    title={t('panels.ouvrir-name', { name: displayFileName(d.filename) })}
+                    onClick={(e) => e.detail <= 1 && act.downloadAction(d.id, 'open')}
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter' && e.key !== ' ') return
                       e.preventDefault()
@@ -289,7 +290,7 @@ export function DownloadsPanel() {
                     <FileName name={d.filename} />
                   </div>
                 )}
-                <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
+                <div className="dlpop-status">{[line, left, keptOrigin(d, Date.now())].filter(Boolean).join(' · ')}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: displayFileName(d.filename) })} />}
               </div>
               <div className="dlpop-actions">
@@ -299,7 +300,7 @@ export function DownloadsPanel() {
                   </button>
                 )}
                 <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
-                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : 'close'} />}
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : action === 'clear' ? 'clean' : 'close'} />}
                 </button>
               </div>
             </li>
@@ -341,12 +342,14 @@ function siteTitle(title: string, site: string, full?: string): ReactNode {
 }
 
 /** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
-const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
+const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', camera: 'video', microphone: 'mic', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
 
 /** The sentence under the title for the permissions that have one; every other permission has the title alone. */
 const PERMISSION_LEAD: Record<string, () => string> = {
   geolocation: () => t('permissions.explication-position'),
   media: () => t('permissions.explication-camera-micro'),
+  camera: () => t('permissions.explication-camera-micro'),
+  microphone: () => t('permissions.explication-camera-micro'),
   notifications: () => t('permissions.explication-notifications')
 }
 
@@ -759,6 +762,7 @@ export function ArchivePanel() {
       onDone={() => act.closeOverlay()}
     >
       {confirmClear && <p className="tk-status" role="alert">{tp('app.onglets-archives-seront-oublies', archive.length)}</p>}
+      {archive.length >= ARCHIVE_LIMIT && <p className="tk-status">{t('panels.archive-pleine', { count: ARCHIVE_LIMIT })}</p>}
       {archive.length === 0 && (
         <ListEmpty
           icon={<UiIcon name="archive" size={20} />}

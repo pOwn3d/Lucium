@@ -15,19 +15,21 @@ import { noteFailure } from './failure-notice'
 import { sharablePage } from './page-commands'
 
 export interface MenuActions {
-  /** Lucium › Import from Another Browser… */
+  /** File › Import and Export › Import from Another Browser… */
   importDialog: () => void
-  /** Aide › Premier lancement…: the first-launch guide sheet. */
+  /** Fichier › Ouvrir un fichier…: the system's open box, then the file in a tab. */
+  openFile: () => void
+  /** Aide › Prise en main › Premier lancement…: the first-launch guide sheet. */
   showFirstLaunch: () => void
   /** Aide › Nouveautés: what the version changed, from the changelog shipped with the application. */
   showWhatsNew: () => void
-  /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
+  /** Fichier › Importer et exporter › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
   exportBookmarks: () => void
-  /** Fichier › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
+  /** Fichier › Importer et exporter › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
   exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
-  /** Outils › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
+  /** Historique › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
   clearEverything: () => void
   newIdentity: () => void
   setDefaultBrowser: () => void
@@ -63,17 +65,17 @@ export interface MenuActions {
   showPrivacyPolicy: () => void
   /** Lucium › Quitter et garder les fenêtres (⌥⌘Q): a quit after which the next launch brings the windows back, whatever the setting (shell/keep-windows-once.ts). */
   quitKeepingWindows: () => void
-  /** Espaces › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
+  /** Lucium › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
   lockNow?: () => void
-  /** Help › Restore Data… */
+  /** File › Import and Export › Restore Data… */
   restoreData: () => void
-  /** Help › Export for Another Mac… and Help › Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
+  /** File › Import and Export › Export for Another Mac… and Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
   exportForAnotherMac: () => void
   mergeFromMacFile: () => void
   /** Help › Troubleshooting › Record Trace: starts a recording, or stops the one under way and saves it. */
   recordTrace: () => void
   isRecordingTrace: () => boolean
-  /** Help › Getting Started (the README) and Help › Documentation (the folder of the guides). */
+  /** Help › Getting Started (the help page, drawn from the README) and Help › Documentation (the folder of the guides). */
   openDocumentation: (what: 'start' | 'folder') => void
   /** Fenêtre: the browser windows (the menu lists them), going to one, and giving one a name (empty: taking it away). */
   windows: () => WindowEntry[]
@@ -148,7 +150,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
     if (tab) run(tab)
   }
   const dispatch = (action: Parameters<Browser['dispatch']>[0]) => () => browser.dispatch(action)
-  const archiveTab = withTab((tab) => browser.dispatch(tab.pinned ? { type: 'tab/close', id: tab.id } : { type: 'tab/archive', id: tab.id }))
+  const archiveTab = withTab((tab) => browser.closeByUser({ type: tab.pinned ? 'tab/close' : 'tab/archive', id: tab.id }))
   const toolsMenu = { browser, store, acc, page, facts, private: options.private === true, report }
   return { browser, store, actions, options, state, platform, kept, acc, withSecondKey, report, facts, page, tabNow, standalone, alone, onTab, toggleOverlay, withTab, dispatch, archiveTab, toolsMenu }
 }

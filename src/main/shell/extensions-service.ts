@@ -3,6 +3,8 @@
 // extension must exist, a private window has none, a Web Store extension is uninstalled after a question and a folder is only forgotten), and every
 // answer is a sentence for the person: nothing ends in a log line alone. The system's boxes and the engine come in through `env`, so that it is tested without Electron.
 
+import { describeAccess } from '@shared/extension-review'
+import { isPublicSuffix } from '@shared/party'
 import { basename } from 'node:path'
 import type { ExtensionInfo } from '@shared/ipc'
 import { profileLabel } from '@shared/profiles'
@@ -243,6 +245,14 @@ export class ExtensionsService {
       this.env.engine.extensionTools.failed('default', folder, undefined, inspected.message)
       return { ok: false, message: t('extpage.folder-n-a-pas-ete-chargee-message', { folder: basename(folder), message: inspected.message }) }
     }
+    // What the folder asks for is said before anything of it runs, as for an extension of the Web Store.
+    const access = describeAccess(inspected.manifest, isPublicSuffix)
+    const agreed = await this.env.confirm({
+      message: t('extpage.charger-name', { name: nameOf(inspected.manifest, folder) }),
+      detail: [access.sites.line, ...access.permissions.map((permission) => `• ${permission.label}`)].join('\n'),
+      ok: t('extpage.charger')
+    })
+    if (!agreed) return { ok: true }
     const failure = await this.env.loadFolder(folder)
     if (failure !== null) return { ok: false, message: t('extpage.folder-n-a-pas-ete-chargee-message', { folder: basename(folder), message: failure }) }
     const paths = this.env.state().settings.extensionPaths

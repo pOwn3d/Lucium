@@ -4,11 +4,13 @@ import { frenchSpaces } from '@shared/french-typography'
 import { ERASE_LIMIT_MS, EngineSilentError, eraseBrowsingHistory, eraseProfile, eraseProfiles, type BrowsingHistoryDeps, type ProfileEraseDeps } from './profile-erase'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { sessionTranslations } from '../translate/memory'
-import { createInitialState } from '@shared/sidebar'
+import type { SidebarState } from '@shared/model'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import { KeptCopies, setKeptCopies } from '../kept-copies'
 import { setSessionBackups, type SessionBackups } from './backups'
 import { askAndClear } from './clear-everything'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { clearSiteFor, type SiteDataEnvironment } from './site-data'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -135,7 +137,7 @@ describe('the final notice of « Tout effacer » and « Nouvelle identité » wi
     const fake = fakeBrowser({
       store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: clearEngine }, history: { erase: () => true }, forgetClosedPages: () => true,
       dispatch: () => undefined, showToast: (message: string) => void said.push([message, undefined]),
-      eraseHistory: shell['eraseHistory'], eraseProfileHistory: shell['eraseProfileHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything']
+      eraseHistory: shell['eraseHistory'], eraseProfileHistory: shell['eraseProfileHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything'], forgetSettingsOfSites: shell['forgetSettingsOfSites'], forgetClosedTabs: shell['forgetClosedTabs']
     })
     await askAndClear(kind, {
       state: () => state, isPrivate: () => false, ask: async () => 0, openWindow: () => undefined,
@@ -149,8 +151,14 @@ describe('the final notice of « Tout effacer » and « Nouvelle identité » wi
     return { said, left }
   }
 
-  it('still says that the copy is kept once the data is erased', async () => {
-    expect(await flow('everything')).toEqual({ said: [[t('clear-all.donnees-effacees'), warning]], left: true })
+  it('says nothing of a copy that « Tout effacer » removes with the archive', async () => {
+    expect(await flow('everything')).toEqual({ said: [[t('clear-all.donnees-effacees'), undefined]], left: false })
+  })
+
+  it('says that the copy is kept when « Tout effacer » stops before removing it', async () => {
+    const { said, left } = await flow('everything', () => Promise.reject(new Error('engine')))
+    expect(left).toBe(true)
+    expect(said.at(-1)![1]).toBe(warning)
   })
 
   it('says nothing of a copy that the new identity removes', async () => {
@@ -182,7 +190,7 @@ describe('Browser.clearEverything (« Tout effacer »)', () => {
   const make = (over: Record<string, unknown> = {}) => {
     const cleared: Array<{ id: string; keep: unknown }> = []
     const dispatched: Array<Record<string, unknown>> = []
-    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, keep: unknown) => void cleared.push({ id, keep }) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: (action: Record<string, unknown>) => void dispatched.push(action), clearProfile: shell['clearProfile'], ...over })
+    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, keep: unknown) => void cleared.push({ id, keep }) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: (action: Record<string, unknown>) => void dispatched.push(action), clearProfile: shell['clearProfile'], forgetClosedTabs: shell['forgetClosedTabs'], forgetSettingsOfSites: shell['forgetSettingsOfSites'], ...over })
     return { fake, cleared, dispatched }
   }
 
@@ -197,7 +205,41 @@ describe('Browser.clearEverything (« Tout effacer »)', () => {
     const { fake, dispatched } = make()
     await shell['clearEverything']!.call(fake.self, 'profile')
     // Mutation: erasing the history without `eraseHistory` (the bare profile history) leaves both lists and fails this.
-    expect(dispatched).toEqual([{ type: 'settings/update', patch: { siteDataRecents: [] } }, { type: 'settings/update', patch: { searchDiscoverySeen: [] } }, { type: 'permission/forget-visits' }])
+    expect(dispatched).toEqual([{ type: 'settings/update', patch: { siteDataRecents: [] } }, { type: 'settings/update', patch: { searchDiscoverySeen: [] } }, { type: 'permission/forget-visits' }, { type: 'archive/clear', keepSpaces: ['home-space'] }])
+  })
+
+  it('takes the tabs and archive of the profile out of the copies of the session and of the state: nothing restores them', async () => {
+    const asked: Array<[string, string[], string[]]> = []
+    setSessionBackups({ forgetProfiles: (ids: ReadonlySet<string>, spaces: ReadonlySet<string>) => (asked.push(['session', [...ids], [...spaces]]), { rewritten: 1, left: 0 }) } as unknown as SessionBackups)
+    setKeptCopies({ forgetSiteSettings: () => true, forget: (erasure: { kind: string; profileIds: ReadonlySet<string> }, spaces: ReadonlySet<string>) => (asked.push([erasure.kind, [...erasure.profileIds], [...spaces]]), true) } as unknown as KeptCopies)
+    try {
+      const { fake } = make()
+      await shell['clearEverything']!.call(fake.self, 'profile')
+      expect(asked).toEqual([['session', ['travail'], ['work-space']], ['profiles', ['travail'], ['work-space']]])
+    } finally {
+      setSessionBackups(null)
+      setKeptCopies(null)
+    }
+  })
+
+  it('says so when a copy still holds the tabs', async () => {
+    setSessionBackups({ forgetProfiles: () => ({ rewritten: 0, left: 1 }) } as unknown as SessionBackups)
+    try {
+      const { fake } = make()
+      await expect(shell['clearEverything']!.call(fake.self, 'profile')).rejects.toThrow(t('profile-erase.des-onglets-restent-dans-des-copies'))
+    } finally {
+      setSessionBackups(null)
+    }
+  })
+
+  it('keeps the archive when the history box is left unticked, or when the erasure fails', async () => {
+    const unticked = make()
+    await shell['clearEverything']!.call(unticked.fake.self, 'profile', undefined, { scope: 'profile', period: 'all', history: false, siteData: false, cache: true, now: 1 })
+    expect(unticked.dispatched.map((action) => action.type)).not.toContain('archive/clear')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failed = make({ engine: { clearProfileData: () => Promise.reject(new Error('busy')) } })
+    await expect(shell['clearEverything']!.call(failed.fake.self, 'profile')).rejects.toThrow()
+    expect(failed.dispatched.map((action) => action.type)).not.toContain('archive/clear')
   })
 
   it('erases every profile a space uses when the confirmation chose them all', async () => {
@@ -226,7 +268,7 @@ describe('the sessions the containers share, when profiles are erased', () => {
   const asked = async (activeSpaceId: string, scope: string, spaces = [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }]): Promise<Array<[string, boolean]>> => {
     const calls: Array<[string, boolean]> = []
     const state = { activeSpaceId, settings: { profiles: {}, clearAllKeepHosts: [], siteDataRecents: [], searchDiscoverySeen: [], miniWindowAsked: [] }, spaces, tabs: [], sessions: [] }
-    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, _keep: unknown, shared: boolean) => void calls.push([id, shared]) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: () => undefined, clearProfile: shell['clearProfile'], takesSharedContainers: shell['takesSharedContainers'] })
+    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, _keep: unknown, shared: boolean) => void calls.push([id, shared]) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: () => undefined, clearProfile: shell['clearProfile'], forgetClosedTabs: shell['forgetClosedTabs'], forgetSettingsOfSites: shell['forgetSettingsOfSites'], takesSharedContainers: shell['takesSharedContainers'] })
     await shell['clearEverything']!.call(fake.self, scope)
     return calls.sort()
   }
@@ -257,14 +299,14 @@ describe('Browser.newIdentity (« Nouvelle identité »)', () => {
   const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: [], siteDataRecents: ['visite.example'], searchDiscoverySeen: [], miniWindowAsked: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [tab('a', 'work-space'), tab('b', 'home-space')], sessions: [] }
   const make = (clearProfileData: (id: string) => Promise<void>) => {
     const dispatched: unknown[] = []
-    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything'], dispatch: (action: unknown) => void dispatched.push(action) })
+    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything'], forgetClosedTabs: shell['forgetClosedTabs'], forgetSettingsOfSites: shell['forgetSettingsOfSites'], dispatch: (action: unknown) => void dispatched.push(action) })
     return { fake, dispatched }
   }
 
   it('erases, then closes the tabs of the profile in front and empties its archive', async () => {
     const { fake, dispatched } = make(async () => undefined)
     await shell['newIdentity']!.call(fake.self, 'profile')
-    expect(dispatched.filter((a) => !['settings/update', 'permission/forget-visits'].includes((a as { type: string }).type))).toEqual([{ type: 'tab/close', id: 'a' }, { type: 'archive/clear', keepSpaces: ['home-space'] }])
+    expect(dispatched.filter((a) => !['settings/update', 'permission/forget-visits'].includes((a as { type: string }).type))).toEqual([{ type: 'archive/clear', keepSpaces: ['home-space'] }, { type: 'tab/close', id: 'a' }, { type: 'archive/clear', keepSpaces: ['home-space'] }])
   })
 
   it('forgets the “Récents” hosts too', async () => {
@@ -278,6 +320,120 @@ describe('Browser.newIdentity (« Nouvelle identité »)', () => {
     const { fake, dispatched } = make(() => Promise.reject(new Error('busy')))
     await expect(shell['newIdentity']!.call(fake.self, 'profile')).rejects.toThrow('travail')
     expect(dispatched.filter((a) => !['settings/update', 'permission/forget-visits'].includes((a as { type: string }).type))).toEqual([])
+  })
+})
+
+describe('what was chosen for a site (zoom, permissions, language…)', () => {
+  const ctx = { now: 0, newId: () => 'x' }
+  const initial = (): SidebarState => {
+    const base = createInitialState(ctx)
+    return {
+      ...base,
+      settings: { ...base.settings, siteZoom: { 'visite.example': 1.5, 'autre.example': 2 }, siteLanguage: { 'visite.example': 'de' }, clearAllKeepHosts: [] },
+      sitePermissions: { 'https://visite.example': { camera: 'allow' }, 'https://autre.example': { camera: 'deny' } }
+    }
+  }
+  /** The shell's own erasures over the real reducer; `state()` is what they left. */
+  const windowOver = (first: SidebarState, over: Record<string, unknown> = {}) => {
+    let state = first
+    const fake = fakeBrowser({
+      store: { get: () => state }, group: new Set(), pages: new Map(), isPrivate: () => false, engine: { clearProfileData: async () => undefined }, history: { erase: () => true, of: () => ({ hosts: () => [], removeSite: () => 0 }) }, forgetClosedPages: () => true, containerKeyOf: () => '',
+      dispatch: (action: Action) => void (state = reduce(state, action, ctx)),
+      ...Object.fromEntries(['eraseHistory', 'eraseProfileHistory', 'clearProfile', 'clearEverything', 'newIdentity', 'forgetClosedTabs', 'forgetSettingsOfSites', 'forgetSettingsOfSite', 'siteDataEnvironment', 'historyWithIndex'].map((name) => [name, shell[name]])),
+      ...over
+    })
+    return { state: () => state, call: async (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args) }
+  }
+  const everything = { scope: 'profile', period: 'all', history: true, siteData: true, cache: true, siteSettings: true, now: 1 }
+
+  it('goes with « Effacer les données du site », and the other sites keep theirs', async () => {
+    const { state, call } = windowOver(initial())
+    const env = (await call('siteDataEnvironment')) as SiteDataEnvironment
+    expect(await clearSiteFor(env, { host: 'visite.example', types: ['siteSettings'], subdomains: false, http: true, reload: false })).toEqual([{ type: 'siteSettings', ok: true, count: 3 }])
+    expect([state().settings.siteZoom, state().settings.siteLanguage, state().sitePermissions]).toEqual([{ 'autre.example': 2 }, {}, { 'https://autre.example': { camera: 'deny' } }])
+  })
+
+  it('stays when the run was started from a private tab or window', async () => {
+    const base = initial()
+    const spaceId = base.spaces[0]!.id
+    const tabs = [{ id: 'secret', spaceId, url: 'https://visite.example/', title: '', private: true }] as unknown as SidebarState['tabs']
+    for (const [first, over, tabId] of [[{ ...base, tabs }, {}, 'secret'], [base, { isPrivate: () => true }, undefined]] as const) {
+      const { state, call } = windowOver(first, over)
+      expect(((await call('siteDataEnvironment', tabId)) as SiteDataEnvironment).siteSettings.forget('visite.example', false)).toBe(0)
+      expect(state()).toBe(first)
+    }
+  })
+
+  it('goes with « Tout effacer » and « Nouvelle identité », but for the spared sites', async () => {
+    for (const name of ['clearEverything', 'newIdentity']) {
+      const { state, call } = windowOver({ ...initial(), settings: { ...initial().settings, clearAllKeepHosts: ['autre.example'] } })
+      await call(name, 'profile')
+      expect([state().settings.siteZoom, state().settings.siteLanguage, state().sitePermissions], name).toEqual([{ 'autre.example': 2 }, {}, { 'https://autre.example': { camera: 'deny' } }])
+    }
+  })
+
+  it('stays when its box is unticked, when the erasure failed, and while another profile is left', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const unticked = windowOver(initial())
+    await unticked.call('clearEverything', 'profile', undefined, { ...everything, siteSettings: false })
+    const failed = windowOver(initial(), { engine: { clearProfileData: () => Promise.reject(new Error('busy')) } })
+    await expect(failed.call('clearEverything', 'profile')).rejects.toThrow()
+    const base = initial()
+    const shared = windowOver({ ...base, spaces: [...base.spaces, { ...base.spaces[0]!, id: 'work', profileId: 'travail' }] })
+    await shared.call('clearEverything', 'profile')
+    for (const { state } of [unticked, failed, shared]) expect(Object.keys(state().settings.siteZoom)).toEqual(['visite.example', 'autre.example'])
+    await shared.call('clearEverything', 'all')
+    expect(shared.state().settings.siteZoom).toEqual({})
+  })
+
+  it('leaves the copies of the state too, even when the history stays', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-site-settings-'))
+    const statePath = join(root, 'Lucium', 'state.json')
+    const copy = `${statePath}.corrupt-1700000000000`
+    mkdirSync(join(root, 'Lucium'))
+    writeFileSync(copy, JSON.stringify(initial()))
+    setKeptCopies(new KeptCopies({ dataDir: join(root, 'Lucium'), copiesDir: join(root, 'copies'), statePath, ownsUnnamed: true }))
+    try {
+      const { call } = windowOver(initial())
+      await call('clearEverything', 'profile', undefined, { ...everything, history: false })
+      const left = JSON.parse(readFileSync(copy, 'utf8')) as SidebarState
+      expect([left.settings.siteZoom, left.sitePermissions]).toEqual([{}, {}])
+      // One that cannot be read is kept, since the history was not asked for, and that is said.
+      writeFileSync(copy, '{"tabs": [')
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const said = vi.fn()
+      await windowOver(initial()).call('clearEverything', 'profile', said, { ...everything, history: false })
+      expect([said.mock.calls.length, existsSync(copy)]).toEqual([1, true])
+    } finally {
+      setKeptCopies(null)
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('says so when a copy could not be cleaned of it', async () => {
+    setKeptCopies({ forget: () => true, forgetSiteSettings: () => false } as unknown as KeptCopies)
+    try {
+      await expect(windowOver(initial()).call('clearEverything', 'profile')).rejects.toThrow(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
+    } finally {
+      setKeptCopies(null)
+    }
+  })
+
+  it('is counted for the sheet, and not offered while another profile is left', async () => {
+    const counting = { takesSharedContainers: () => false, history: { of: () => ({ size: () => 0, between: () => [] }) }, engine: { countProfileData: async () => ({ cookieSites: [], cacheBytes: 0 }) } }
+    const base = initial()
+    expect(await windowOver(base, counting).call('clearCounts', ['default'], 1)).toMatchObject({ settingSites: 2 })
+    const two = { ...base, spaces: [...base.spaces, { ...base.spaces[0]!, id: 'work', profileId: 'travail' }] }
+    expect(await windowOver(two, counting).call('clearCounts', ['default'], 1)).toMatchObject({ settingSites: null })
+  })
+
+  it('is given up at once by the open pages: the blocker, the autoplay, the readable mode and the zoom', () => {
+    let state = initial()
+    const store = { get: () => state, root: () => store, dispatch: (action: Action) => void (state = reduce(state, action, ctx)) }
+    const fake = fakeBrowser({ store, group: new Set(), isPrivate: () => false })
+    shell['dispatch']!.call(fake.self, { type: 'site/forget-settings', host: 'visite.example' })
+    expect(state.settings.siteZoom).toEqual({ 'autre.example': 2 })
+    expect(fake.names()).toEqual(expect.arrayContaining(['configureBlocker', 'configureAutoplay', 'refreshDark', 'refreshPageFont']))
   })
 })
 

@@ -3,13 +3,14 @@
 
 import type { SidebarState } from './model'
 import type { Rect } from './window-layout'
+import { BROWSER_WINDOW_MIN } from './ui-scale'
 import { blankSelection, type Selection } from './window-selection'
 import { cleanWindowName } from './window-names'
 import { cleanWindowSidebar, type WindowSidebar } from './window-sidebar'
 
 export const SESSION_WINDOWS_MAX = 8
-/** The smallest window the application allows (see the window options in index.ts). */
-export const WINDOW_MIN = { width: 720, height: 480 } as const
+/** At most this many tabs of its own are written for a window (the others go to the first window at the next launch): the file stays under what a launch reads. */
+export const OWN_TABS_MAX = 2000
 /** A window is restored only if at least this much of it is on a screen: enough to grab and drag back. */
 const VISIBLE_MIN = 120
 
@@ -21,6 +22,11 @@ export interface SavedWindow {
   sidebarVisible: boolean
   /** The name the user gave the window (Fenêtre › Nommer la fenêtre…); absent when it has none, and in a file written before names existed. */
   name?: string
+  /**
+   * The ids of the tabs of this window alone, with windows that have tabs of their own (setting `independentWindows`, window-tabs.ts); absent otherwise.
+   * The state file does not say it: a window's key lasts as long as the window, and its next one is given at the launch.
+   */
+  own?: string[]
   /** The sidebar of this window (« Barre de cette fenêtre »: its side, docked or not, window-sidebar.ts); absent when it chose nothing. */
   sidebar?: WindowSidebar
 }
@@ -54,10 +60,15 @@ const overlap = (a: Rect, b: Rect): { width: number; height: number } => ({
  * centred on the first screen (a screen that is no longer plugged in must not hide a window). The size never exceeds the screen's.
  */
 export function fitToDisplays(bounds: Rect, displays: readonly Rect[]): Rect | null {
-  const first = displays[0]
-  if (!first) return null
-  const width = Math.min(Math.max(Math.round(bounds.width), WINDOW_MIN.width), Math.max(first.width, WINDOW_MIN.width))
-  const height = Math.min(Math.max(Math.round(bounds.height), WINDOW_MIN.height), Math.max(first.height, WINDOW_MIN.height))
+  if (displays.length === 0) return null
+  // The screen that shows the most of the window bounds its size; the first one when none shows it.
+  const shown = (display: Rect): number => {
+    const seen = overlap(bounds, display)
+    return Math.max(0, seen.width) * Math.max(0, seen.height)
+  }
+  const first = displays.reduce((best, display) => (shown(display) > shown(best) ? display : best))
+  const width = Math.min(Math.max(Math.round(bounds.width), BROWSER_WINDOW_MIN.width), Math.max(first.width, BROWSER_WINDOW_MIN.width))
+  const height = Math.min(Math.max(Math.round(bounds.height), BROWSER_WINDOW_MIN.height), Math.max(first.height, BROWSER_WINDOW_MIN.height))
   const placed = { x: Math.round(bounds.x), y: Math.round(bounds.y), width, height }
   const visible = displays.some((display) => {
     const seen = overlap(placed, display)
@@ -71,21 +82,22 @@ export function fitToDisplays(bounds: Rect, displays: readonly Rect[]): Rect | n
  * What to write at quit: the first window and the others, as they are. The sidebar each one chose for itself goes with it (none for a window that
  * chose nothing: it opens again as the new windows, following the setting); a window closed before is no longer in the list, nor is its choice.
  */
-export function sessionOf(main: Rect, others: ReadonlyArray<{ bounds: Rect; selection: Selection; name?: string; sidebar?: WindowSidebar }>, mainName?: string, mainSidebar?: WindowSidebar): SavedSession {
+export function sessionOf(main: Rect, others: ReadonlyArray<{ bounds: Rect; selection: Selection; name?: string; own?: readonly string[]; sidebar?: WindowSidebar }>, mainName?: string, mainSidebar?: WindowSidebar): SavedSession {
   const kept = cleanWindowSidebar(mainSidebar)
   return {
     main,
     ...(mainName !== undefined ? { mainName } : {}),
     ...(kept ? { mainSidebar: kept } : {}),
-    windows: others.slice(0, SESSION_WINDOWS_MAX).map(({ bounds, selection, name, sidebar }) => {
-      const own = cleanWindowSidebar(sidebar)
+    windows: others.slice(0, SESSION_WINDOWS_MAX).map(({ bounds, selection, name, own, sidebar }) => {
+      const chosen = cleanWindowSidebar(sidebar)
       return {
         bounds,
         spaceId: selection.spaceId,
         tabs: selection.tabs,
         sidebarVisible: selection.layout.sidebarVisible !== false,
         ...(name !== undefined ? { name } : {}),
-        ...(own ? { sidebar: own } : {})
+        ...(own && own.length > 0 ? { own: own.slice(0, OWN_TABS_MAX) } : {}),
+        ...(chosen ? { sidebar: chosen } : {})
       }
     })
   }
@@ -125,9 +137,10 @@ export function usableSession(raw: unknown, displays: readonly Rect[], state: Si
       for (const [space, id] of Object.entries(e['tabs'] as Record<string, unknown>)) if (typeof id === 'string' || id === null) tabs[space] = id
     }
     const name = cleanWindowName(e['name'])
+    const own = Array.isArray(e['own']) ? e['own'].filter((id): id is string => typeof id === 'string').slice(0, OWN_TABS_MAX) : []
     // A sidebar of unknown values (a file from before, or one edited by hand) is a window that chose nothing: it opens as the new windows.
     const sidebar = cleanWindowSidebar(e['sidebar'])
-    windows.push({ bounds, spaceId: typeof e['spaceId'] === 'string' ? e['spaceId'] : state.activeSpaceId, tabs, sidebarVisible: e['sidebarVisible'] !== false, ...(name !== undefined ? { name } : {}), ...(sidebar ? { sidebar } : {}) })
+    windows.push({ bounds, spaceId: typeof e['spaceId'] === 'string' ? e['spaceId'] : state.activeSpaceId, tabs, sidebarVisible: e['sidebarVisible'] !== false, ...(name !== undefined ? { name } : {}), ...(own.length > 0 ? { own } : {}), ...(sidebar ? { sidebar } : {}) })
   }
   // A file that cannot be read this way (a name that is not text, a file from before names) has no name, and nothing else is lost.
   const mainName = cleanWindowName(saved['mainName'])

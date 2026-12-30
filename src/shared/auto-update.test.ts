@@ -77,6 +77,15 @@ describe('a version passed over three times', () => {
     for (const raw of [null, undefined, 'x', [], { version: 'v0.2.2', shown: 1 }, { version: '', shown: 3 }, { shown: 3 }]) expect(cleanUpdateNotices(raw), JSON.stringify(raw)).toEqual(NO_UPDATE_NOTICE)
   })
 
+  it('keeps the version that waits through the showings, only as a plain version', () => {
+    const memory = { version: '0.2.2', shown: 1, waiting: '0.2.2' }
+    expect(cleanUpdateNotices(memory)).toEqual(memory)
+    expect(cleanUpdateNotices({ ...memory, waiting: 'v0.2.2' })).toEqual({ version: '0.2.2', shown: 1 })
+    expect(afterNoticeShown(memory, '0.2.2').waiting).toBe('0.2.2')
+    expect(afterNoticeAccepted(memory, '0.2.2').waiting).toBe('0.2.2')
+    expect(withoutDrop(memory).waiting).toBe('0.2.2')
+  })
+
   it('keeps a drop to tell (a downloaded update the feed withdrew at the quit) only as a plain version, until it was told', () => {
     expect(cleanUpdateNotices({ version: '0.2.2', shown: 1, dropped: '0.2.2' })).toEqual({ version: '0.2.2', shown: 1, dropped: '0.2.2' })
     expect(cleanUpdateNotices({ version: '', shown: 0, dropped: '0.2.3' })).toEqual({ ...NO_UPDATE_NOTICE, dropped: '0.2.3' })
@@ -191,5 +200,17 @@ describe('the words of an urgent notice', () => {
 
   it('is the ordinary notice when nothing says it is urgent', () => {
     expect(updateNoticeText('install', '0.2.2', undefined, false, undefined, false).message).toBe('Lucium 0.2.2 est disponible.')
+  })
+})
+
+describe('the day of the last read of the feed', () => {
+  const memory = cleanUpdateNotices({ version: '1.2.3', shown: 1, read: 5000 })
+
+  it('is kept through every change of the memory', () => {
+    expect(memory.read).toBe(5000)
+    expect(afterNoticeShown(memory, '1.2.4').read).toBe(5000)
+    expect(afterNoticeAccepted(memory, '1.2.3').read).toBe(5000)
+    expect(withoutDrop(memory).read).toBe(5000)
+    expect(cleanUpdateNotices({ read: -1 }).read).toBeUndefined()
   })
 })

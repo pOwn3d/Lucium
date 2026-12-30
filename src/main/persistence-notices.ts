@@ -22,6 +22,10 @@ export type PersistenceNotice =
   | { kind: 'copy-to-resume'; file: string; copy: string }
   /** The file was unreadable and could not be moved either: the application started from nothing and writes nothing over it for now. */
   | { kind: 'kept-in-place'; file: string; reason: string; moveError: string }
+  /** The system refused to read the file: it stays where it is, and nothing is written over it in this run. */
+  | { kind: 'unreadable'; file: string; reason: string }
+  /** The copy of the profile asked for before an update was not made. */
+  | { kind: 'update-copy-skipped'; reason: string }
   /** The file cannot be written: the data stays in memory and the write is tried again. */
   | { kind: 'save-failed'; file: string; reason: string }
   /** A copy of the session cannot be written (see session-backups.ts): the copies stop being kept until it works again; nothing else is affected. */
@@ -31,6 +35,10 @@ export type PersistenceNotice =
    * sits at the machine. `reason` is the sentence that says so. A box the user closes, not a toast that passes while nobody looks.
    */
   | { kind: 'lock-off'; reason: string }
+  /** The state was not read and something had been exchanged with other devices: that memory is forgotten, so that nothing is removed there (sync/state-guard.ts). */
+  | { kind: 'sync-restarted'; folder: boolean }
+  /** The same, but the memory could not be forgotten: the synchronisation is switched off. */
+  | { kind: 'sync-off' }
 
 type Listener = (notice: PersistenceNotice) => void
 
@@ -105,6 +113,12 @@ export function noticeDialog(notice: PersistenceNotice, newestCopy: number | nul
   if (notice.kind === 'lock-off') {
     return { message: t('persistence-notices.le-verrouillage-est-desactive'), detail: paragraphs(notice.reason, t('persistence-notices.vos-espaces-ne-sont-plus-proteges', { settingsPath: settingsPath('lock') })) }
   }
+  if (notice.kind === 'sync-restarted') {
+    const body = [t('persistence-notices.synchro-reprise-detail')]
+    if (notice.folder) body.push(t('persistence-notices.synchro-reprise-dossier'))
+    return { message: t('persistence-notices.synchro-reprise'), detail: paragraphs(...body) }
+  }
+  if (notice.kind === 'sync-off') return { message: t('persistence-notices.synchro-coupee'), detail: t('persistence-notices.synchro-coupee-detail') }
   switch (notice.kind) {
     case 'set-aside': {
       const values = { file: notice.file, reason: notice.reason, backup: notice.backup }
@@ -147,6 +161,10 @@ export function noticeDialog(notice: PersistenceNotice, newestCopy: number | nul
         message: t('persistence-notices.une-copie-de-vos-donnees-peut-etre-reprise'),
         detail: paragraphs(t('persistence-notices.avant-votre-retour-a-une-version-plus-ancienne', { copy: notice.copy }), t('persistence-notices.pour-reprendre-cette-copie'))
       }
+    case 'update-copy-skipped':
+      return { message: t('persistence-notices.copie-avant-mise-a-jour-sautee'), detail: t('persistence-notices.copie-avant-mise-a-jour-sautee-detail', { reason: notice.reason }) }
+    case 'unreadable':
+      return { message: unreadableTitle(notice.file), detail: t('persistence-notices.lecture-refusee', { file: notice.file, reason: notice.reason }) }
     case 'kept-in-place': {
       const values = { file: notice.file, reason: notice.reason, moveError: notice.moveError }
       return {

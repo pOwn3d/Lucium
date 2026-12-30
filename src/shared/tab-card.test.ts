@@ -9,8 +9,8 @@ describe('the actions of the card', () => {
     expect(cleanTabCardActions(['share', 'close', 'format-disk', 'pin', 'share', 3])).toEqual(['share', 'pin'])
   })
 
-  it('counts fourteen actions, close not being one of them', () => {
-    expect(TAB_CARD_ACTIONS).toHaveLength(14)
+  it('counts thirteen actions, close not being one of them', () => {
+    expect(TAB_CARD_ACTIONS).toHaveLength(13)
     expect(TAB_CARD_ACTIONS as readonly string[]).not.toContain('close')
   })
 

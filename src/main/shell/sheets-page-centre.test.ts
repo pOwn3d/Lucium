@@ -30,12 +30,12 @@ describe('sheets and dialogs centred on the page area', () => {
   })
   it('keeps every panel of the set, so that none can be dropped unnoticed', () => {
     const expected = [
-      'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'arcguide', 'restore', 'problemreport',
+      'shortcuts', 'import', 'firstlaunch', 'landmarks', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'arcguide', 'restore', 'problemreport',
       'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'clientcert', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'ask', 'passphrase', 'extreview', 'passwords',
       'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'toolbarlayout',
       'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover', 'syncconflict', 'fileoffer', 'translateimage',
       // The sign-in of a proxy veils the window, its sheet centred on the page.
-      'auth', 'print'
+      'auth', 'print', 'launchchoices'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })

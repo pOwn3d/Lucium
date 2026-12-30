@@ -5,7 +5,7 @@
 
 import { BrowserWindow, clipboard, dialog, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
-import { parseSyncRequest, type SyncProblem, type SyncReply, type SyncRequest } from '@shared/sync-ipc'
+import { parseSyncRequest, type FolderConflict, type SyncProblem, type SyncReply, type SyncRequest } from '@shared/sync-ipc'
 import { t, type MessageKey } from '@shared/i18n'
 import { MAC_SYNC_PASSPHRASE_MIN, MacSyncError } from '../mac-sync-file'
 import { FolderCodeError, type FolderCodeProblem, type MacFolderSync } from '../sync/mac-folder'
@@ -32,7 +32,8 @@ const CODE_PROBLEM_TEXT: Record<FolderCodeProblem, MessageKey> = {
   locked: 'sync.folder-code-error.locked',
   'not-empty': 'sync.folder-code-error.not-empty',
   held: 'sync.folder-code-error.held',
-  'no-group': 'sync.folder-code-error.no-group'
+  'no-group': 'sync.folder-code-error.no-group',
+  'conflict-gone': 'sync.folder-conflict-gone'
 }
 
 /** The folder of the Macs, with the way to ask the person for it: the dialog of the system, null when they cancel. */
@@ -58,8 +59,11 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       // Starts the reading; the page asks where it stands every second.
       sync.setPassphrase(request.passphrase, { create: request.confirmation !== null })
       break
+    case 'folder-keep-phrase':
+      sync.setKeepPhrase(request.on)
+      break
     case 'folder-forget':
-      sync.forgetPassphrase()
+      sync.forgetSecret()
       await sync.readNow()
       break
     case 'folder-new-identity':
@@ -78,8 +82,22 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
     case 'folder-code-join':
       await sync.joinWithCode(request.code, request.passphrase)
       break
+    // Answered with their lines, by `folderConflicts`.
+    case 'folder-conflicts':
+    case 'folder-conflict-restore':
+      break
   }
   return undefined
+}
+
+/** The lines of « Comparer », for the two requests that show them. */
+async function folderConflicts(sync: MacFolderSync, request: FolderRequest): Promise<FolderConflict[] | undefined> {
+  if (request.kind === 'folder-conflict-restore') {
+    if (!sync.restoreConflict(request.id)) throw new FolderCodeError('conflict-gone')
+    // Sent at once, so that the other Mac does not wait for the next minute. A failure is the state of the page's own line.
+    await sync.readNow()
+  } else if (request.kind !== 'folder-conflicts') return undefined
+  return sync.conflicts()
 }
 
 /** What one request does to the service, and the state to draw afterwards. A failure the service names is told in the person's words; any other is logged and told as `internal`. */
@@ -87,6 +105,7 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
   const state = () => ({ status: service.status(), ...(folder ? { folder: folder.sync.view() } : {}) })
   try {
     let code: string | undefined
+    let conflicts: FolderConflict[] | undefined
     switch (request.kind) {
       case 'status':
         break
@@ -123,9 +142,10 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
         if (isFolderRequest(request)) {
           if (!folder) return { ok: false, message: t(PROBLEM_TEXT.unavailable), ...state() }
           code = await handleFolderRequest(folder, request)
+          conflicts = await folderConflicts(folder.sync, request)
         }
     }
-    return { ok: true, ...state(), ...(code !== undefined ? { code } : {}) }
+    return { ok: true, ...state(), ...(code !== undefined ? { code } : {}), ...(conflicts !== undefined ? { conflicts } : {}) }
   } catch (error) {
     if (error instanceof FolderCodeError) return { ok: false, message: t(CODE_PROBLEM_TEXT[error.kind]), ...state() }
     if (error instanceof SyncServiceError) return { ok: false, message: t(PROBLEM_TEXT[error.problem]), ...state() }

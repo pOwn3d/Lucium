@@ -1,4 +1,4 @@
-// Espaces › Mettre l’espace de côté… (the menu bar, the space's menu and the command bar all come here): the user is asked first, because the pages
+// Onglets › Espaces › Mettre l’espace de côté… (the menu bar, the space's menu and the command bar all come here): the user is asked first, because the pages
 // of the space are closed (what was typed in them and not sent is lost), then the reducer's `space/aside` does the rest in one step. The notice
 // that follows (shell/browser.ts) brings the space back in one click.
 

@@ -8,7 +8,7 @@ Les choix que presque tout le monde fait en arrivant, réunis sur une page : le 
 
 Au pied de la page, le bouton **« Découvrir ce que Lucium sait faire »** ouvre « Découvrir Lucium » (le panneau qui montre toutes les fonctions par tâche, avec où les trouver, leur raccourci, « Essayer » et « Régler » vers le réglage), à côté de « Voir les fonctions » qui mène à « Fonctions en option ». Chaque « Régler » de ce panneau ouvre la page des Réglages qui tient la fonction ; le panneau ne change jamais un réglage lui-même.
 
-La carte **« Régler en quelques questions »** pose les questions les plus courantes, une à la fois (34 au plus), puis montre ce qui va changer. Rien ne change avant « Appliquer », et « Annuler » remet tout comme avant.
+La carte **« Régler en quelques questions »** pose les questions les plus courantes, une à la fois (huit questions au plus), puis montre ce qui va changer. Rien ne change avant « Appliquer », et « Annuler » remet tout comme avant.
 
 ## Chercher un réglage
 
@@ -33,11 +33,11 @@ Chaque page montre en haut ce qu'on change le plus souvent. Le reste est dans **
 
 ## Les sous-pages
 
-Une liste ou un éditeur a sa propre sous-page : les listes de filtres, le DNS chiffré et le proxy, les exceptions par site, les raccourcis clavier, les sites gardés éveillés… La rangée qui l'ouvre dit déjà où vous en êtes (« 3 sites », « Coupé »). « Revenir à … », en haut de la sous-page, ou Échap, ramène à la page.
+Une liste ou un éditeur a sa propre sous-page : les listes de filtres, le DNS chiffré et le proxy, les exceptions par site, les raccourcis clavier, les sites gardés éveillés… La rangée qui l'ouvre dit déjà où vous en êtes (« 3 sites », « Coupé »). Le nom de la page, avec un chevron, en haut de la sous-page, ou Échap, ramène à la page.
 
 ## Réglages modifiés et Rétablir
 
-Une étiquette « Modifié » sur un réglage veut dire qu'il n'est plus à sa valeur par défaut (l'apparence de Lucium la porte en Clair comme en Sombre, jamais en « Automatique ») ; un point dans la barre latérale signale une page qui en contient. **« Rétablir »**, sur la rangée, remet ce réglage (tous ceux d'un préréglage) ; « Rétablir les valeurs par défaut », au pied d'une page, remet ceux de la page. **« Réglages modifiés »**, au pied de la barre latérale, liste tout ce que vous avez changé, page par page, avec « Tout rétablir ». Chaque fois, une notice propose « Annuler ». Ce que vous avez saisi ou construit (listes de sites, règles, raccourcis, verrouillage) n'est jamais remis par ces boutons.
+Une étiquette « Modifié » sur un réglage veut dire qu'il n'est plus à sa valeur par défaut (l'apparence de Lucium la porte en Clair comme en Sombre, jamais en « Automatique ») ; dans la barre latérale, une page qui en contient ne porte pas de point : un lecteur d’écran en annonce le nombre. **« Rétablir »**, sur la rangée, remet ce réglage (tous ceux d'un préréglage) ; « Rétablir les valeurs par défaut », au pied d'une page, remet ceux de la page. **« Réglages modifiés »**, au pied de la barre latérale, liste tout ce que vous avez changé, page par page, avec « Tout rétablir ». Chaque fois, une notice propose « Annuler ». Ce que vous avez saisi ou construit (listes de sites, règles, raccourcis, verrouillage) n'est jamais remis par ces boutons.
 
 Pour la protection (le niveau et ses quatre réglages), la valeur par défaut est celle du profil à son départ : **Standard** pour un profil d'avant la 1.1.0, **Renforcée** pour un profil neuf. Un profil d'avant n'y est donc pas marqué « modifié » pour des réglages qu'il n'a jamais touchés, et « Rétablir » le ramène à Standard, non à Renforcée. Cette référence est posée une fois, à la lecture du fichier d'état, et ne change plus ensuite : ni un retour au défaut, ni un choix de niveau ne la modifient. Une exportation d'avant la 1.1.0 que l'on restaure a elle aussi Standard pour référence.
 
@@ -53,6 +53,7 @@ La feuille montre tout avant que quoi que ce soit n'arrive : le nom, l'auteur (�
 
 - **Elle arrive désactivée.** L'interrupteur « Activer » de la feuille est coupé ; ouvrir un fichier ne l'allume jamais. Vous l'allumez, ou non, après avoir lu.
 - **Ce qu'un tel fichier peut contenir** : du CSS et des réglages, pour un seul site, jusqu'à 200 Ko. Un fichier avec du JavaScript, une adresse à charger (`url()`, `@import`, une police distante) ou plusieurs sites est refusé, avec la raison dite en une phrase.
+- **Ce refus vaut pour le dépôt et le double-clic.** Un lien `lucboost1_…` collé et « Importer une Retouche… » acceptent du JavaScript : la Retouche arrive désactivée, son script aussi, et ce script ne s'exécutera sur aucune page sensible (liste des sites sensibles, adresse de connexion ou de paiement, page à champ de mot de passe ou de carte au lancement).
 - **Rien ne sort de votre Mac.** Lucium lit le fichier sur le disque ; il ne contacte aucun serveur, il n'y a pas de compte et il ne lit aucune galerie : le bouton « Ouvrir la galerie » ouvre seulement une page du site dans un onglet.
 - Une Retouche importée est marquée dans la liste : « Importée le … · par …, non vérifié ». Elle se supprime depuis son menu.
 

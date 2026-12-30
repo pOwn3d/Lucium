@@ -113,10 +113,10 @@ describe('the file library', () => {
 describe('the way in from the downloads', () => {
   it('is a link of the panel, absent in a private window', async () => {
     await render(createElement(DownloadsPanel))
-    await click(button('Bibliothèque de fichiers'))
+    await click(button('Fichiers'))
     expect(holder.api.openOverlay).toHaveBeenCalledWith({ panel: 'filelibrary' })
     holder.snapshot = { ...(holder.snapshot as object), private: true }
     await render(createElement(DownloadsPanel))
-    expect(button('Bibliothèque de fichiers')).toBeUndefined()
+    expect(button('Fichiers')).toBeUndefined()
   })
 })

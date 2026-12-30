@@ -25,6 +25,8 @@ public struct LoadFailure: Equatable, Sendable {
         /// The certificate of the site was refused (expired, self-signed, not trusted, not valid yet) on an address the person asked for directly. It
         /// used to leave a blank page: only a page that HTTPS first had upgraded got the prompt of `PrivacyNavigation` (`HttpsUpgrades.refused`).
         case certificate
+        /// The process of the page ended twice in a minute (`PageCrashRule`).
+        case processEnded = "process-ended"
         /// Anything else the system reports.
         case other
     }
@@ -49,7 +51,7 @@ public struct LoadFailure: Equatable, Sendable {
         case .tooManyRedirects: "icon-err-redirect"
         case .hostNotFound: "icon-err-notfound"
         case .timedOut: "icon-err-timeout"
-        case .offline, .cannotConnect, .connectionLost, .other: "icon-err-offline"
+        case .offline, .cannotConnect, .connectionLost, .processEnded, .other: "icon-err-offline"
         }
     }
 
@@ -64,7 +66,7 @@ public struct LoadFailure: Equatable, Sendable {
         // A device of the person's own network keeps « Try again » (the designer's last row): what else to do is already on the screen.
         case .certificate, .secureConnection: canGoBack && !isLocalNetwork ? .goBack : (retryAddress == nil ? nil : .retry)
         case .tooManyRedirects: retryAddress == nil ? nil : (isPrivate ? .retry : .eraseSiteData)
-        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .other: retryAddress == nil ? nil : .retry
+        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .processEnded, .other: retryAddress == nil ? nil : .retry
         }
     }
 
@@ -97,6 +99,13 @@ public struct LoadFailure: Equatable, Sendable {
     public func backStep(currentPage: String?, canGoBack: Bool) -> BackStep? {
         if let currentPage, currentPage != address { return .reveal }
         return canGoBack ? .goBack : nil
+    }
+
+    /// The failed address the bar speaks of while the screen of `failure` is up (the web view is still on the page before), nil when the bar keeps to
+    /// the page: no screen, or a failure that names no site (the system gave no address, or one with no host), which would leave the pill empty.
+    public static func barAddress(of failure: LoadFailure?) -> String? {
+        guard let failure, !AddressResolver.host(of: failure.address).isEmpty else { return nil }
+        return failure.address
     }
 
     /// The name of the site for the sentence: the host without its "www.", or the address itself when it has none.
@@ -191,7 +200,7 @@ public struct LoadFailure: Equatable, Sendable {
     /// The failure for an error, or nil when it is not one the person needs a screen for:
     /// - a load that was replaced, stopped or turned into a download (`NSURLErrorCancelled`, WebKit's "frame load interrupted" 102, "cannot show
     ///   this type" 100, "plug-in handled" 204) says nothing about the site;
-    /// - an address the application cannot show (`NSURLErrorUnsupportedURL`, WebKit 101) is an app link, which `ExternalLink` takes;
+    /// - an address the application cannot show (`NSURLErrorUnsupportedURL`, WebKit 101) is a link for another application: the navigation delegate took it before (`AppLink`);
     /// - a certificate WebKit refused after an upgrade of HTTPS first has its own prompt (`PrivacyNavigation` asks `HttpsUpgrades` first and only
     ///   comes here when no upgrade was under way); any other refused certificate is the `certificate` screen.
     public static func classify(domain: String, code: Int, failingAddress: String) -> LoadFailure? {

@@ -4,6 +4,7 @@
 // Everything here is pure: what the page asked for is read and bounded here, and the engine only applies the answer (electron-engine.ts).
 // Which addresses a page or a popup may be on is `isPageOpenUrl` (external-links.ts): the web and the blank page, nothing else.
 
+import { isOwnSite } from './party'
 import { clamp } from './clamp'
 import { t } from './i18n'
 
@@ -114,6 +115,47 @@ export function opensScriptWindow(details: { url: unknown; disposition: unknown;
   if (details.disposition !== 'foreground-tab' && details.disposition !== 'background-tab') return false
   return !parseFeatures(details.features).noOpener
 }
+
+/**
+ * Whether the window Chromium made for this request is worth making the page of the tab: it then loads it itself, with the form that was sent,
+ * the cookies and the `window.opener` of a real window. Only what Electron hands over (it closes the window of any other disposition, such as the
+ * ⌥⌘-click). A link opened behind without a form stays as before: its page is made when the tab is first shown.
+ */
+export function takesChromiumWindow(details: { url: string; disposition: unknown; postBody?: unknown }): boolean {
+  if (!/^https?:\/\//i.test(details.url)) return false
+  return details.disposition === 'foreground-tab' || (details.disposition === 'background-tab' && Boolean(details.postBody))
+}
+
+/** A form sent to a new tab (`target=_blank`), as the load of that tab replays it. */
+export interface PagePost {
+  /** Electron's `UploadRawData` and `UploadFile` items, passed through as they came: the typed text, never written anywhere. */
+  data?: readonly unknown[]
+  /** The `content-type` line of the request. */
+  headers?: string
+  referrer: { url: string; policy: string }
+}
+
+/** What the load of a new tab needs besides its address: the form, else only where it comes from (`noreferrer` gives no address). */
+export function pageLoadOf(details: Parameters<typeof postReplayOf>[0]): PagePost | undefined {
+  return postReplayOf(details) ?? (details.referrer?.url ? { referrer: { url: details.referrer.url, policy: details.referrer.policy } } : undefined)
+}
+
+/**
+ * What the new tab of a form has to send, or undefined when it is opened by its address alone. Only a form sent to the site of the page that sent
+ * it: the load of a new tab is one Chromium takes for the user's own, so the cookies kept from other sites (`SameSite`) would go with a POST that
+ * another site wrote.
+ */
+export function postReplayOf(details: { url: string; referrer?: { url: string; policy: string }; postBody?: { contentType: string; boundary?: string; data: readonly unknown[] } | null }): PagePost | undefined {
+  const { url, referrer, postBody } = details
+  if (!postBody || !referrer?.url) return undefined
+  if (schemeOfAddress(url) !== schemeOfAddress(referrer.url) || !isOwnSite(url, referrer.url)) return undefined
+  const { contentType, boundary } = postBody
+  // Both go into a header line: nothing that could start another one.
+  if (!/^[\w.+/-]+$/.test(contentType) || (boundary !== undefined && !/^[\w'()+,./:=?-]{1,200}$/.test(boundary))) return undefined
+  return { data: postBody.data, headers: `content-type: ${contentType}${boundary ? `; boundary=${boundary}` : ''}`, referrer: { url: referrer.url, policy: referrer.policy } }
+}
+
+const schemeOfAddress = (address: string): string => address.slice(0, address.indexOf(':') + 1).toLowerCase()
 
 /** The content size of a popup: what the page asked for (or the default), kept between the minimum and what fits the screen. */
 export function popupSize(asked: Partial<Size>, workArea: Size): Size {

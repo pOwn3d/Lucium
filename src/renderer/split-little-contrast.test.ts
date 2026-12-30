@@ -1,6 +1,6 @@
 // The table of contrasts of two sheets drawn on the colour of a space: the layout bar of a split view (split-bar.css, with the « 62 / 38 » bubble of a
 // drag of the divider) and the mini window (little.css: its header, its banner, its main button, its pin; then its space picker, its downloads tray
-// and the window of a web application, which keep fixed colours). Every pair a person reads is measured in the light and the dark appearance, with
+// and the window of a web application, which follow the scheme alone). Every pair a person reads is measured in the light and the dark appearance, with
 // « Augmenter le contraste » off, asked by the system and forced in Réglages, on the ten named colours, the twenty ready themes and the default.
 // WCAG 2.2 AA: 4.5:1 for text, 3:1 for a glyph, a focus ring or the mark of a state (1.4.3, 1.4.11). The colours are read from the rules themselves,
 // so a rule that goes back to a paler colour fails here. seen-surfaces-contrast.test.ts measures the secondary inks of both on every colour of the pad.
@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import littleCss from './little.css?raw'
 import paletteCss from './palette.css?raw'
+import rolesCss from './roles.css?raw'
 import splitBarCss from './split-bar.css?raw'
 import tokensCss from './tokens.css?raw'
 import uiTokensCss from './ui/ui-tokens.css?raw'
@@ -203,12 +204,12 @@ describe('the layout bar of a split view: the table of its contrasts', () => {
 
 // ---------- the mini window ----------
 
-/** The variables of the header of a mini window over a space (`.la.themed`, `.la.light` when the space is light), for the context. */
-function laVars(css: string, scheme: Scheme, contrast: Preference): Record<string, string> {
+/** The variables of the header of a mini window over a space (`.la.themed`), for the context. */
+function laVars(css: string, contrast: Preference): Record<string, string> {
   const vars: Record<string, string> = {}
   const { outside } = blocksOf(css)
   const plain = declarations(outside)
-  for (const selector of ['.la', ...(scheme === 'light' ? ['.la.light'] : []), '.la.themed']) for (const [name, value] of plain.get(selector) ?? []) if (name.startsWith('--la-')) vars[name] = value
+  for (const selector of ['.la', '.la.themed']) for (const [name, value] of plain.get(selector) ?? []) if (name.startsWith('--la-')) vars[name] = value
   // Not every ink has a variant for more contrast: the plain one, already in `vars`, then stays.
   for (const name of ['--la-fg', '--la-glyph', '--la-host']) vars[name] = declaredOrNone(css, '.la.themed', name, contrast) ?? vars[name]!
   return vars
@@ -216,7 +217,7 @@ function laVars(css: string, scheme: Scheme, contrast: Preference): Record<strin
 
 function littleContext(css: string) {
   return (theme: SpaceTheme, scheme: Scheme, contrast: Preference): Context => {
-    const inline = { ...littleWindowVars(theme, scheme), ...laVars(css, scheme, contrast) }
+    const inline = { ...littleWindowVars(theme, scheme), ...laVars(css, contrast) }
     const la = `.la { ${Object.entries(inline).filter(([name]) => name !== '--bg-gradient' && name !== '--grain-image').map(([name, value]) => `${name}: ${value}`).join('; ')} }`
     const values = tokenValues([tokensCss, paletteCss, la], { scheme, hue: themeHue(theme), contrast })
     return { theme, scheme, contrast, values, ground: parseColor(spaceGround(theme, scheme))! }
@@ -225,7 +226,7 @@ function littleContext(css: string) {
 
 const littlePairs = (css: string): readonly Pair[] => {
   const surface = 'mini window'
-  const strip = (c: Context): string => declared(css, c.scheme === 'light' ? '.la.light .la-strip' : '.la-strip', 'background')
+  const strip = (): string => declared(css, '.la-strip', 'background')
   const accent = (): string => declared(css, '.la-open', 'background')
   const onAccent = (): string => declared(css, '.la-open', 'color')
   return [
@@ -243,11 +244,11 @@ const littlePairs = (css: string): readonly Pair[] => {
     { surface, name: 'pin under the pointer', min: AA_CONTROL, ink: () => declared(css, '.la-pin:hover', 'color'), on: () => [declared(css, '.la-pin:hover', 'background')] },
     { surface, name: 'pin pressed', min: AA_CONTROL, ink: () => declared(css, ".la-pin[aria-pressed='true']", 'color'), on: () => [declared(css, ".la-pin[aria-pressed='true']", 'background')] },
     { surface, name: 'pin focus ring, on the space', min: AA_CONTROL, ink: () => colorWord(declared(css, '.la-pin:focus-visible', 'outline')), on: () => [] },
-    { surface, name: 'text of the banner', min: AA_TEXT, ink: () => declared(css, '.la-strip', 'color'), on: (c) => [strip(c)] },
-    { surface, name: 'icon of the banner', min: AA_CONTROL, ink: () => declared(css, '.la-strip-icon', 'color'), on: (c) => [strip(c)] },
-    { surface, name: 'icon of a kept window', min: AA_CONTROL, ink: (c) => declared(css, c.scheme === 'light' ? '.la.light .la-strip.kept .la-strip-icon' : '.la-strip.kept .la-strip-icon', 'color'), on: (c) => [strip(c)] },
-    { surface, name: 'link of the banner under the pointer', min: AA_TEXT, ink: () => declared(css, '.la-strip-link', 'color'), on: (c) => [declared(css, '.la-strip-link:hover', 'background'), strip(c)] },
-    { surface, name: 'focus ring of the banner link', min: AA_CONTROL, ink: () => colorWord(declared(css, '.la-strip-link:focus-visible', 'outline')), on: (c) => [strip(c)] }
+    { surface, name: 'text of the banner', min: AA_TEXT, ink: () => declared(css, '.la-strip', 'color'), on: () => [strip()] },
+    { surface, name: 'icon of the banner', min: AA_CONTROL, ink: () => declared(css, '.la-strip-icon', 'color'), on: () => [strip()] },
+    { surface, name: 'icon of a kept window', min: AA_CONTROL, ink: () => declared(css, '.la-strip.kept .la-strip-icon', 'color'), on: () => [strip()] },
+    { surface, name: 'link of the banner under the pointer', min: AA_TEXT, ink: () => declared(css, '.la-strip-link', 'color'), on: () => [declared(css, '.la-strip-link:hover', 'background'), strip()] },
+    { surface, name: 'focus ring of the banner link', min: AA_CONTROL, ink: () => colorWord(declared(css, '.la-strip-link:focus-visible', 'outline')), on: () => [strip()] }
   ]
 }
 
@@ -262,19 +263,20 @@ describe('the mini window over a space: the table of its contrasts', () => {
     expect(failures(rows)).toEqual([])
   })
 
-  it('measures what it says: a banner in the fixed grey of the glyphs, and a focus ring of white on white, fail', () => {
-    const grey = littleCss.replace('.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--fixed-787681);')
+  it('measures what it says: a banner and a focus ring in the ink of a separator fail', () => {
+    const grey = littleCss.replace('.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--ligne);')
     expect(grey).not.toBe(littleCss)
     expect(failures(table(littlePairs(grey), littleContext(grey))).some((line) => line.startsWith('mini window · text of the banner'))).toBe(true)
-    const white = littleCss.replace('.la-sq:focus-visible { outline: 2px solid var(--accent);', '.la-sq:focus-visible { outline: 2px solid var(--fixed-ffffff-60);')
+    const white = littleCss.replace('.la-sq:focus-visible { outline: 2px solid var(--accent);', '.la-sq:focus-visible { outline: 2px solid var(--ligne);')
     expect(white).not.toBe(littleCss)
     expect(failures(table(littlePairs(white), littleContext(white))).some((line) => line.startsWith('mini window · their focus ring'))).toBe(true)
-  })
+    // Two whole tables measured again: close to two seconds on an idle machine.
+  }, 20_000)
 })
 
-// ---------- what keeps fixed colours: the header before a space is known, the space picker, the tray, the window of a web application ----------
+// ---------- what belongs to no space: the header before one is known, the space picker, the tray, the window of a web application ----------
 
-interface FixedPair {
+interface PlainPair {
   name: string
   min: number
   ink: string
@@ -282,24 +284,21 @@ interface FixedPair {
   on: readonly string[]
 }
 
-const fixedValues = tokenValues([tokensCss, paletteCss], { scheme: 'dark', hue: 250, contrast: false })
-const fixedRatio = (pair: FixedPair, scheme: Scheme = 'dark'): number => {
-  const layers = pair.on.map((layer) => colorOf(fixedValues, layer, scheme))
+const plainRatio = (pair: PlainPair, scheme: Scheme, contrast: Preference): number => {
+  const values = tokenValues([tokensCss, rolesCss], { scheme, hue: 250, contrast })
+  const layers = pair.on.map((layer) => colorOf(values, layer, scheme))
   const under = layers.slice(0, -1).reduceRight<Rgba>((below, layer) => compositeOver(layer, below), layers.at(-1)!)
-  return contrastRatio(colorOf(fixedValues, pair.ink, scheme), under)
+  return contrastRatio(colorOf(values, pair.ink, scheme), under)
 }
 
-const fixedPairs = (css: string): readonly FixedPair[] => {
+const plainPairs = (css: string): readonly PlainPair[] => {
   const la = declarations(blocksOf(css).outside).get('.la')!
-  const ends = /linear-gradient\(155deg, (var\([^)]+\)), (var\([^)]+\))\)\)/.exec(la.get('background')!)!.slice(1, 3)
+  const ground = /var\(--espace, (var\([^)]+\))\)/.exec(la.get('background')!)![1]!
   const wa = declarations(blocksOf(css).outside).get('.wa')!
-  const waLight = declarations(blocksOf(css).media.get('(prefers-color-scheme: light)') ?? '').get('.wa')!
   return [
-    ...ends.flatMap((end) => [
-      { name: `header before a space is known, title, on ${end}`, min: AA_TEXT, ink: la.get('--la-fg')!, on: [la.get('--la-field')!, end] },
-      { name: `header before a space is known, address, on ${end}`, min: AA_TEXT, ink: la.get('--la-host')!, on: [la.get('--la-field')!, end] },
-      { name: `header before a space is known, glyphs, on ${end}`, min: AA_CONTROL, ink: la.get('--la-glyph')!, on: [la.get('--la-field')!, end] }
-    ]),
+    { name: 'header before a space is known, title', min: AA_TEXT, ink: la.get('--la-fg')!, on: [la.get('--la-field')!, ground] },
+    { name: 'header before a space is known, address', min: AA_TEXT, ink: la.get('--la-host')!, on: [la.get('--la-field')!, ground] },
+    { name: 'header before a space is known, glyphs', min: AA_CONTROL, ink: la.get('--la-glyph')!, on: [la.get('--la-field')!, ground] },
     { name: 'space picker, name of a space', min: AA_TEXT, ink: declared(css, '.lp', 'color'), on: [declared(css, '.lp', 'background')] },
     { name: 'space picker, name of the chosen space', min: AA_TEXT, ink: declared(css, '.lp', 'color'), on: [declared(css, '.lp-list li.on', 'background')] },
     { name: 'space picker, placeholder of the search', min: AA_TEXT, ink: declared(css, '.lp-input::placeholder', 'color'), on: [declared(css, '.lp', 'background')] },
@@ -309,32 +308,33 @@ const fixedPairs = (css: string): readonly FixedPair[] => {
     { name: 'tray, name of a download', min: AA_TEXT, ink: declared(css, '.lt-name', 'color'), on: [declared(css, '.lt', 'background')] },
     { name: 'tray, status', min: AA_TEXT, ink: declared(css, '.lt-status', 'color'), on: [declared(css, '.lt', 'background')] },
     { name: 'tray, buttons', min: AA_CONTROL, ink: declared(css, '.lt-btn', 'color'), on: [declared(css, '.lt', 'background')] },
-    { name: 'tray, buttons under the pointer', min: AA_CONTROL, ink: declared(css, '.lt-btn:hover', 'color'), on: [declared(css, '.lt-btn:hover', 'background')] },
+    { name: 'tray, buttons under the pointer', min: AA_CONTROL, ink: declared(css, '.lt-btn:hover', 'color'), on: [declared(css, '.lt-btn:hover', 'background'), declared(css, '.lt', 'background')] },
     { name: 'tray, icon of a file', min: AA_CONTROL, ink: declared(css, '.lt-icon', 'color'), on: [declared(css, '.lt', 'background')] },
     { name: 'tray, bubble text', min: AA_TEXT, ink: declared(css, '.lt-bubble', 'color'), on: [declared(css, '.lt-bubble', 'background')] },
     { name: 'tray, bubble button', min: AA_TEXT, ink: declared(css, '.lt-bubble-btn', 'color'), on: [declared(css, '.lt-bubble-btn', 'background')] },
-    { name: 'tray, bubble main button', min: AA_TEXT, ink: declared(css, '.lt-bubble-btn.primary', 'color'), on: [declared(css, '.lt-bubble-btn.primary', 'background')] },
-    { name: 'web application, dark, name', min: AA_TEXT, ink: wa.get('color')!, on: [wa.get('background')!] },
-    { name: 'web application, dark, glyphs', min: AA_CONTROL, ink: wa.get('--la-glyph')!, on: [wa.get('background')!] },
-    { name: 'web application, light, name', min: AA_TEXT, ink: waLight.get('color')!, on: [waLight.get('background')!] },
-    { name: 'web application, light, glyphs', min: AA_CONTROL, ink: waLight.get('--la-glyph')!, on: [waLight.get('background')!] }
+    { name: 'tray, bubble main button', min: AA_TEXT, ink: declared(css, '.lt-bubble-btn.primary', 'color'), on: [declared(css, '.lt-bubble-btn.primary', 'background-color')] },
+    { name: 'web application, name', min: AA_TEXT, ink: wa.get('color')!, on: [wa.get('background')!] },
+    { name: 'web application, glyphs', min: AA_CONTROL, ink: wa.get('--la-glyph')!, on: [wa.get('background')!] }
   ]
 }
 
-describe('the parts of the mini window that keep fixed colours: the table of their contrasts', () => {
-  // They follow no setting of contrast and no space: one measure stands for the three settings.
-  it('read at 4.5:1, and their glyphs at 3:1', () => {
-    const lines = fixedPairs(littleCss).flatMap((pair) => {
-      const measured = fixedRatio(pair)
+describe('the parts of the mini window that belong to no space: the table of their contrasts', () => {
+  it.each(SCHEMES.flatMap((scheme) => CONTRASTS.map((contrast) => ({ scheme, contrast }))))('read at 4.5:1, and their glyphs at 3:1 ($scheme, contrast $contrast)', ({ scheme, contrast }) => {
+    const lines = plainPairs(littleCss).flatMap((pair) => {
+      const measured = plainRatio(pair, scheme, contrast)
       return measured < pair.min ? [`${pair.name}: ${measured.toFixed(2)}:1, needs ${pair.min}`] : []
     })
     expect(lines).toEqual([])
   })
 
-  it('measures what it says: a status of the tray in the grey of its icons fails', () => {
-    const paler = littleCss.replace('.lt-status { color: var(--fixed-969698);', '.lt-status { color: var(--fixed-2e2e32);')
+  // The mini window was dark in every theme (UX-56 of the audit): a colour of the fixed palette would not follow the scheme.
+  it('take their colours from the roles, which follow the light and the dark scheme', () => {
+    expect(littleCss).not.toContain('--fixed-')
+  })
+
+  it('measures what it says: a status of the tray in the ink of a separator fails', () => {
+    const paler = littleCss.replace('.lt-status { color: var(--texte-3);', '.lt-status { color: var(--ligne-forte);')
     expect(paler).not.toBe(littleCss)
-    const status = fixedPairs(paler).find((pair) => pair.name === 'tray, status')!
-    expect(fixedRatio(status)).toBeLessThan(AA_TEXT)
+    expect(plainRatio(plainPairs(paler).find((pair) => pair.name === 'tray, status')!, 'light', false)).toBeLessThan(AA_TEXT)
   })
 })

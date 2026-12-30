@@ -11,7 +11,7 @@ import { useContext, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import type { SettingsPage } from '@shared/ipc'
-import { ALL_SITES, decisionOfChoice, permissionName, sitesWithAnswers } from '@shared/permissions'
+import { ALL_SITES, decisionOfChoice, sitesWithAnswers } from '@shared/permissions'
 import { platformOf } from '@shared/platform'
 import { activeProfileId } from '@shared/profiles'
 import { api } from './api'
@@ -48,6 +48,7 @@ import { FeatureSubpages, FeaturesPage } from './FeaturesPage'
 import { SyncEntry, SyncSettings } from './SyncSettings'
 import { ShortcutsPane } from './SettingsShortcuts'
 import { AutoplaySettings, ClearOnCloseSettings, SiteAutoplayList, SiteDataSettings, SiteMutedList } from './SitePrivacySettings'
+import { SitePermissionsList } from './SitePermissionsSettings'
 import { SpacesSettings } from './SpacesSettings'
 import { SleepSettings, TabsSettings } from './TabsSettings'
 import { TranslateSettings } from './TranslateSettings'
@@ -57,7 +58,6 @@ import { Select } from './ui/Select'
 import { EmptyState } from './ui/surfaces'
 import { t, tp } from '@shared/i18n'
 import { OwnSubpageContext } from './settings-context'
-import { actionName } from './action-name'
 import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
 import { APPEARANCE_MIRROR_KEYS, settingsPaneLabel } from '@shared/settings-catalog'
@@ -105,6 +105,7 @@ function WindowGroups({ snapshot, update }: PaneProps) {
       <Group title={t('menu.fenetre')} className="with-icons">
         <Check settingKey="dragWindowFromToolbar" icon={<RowIcon color="green">{ROW_ICONS.drag}</RowIcon>} label={t('settings.autoriser-le-deplacement-de-la-fenetre')} hint={t('features.la-fenetre-se-deplace-en-tirant-la-barre-d')} checked={settings.dragWindowFromToolbar} onChange={(dragWindowFromToolbar) => update({ dragWindowFromToolbar })} />
         {snapshot.platform === 'linux' && <Check settingKey="showMenuBar" label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-la-touche-alt')} checked={settings.showMenuBar} onChange={(showMenuBar) => update({ showMenuBar })} />}
+        {snapshot.platform === 'win32' && <Check settingKey="windowsMenuBar" label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-les-menus-sous-le-bouton')} checked={settings.windowsMenuBar} onChange={(windowsMenuBar) => update({ windowsMenuBar })} />}
       </Group>
 
       <Group title={t('settings.autres-reglages-des-fenetres')}>
@@ -244,21 +245,19 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
 }
 
 /**
- * Autorisations des sites (in Vie privée et sécurité): autoplay, the notifications, screen sharing, the devices; the permissions remembered for each
- * site, and the autoplay of a site of its own, on the subpage « Autorisations mémorisées » (`#protection/permissions`).
+ * « Autorisations des sites », a page of its own under Vie privée et sécurité (`#protection/permissions`): what holds for every site (the notifications,
+ * screen sharing), the answers kept site by site, autoplay, the muted sites, the devices, the certificates, and the oblivion of what is not used.
  */
 function SitesCategory({ snapshot, update }: PaneProps) {
   const { settings, sitePermissions } = snapshot.state
   const own = useContext(OwnSubpageContext)
   // The answer for every site is its own line (the menu below), not one of the sites.
-  const remembered = sitesWithAnswers(sitePermissions)
   const forNotifications = sitePermissions[ALL_SITES]?.notifications ?? 'ask'
   // Nothing remembered at all: the page says it once, instead of three empty cards.
-  const nothing = own && remembered.length === 0 && Object.keys(settings.siteAutoplay).length === 0 && settings.siteMuted.length === 0
+  const nothing = own && sitesWithAnswers(sitePermissions).length === 0 && Object.keys(settings.siteAutoplay).length === 0 && settings.siteMuted.length === 0
   return (
-    <>
-      <AutoplaySettings snapshot={snapshot} update={update} />
-      <Group title={t('settings.autorisations-memorisees')} searchKey="sitePermissions">
+    <Subpage id="permissions">
+      <Group title={t('settings.pour-tous-les-sites')}>
         <Check settingKey="allowScreenShare" label={t('settings.autoriser-les-sites-a-demander-le-partage')} hint={t('settings.un-site-peut-demander-a-partager-votre-ecran')} more={t('settings.un-site-ne-peut-le-demander-qu-apres-un')} checked={settings.allowScreenShare} onChange={(allowScreenShare) => update({ allowScreenShare })} />
         <Row label={t('settings.notifications-des-sites')} hint={t('settings.repond-a-la-demande-de-notification-de-tous-les-sites')}>
           <Select<'ask' | 'allow' | 'deny'>
@@ -273,45 +272,27 @@ function SitesCategory({ snapshot, update }: PaneProps) {
             onChange={(choice) => void api().dispatch({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(choice) })}
           />
         </Row>
-        <SubpageEntry id="permissions" snapshot={snapshot} />
       </Group>
+      {nothing ? (
+        <Group id="permissions" keys={['siteMuted']}>
+          <EmptyState icon="shield" title={t('settings.aucune-autorisation-titre')}>
+            {t('settings.aucune-autorisation-texte')}
+          </EmptyState>
+        </Group>
+      ) : (
+        <SitePermissionsList snapshot={snapshot} />
+      )}
+      <AutoplaySettings snapshot={snapshot} update={update} />
+      <SiteAutoplayList snapshot={snapshot} formOnly={nothing} />
+      {!nothing && <SiteMutedList snapshot={snapshot} />}
       <HardwareSettings snapshot={snapshot} update={update} />
       <CertificateChoicesSettings snapshot={snapshot} />
-      <Group title={t('settings.autorisations-memorisees')}>
+      <Group title={t('settings.autorisations-inutilisees')}>
         <Row settingKey="forgetUnusedPermissionsDays" label={t('settings.oublier-les-autorisations-apres')} hint={t('settings.oublier-les-autorisations-apres-hint')} className="popup-row">
           <Choice className="pop" label={t('settings.oublier-les-autorisations-apres')} value={settings.forgetUnusedPermissionsDays} choices={unusedPermissionChoices()} onChange={(forgetUnusedPermissionsDays) => update({ forgetUnusedPermissionsDays })} />
         </Row>
       </Group>
-      <Subpage id="permissions">
-      {nothing ? (
-        <>
-          <Group id="permissions" keys={['siteMuted']}>
-            <EmptyState icon="shield" title={t('settings.aucune-autorisation-titre')}>
-              {t('settings.aucune-autorisation-texte')}
-            </EmptyState>
-          </Group>
-          <SiteAutoplayList snapshot={snapshot} formOnly />
-        </>
-      ) : (
-        <>
-        <Group id="permissions" title={t('settings.sub-permissions')} searchKey="sitePermissions">
-          {remembered.length === 0 && <Row label={<span className="muted">{t('settings.aucune')}</span>} />}
-          {remembered.flatMap(([origin, perms]) =>
-            Object.entries(perms).map(([permission, decision]) => (
-              <Row key={`${origin}/${permission}`} label={t('settings.permission-entry', { origin: origin.replace(/^https?:\/\//, ''), permission: permissionName(permission), decision: decision === 'allow' ? t('settings.autorise') : t('settings.refuse') })}>
-                <button className="link-button" aria-label={actionName(t('settings.oublier'), `${origin.replace(/^https?:\/\//, '')}, ${permissionName(permission)}`)} onClick={() => void api().dispatch({ type: 'permission/set', origin, permission, decision: null })}>
-                  {t('settings.oublier')}
-                </button>
-              </Row>
-            ))
-          )}
-        </Group>
-        <SiteAutoplayList snapshot={snapshot} />
-        <SiteMutedList snapshot={snapshot} />
-        </>
-      )}
-      </Subpage>
-    </>
+    </Subpage>
   )
 }
 
@@ -331,12 +312,18 @@ function HistoryCategory({ snapshot, update }: PaneProps) {
   )
 }
 
-/** Verrouillage et mots de passe: the lock of the spaces and the password manager. */
-function LockCategory({ snapshot, update }: PaneProps) {
+/** Sites et mots de passe: the rows of the two pages apart, which hold what one comes to this page for, and the page of the password manager. */
+function SitesAndPasswords({ snapshot, update }: PaneProps) {
   return (
     <>
-      <LockSettings snapshot={snapshot} />
-      <PasswordsSettings snapshot={snapshot} update={update} />
+      <Group title={t('settings.section-sites-et-mots-de-passe')}>
+        <SubpageEntry id="passwords" snapshot={snapshot} />
+        <SubpageEntry id="permissions" snapshot={snapshot} />
+      </Group>
+      <Subpage id="passwords">
+        <PasswordsSettings snapshot={snapshot} update={update} />
+      </Subpage>
+      <SitesCategory snapshot={snapshot} update={update} />
     </>
   )
 }
@@ -546,8 +533,8 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
         <>
           <BlockerCategory snapshot={snapshot} update={update} />
           <HistoryCategory snapshot={snapshot} update={update} />
-          <SitesCategory snapshot={snapshot} update={update} />
-          <LockCategory snapshot={snapshot} update={update} />
+          <SitesAndPasswords snapshot={snapshot} update={update} />
+          <LockSettings snapshot={snapshot} />
           <NetworkCategory snapshot={snapshot} update={update} />
         </>
       )

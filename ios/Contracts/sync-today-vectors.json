@@ -34,6 +34,7 @@
         "favoriteId",
         "createdAt",
         "lastActiveAt",
+        "leftAt",
         "private",
         "keepAwake"
       ],

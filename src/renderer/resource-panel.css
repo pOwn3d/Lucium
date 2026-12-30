@@ -18,8 +18,6 @@
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
 }
-/* Its tooltip holds figures and, under pressure, a sentence: it spans the foot instead of hanging from a 32 px button. */
-.sidebar .footer .rg-gauge.footer-side[data-tip]::after { left: var(--e-2); right: var(--e-2); transform: none; white-space: normal; text-align: left; }
 
 /* ---- the panel ---- */
 .sidebar .rp-panel {
@@ -117,7 +115,7 @@
 .sidebar .rp-levels { display: grid; gap: var(--e-1); }
 .sidebar .rp-level {
   display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: var(--cible); padding: 4px var(--e-2); border-radius: var(--r-petit);
-  background: var(--accent-doux); color: var(--accent); text-align: left;
+  background: var(--accent-doux); color: var(--texte); text-align: left;
 }
 .sidebar .rp-level:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 /* Nothing to free: the card stays readable (a fainter text was 2.2:1). It reads as off by having no hover and the plain cursor, not by losing its contrast.

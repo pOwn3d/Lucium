@@ -125,7 +125,7 @@ function fakeDeps(options: { withdrawing?: boolean }) {
     if (command.program === '/usr/bin/plutil') return DONE(`${VERSION}\n`)
     if (command.program === 'xcrun') return DONE('The validate action worked!')
     if (command.program === '/usr/bin/zipinfo') return DONE('Lucium.app/\nLucium.app/Contents/\nLucium.app/Contents/Info.plist\nLucium.app/Contents/MacOS/Lucium\n')
-    if (command.program === 'git') return command.args.includes('ls-tree') ? DONE() : DONE('', 1)
+    if (command.program === 'git') return command.args.includes('ls-tree') ? DONE() : command.args.includes('show') ? DONE(JSON.stringify({ builtAt: '2026-11-10' })) : DONE('', 1)
     if (command.program === 'node') return DONE(feedFor(VERSION, command.args[2] ?? base))
     if (command.program === 'scp') return DONE()
     if (script.includes('mktemp -d')) return DONE(`${STAGING}\n`)

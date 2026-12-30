@@ -47,3 +47,11 @@
 .import .import-note { margin: 0 0 var(--e-2); font-size: var(--t-aide); color: var(--texte-2); overflow-wrap: anywhere; }
 .import .import-found { margin-left: var(--e-2); padding: 1px var(--e-2); border-radius: 999px; background: var(--succes-doux); color: var(--succes); font-size: var(--t-etiquette); font-weight: var(--g-fort); }
 .import .import-outcomes .link-button { align-self: flex-start; margin: 0; font-size: 12px; }
+
+/* The four ways to keep a page, named at the end of an import. */
+.import .import-kept { margin: var(--e-2) 0; font-size: var(--t-aide); }
+.import .import-kept h3 { margin: 0 0 var(--e-2); font-size: var(--t-aide); font-weight: var(--g-fort); }
+.import .import-kept dl { display: flex; flex-direction: column; gap: var(--e-1); margin: 0; }
+.import .import-kept dl > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: var(--e-2); }
+.import .import-kept dt { font-weight: 500; }
+.import .import-kept dd { margin: 0; color: var(--texte-2); }

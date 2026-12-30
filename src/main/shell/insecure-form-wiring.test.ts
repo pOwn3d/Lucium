@@ -56,18 +56,18 @@ describe('the setting of the form guard', () => {
 
 describe('the box before a password goes to an http address', () => {
   it('sends only when « Envoyer quand même » is clicked: « Annuler » is the default and the one Escape presses', async () => {
-    showMessageBox.mockResolvedValue({ response: 1 })
+    showMessageBox.mockResolvedValue({ response: 0 })
     expect(await askInsecureForm(null, 'pay.example.net')).toBe(true)
     const options = showMessageBox.mock.calls[0]![0] as { buttons: string[]; defaultId: number; cancelId: number; detail: string }
-    expect([options.defaultId, options.cancelId]).toEqual([0, 0])
+    expect([options.defaultId, options.cancelId]).toEqual([1, 1])
     expect(options.buttons).toHaveLength(2)
     expect(options.detail).toContain('pay.example.net')
-    showMessageBox.mockResolvedValue({ response: 0 })
+    showMessageBox.mockResolvedValue({ response: 1 })
     expect(await askInsecureForm(null, 'pay.example.net')).toBe(false)
   })
 
   it('is a sheet of the window it is given, and a box of its own without one', async () => {
-    showMessageBox.mockResolvedValue({ response: 0 })
+    showMessageBox.mockResolvedValue({ response: 1 })
     await askInsecureForm(mainWindow as never, 'pay.example.net')
     await askInsecureForm(null, 'pay.example.net')
     expect(showMessageBox.mock.calls[0]).toHaveLength(2)
@@ -75,7 +75,7 @@ describe('the box before a password goes to an http address', () => {
   })
 
   it('names the host, cut short, and never an address', async () => {
-    showMessageBox.mockResolvedValue({ response: 0 })
+    showMessageBox.mockResolvedValue({ response: 1 })
     await askInsecureForm(null, 'h'.repeat(500))
     const detail = (showMessageBox.mock.calls[0]![0] as { detail: string }).detail
     expect(detail.length).toBeLessThan(500)

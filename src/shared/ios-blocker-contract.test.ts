@@ -53,7 +53,9 @@ describe('iOS contract: blocker vectors', () => {
   })
 
   it.each(vectors.protectionLevel)('the level of $name', ({ settings, expect: expected }) => {
-    expect(presetOf(PRESETS.protection, { ...defaultSettings(), ...settings })).toBe(expected)
+    // The iPhone has no switch for the third-party cookies (WebKit cuts them by itself): its level is the one of a Mac whose switch follows the level.
+    const levels = [true, false].map((blockThirdPartyCookies) => presetOf(PRESETS.protection, { ...defaultSettings(), blockThirdPartyCookies, ...settings }))
+    expect(levels.find((level) => level !== null) ?? null).toBe(expected)
   })
 
   // What choosing a level writes: the patch of each answer of the guide, over settings that are the opposite, so that every key is written.
@@ -64,7 +66,11 @@ describe('iOS contract: blocker vectors', () => {
       const answer = questionById(question)!.answers.find((candidate) => candidate.id === chosen.answers[question])!
       Object.assign(written, answer.patch)
     }
-    delete written.reduceFingerprint // the one setting the iPhone does not have
+    // The settings the iPhone does not have.
+    delete written.blockThirdPartyCookies
+    delete written.reduceFingerprint
+    delete written.blockPings
+    delete written.trimReferer
     expect(written).toEqual(patch)
   })
 })

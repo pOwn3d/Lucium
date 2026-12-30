@@ -63,6 +63,10 @@ button:disabled { opacity: 0.35; cursor: default; }
 .icon { width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; }
 .icon:hover:not(:disabled) { background: var(--hover); }
 
+/* A version waits (update-mark.ts): a dot on the button of the sidebar. */
+.update-waiting { position: relative; }
+.update-waiting::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
 .favicon { width: 16px; height: 16px; border-radius: 4px; flex: none; }
 .favicon.emoji-icon { display: inline-grid; place-items: center; width: 18px; font-size: 14px; border-radius: 0; }
 .favicon.fallback { display: inline-grid; place-items: center; background: var(--active); font-size: 10px; font-weight: 600; }
@@ -112,14 +116,18 @@ button:disabled { opacity: 0.35; cursor: default; }
 .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
 .row.end { justify-content: flex-end; margin-top: 16px; }
 /* The buttons of the sheets that do not use ui/controls.tsx: the sizes and states of the handoff (§ 4.1). */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: 28px; padding: 3px var(--e-3); border-radius: var(--r-moyen); background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font-size: var(--t-texte); font-weight: 500; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: 28px; padding: 3px var(--e-3); border-radius: var(--r-moyen); background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font-size: var(--t-texte); font-weight: var(--g-normal); white-space: nowrap; }
 .button:hover:not(:disabled) { background-image: linear-gradient(var(--survol), var(--survol)); }
 .button:active:not(:disabled) { background-image: linear-gradient(var(--presse), var(--presse)); }
 .button.primary { background-color: var(--accent); box-shadow: none; color: var(--sur-accent); font-weight: var(--g-fort); }
+.button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--g-fort); }
+/* Off: no colour of its own, and its words stay read (the fade of `button:disabled` is taken off). */
+.button:disabled, .button:is(.primary, .danger):disabled { opacity: 1; background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte-3); }
 .button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+/* The link of a sentence or of a row: the ink of the accent, underlined under the pointer. */
 /* 24 px target (WCAG 2.5.8); the negative block margin takes back the room, so a row keeps the height of its 12 px text (a normal line is about 14 px). */
-.link-button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-block: -5px; color: var(--muted); text-decoration: underline; margin-right: 12px; font-size: 12px; }
-.link-button:hover { color: var(--text); }
+.link-button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-block: -5px; color: var(--accent-text); margin-right: 12px; font-size: var(--t-aide); }
+.link-button:hover:not(:disabled) { text-decoration: underline; }
 .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .emoji { height: 36px; border-radius: 8px; font-size: 18px; }
 .emoji:hover { background: var(--hover); }
@@ -195,7 +203,7 @@ browser-action-list::part(disabled) { opacity: 0.35; }
 .side-panel-address { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-panel-space { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-panel-title.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.side-panel-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--accent); font-size: var(--t-aide); font-weight: var(--g-fort); }
+.side-panel-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--texte); font-size: var(--t-aide); font-weight: var(--g-fort); }
 .side-panel-sites { display: flex; flex: 0 1 auto; gap: 4px; min-width: 0; overflow: hidden; }
 .side-panel-site { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--texte); font-size: var(--t-aide); font-weight: var(--g-fort); }
 .side-panel-site[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -282,3 +290,12 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .results .hint { margin-left: auto; padding-left: 12px; flex: none; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
 .results li.selected .hint { color: var(--on-accent); }
 .results .keycap { flex: none; margin-left: 8px; min-width: 24px; height: 22px; border-radius: 5px; display: grid; place-items: center; background: var(--tile-active); font-size: 13px; }
+
+/* The capsule of a name where the page draws it itself (tip-delegate.ts): the same box as the one of the shell (main/shell/tooltip.ts). */
+.page-tip {
+  position: fixed; inset: auto; margin: 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; width: max-content; max-width: min(340px, calc(100vw - 8px)); min-height: 24px; padding: 3px 8px;
+  border: 1px solid var(--avis-contour); border-radius: 6px; background: var(--avis); color: var(--avis-texte); box-shadow: var(--ombre-petite); font-size: 12px; font-weight: 400; line-height: 16px; text-align: left; overflow: visible; overflow-wrap: anywhere; pointer-events: none; z-index: 2147483647;
+}
+.page-tip-keys, .page-tip-detail { color: var(--avis-discret); }
+.page-tip-keys { white-space: nowrap; }
+.page-tip-detail { flex-basis: 100%; }

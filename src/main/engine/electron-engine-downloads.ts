@@ -1,14 +1,14 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The downloads: the folder and the names, the
 // handler of will-download, pause and resume, the resumption after a restart, the staging folder.
 
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { app, type Session } from 'electron'
 import type { DownloadInfo } from '@shared/model'
 import { interruptedBecause } from '@shared/downloads-view'
 import { safeDownloadName } from '@shared/chrome-compat'
 import { isAuthContents } from './web-auth'
-import { hostOf as hostOfUrl, logOrigin } from '@shared/url'
+import { hostOf as hostOfUrl, logPage } from '@shared/url'
 import { boundedDownloadName, uniquePath } from './download-paths'
 import { chosenFilePath } from './download-names'
 import { DownloadStaging, stagedOutcome, stagingRootFor } from './download-staging'
@@ -18,7 +18,10 @@ import { singleStreamActive } from './single-stream'
 import { RESUME_FILE, type ItemView, type ProbeAnswer } from '@shared/download-resume'
 import { displayFileName, suggestedFileName } from '@shared/file-names'
 import { currentPlatform } from '../platform'
-import { isExecutableDownload } from '@shared/open-with'
+import { mayOpenWithApplication } from '@shared/open-with'
+import { finalPathOf, partPathOf } from '@shared/download-part'
+import { DownloadBurst } from '@shared/download-burst'
+import type { PlatformId } from '@shared/platform'
 import { warnsBeforeSaving } from '@shared/download-warning'
 import type { DownloadPolicy, DownloadResumeOptions, SaveRequest } from './types'
 import { t } from '@shared/i18n'
@@ -192,6 +195,8 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
     })
   }
 
+  private burst: DownloadBurst | undefined
+
   protected installDownloads(ses: Session, profileId: string, scope?: Scope): void {
     ses.on('will-download', (_e, item, sourceContents) => {
       // The page of a sign-in flow (a hidden one included) starts no download.
@@ -211,17 +216,30 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // An extension that started this download chose the file name; its folders are created inside the downloads folder. Only a download
       // no page started can be one (see RequestedDownloads.take): the user's own download of the same address stays the user's.
       const requested = scope || resumed ? undefined : this.pendingDownloads.take(ses, sourceContents, [item.getURL(), ...item.getURLChain()], id)
-      const wanted = requested?.filename !== undefined ? safeDownloadName(requested.filename) : null
+      const platform = currentPlatform().id
+      const named = requested?.filename !== undefined ? safeDownloadName(requested.filename) : null
+      const wanted = named === null ? null : platformDownloadName(named, platform)
       const mimeType = item.getMimeType().slice(0, 100)
       // A link the user asked to open without keeping. A file that could run is kept like any other: it is never opened from here.
       const asked = policy.openUnsaved && !requested && !resumed && this.unsaved.take(ses, [item.getURL(), ...item.getURLChain()])
-      const temporary = asked && !isExecutableDownload(item.getFilename(), mimeType)
-      const proposed = boundedDownloadName(displayFileName(wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename()), currentPlatform().id)
+      const temporary = asked && mayOpenWithApplication(item.getFilename(), mimeType, currentPlatform().id)
+      const proposed = platformDownloadName(boundedDownloadName(displayFileName(wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename()), platform), platform)
       // The place the user is asked for: not for a file an extension named, nor one opened without keeping.
       const ask = !requested && !temporary && !resumed ? policy.ask : null
       // A file that can run is not written to its place before the user has said yes (never on a resumption, nor for a file kept in the temporary folder).
       const confirmExecutable = policy.confirmExecutable ?? null
-      const warn = confirmExecutable !== null && warnsBeforeSaving({ enabled: true, resumed: resumed !== null, temporary: Boolean(temporary), filename: basename(proposed), mimeType })
+      const warn = confirmExecutable !== null && warnsBeforeSaving({ enabled: true, resumed: resumed !== null, temporary: Boolean(temporary), filename: basename(proposed), mimeType, platform })
+      // A download no click asked for, from a site that already had one: a question first (see DownloadBurst). Never one an extension or a resumption named.
+      let many: Promise<boolean> | null = null
+      // A « Save… » of Lucium's own menus is a click too, though `downloadURL` carries no gesture.
+      if (policy.confirmMultiple && !requested && !resumed && !asked && !item.hasUserGesture() && !this.unsaved.takeFromMenu(ses, [item.getURL(), ...item.getURLChain()])) {
+        const host = hostOfUrl(sourceContents?.getURL() || item.getURL())
+        const confirmMultiple = policy.confirmMultiple
+        this.burst ??= new DownloadBurst()
+        const verdict = this.burst.judge(`${scope ? scope.prefix : profileId}\n${host}`, () => confirmMultiple({ host, pageId }))
+        if (verdict === 'refuse') return _e.preventDefault()
+        if (verdict !== 'allow') many = verdict
+      }
       let path: string
       let reserved = false
       let staging: DownloadStaging | null = null
@@ -229,24 +247,28 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
         if (resumed) {
           // The file the record names, judged again just before Chromium was asked (download-resume.ts): not a new name.
           path = resumed.path
-          this.reservedPaths.reserve(path)
+          this.reservedPaths.reserve(finalPathOf(path))
           reserved = true
-        } else if (temporary || ask || warn) {
+        } else if (temporary || ask || warn || many) {
           staging = this.stagingFolder()
           path = staging.allocate(id, proposed)
         } else {
           if (wanted?.includes('/')) mkdirSync(dirname(join(folder, wanted)), { recursive: true })
-          path = uniquePath(folder, proposed, this.reservedPaths, existsSync)
-          this.reservedPaths.reserve(path)
+          const place = uniquePath(folder, proposed, this.reservedPaths, takenOnDisk)
+          this.reservedPaths.reserve(place)
           reserved = true
+          path = partPathOf(place)
         }
       } catch (error) {
         // No place to put the file (the temporary folder cannot be made): the download stops, and the log says which one.
-        console.error(`[downloads] cannot prepare the place of download ${id} (${logOrigin(item.getURL())}):`, error)
+        console.error(`[downloads] cannot prepare the place of download ${id} (${logPage(item.getURL(), ses.getStoragePath?.() === null)}):`, error)
         item.cancel()
         return
       }
       item.setSavePath(path)
+      // The name the file takes once whole; a file that waits in the temporary folder keeps its own.
+      const finalPath = staging ? path : finalPathOf(path)
+      let landed = false
       // Recorded for a resumption after a restart: never in a private window or tab (`scope`), never a file that waits in the temporary folder.
       const tracker: Tracker | null =
         !staging && !temporary && this.resume
@@ -262,7 +284,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       let chosen: string | null = null
       // The user refused the place (or the question failed): the download is cancelled, even when Chromium finished it first (see stagedOutcome).
       let placeRefused = false
-      const downloadPath = (): string => chosen ?? path
+      const downloadPath = (): string => chosen ?? (landed ? finalPath : path)
       // The mark of the system (download-quarantine.ts). On Windows it names the site the file came from, never for a private context or a container.
       const source = { url: item.getURL(), private: scope !== undefined }
       const mark = (file: string) => quarantineDownload(file, { source })
@@ -281,7 +303,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
         lastState = state
         const info: DownloadInfo = {
           id,
-          filename: basename(downloadPath()),
+          filename: basename(chosen ?? finalPath),
           url: item.getURL(),
           path: downloadPath(),
           state,
@@ -323,9 +345,10 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // First the warning (a file that can run), then the place when it is asked; a « no » to either cancels the download.
       let reservedChosen: string | null = null
       const answered: Promise<void> =
-        ask || warn
+        ask || warn || many
           ? Promise.resolve()
-              .then(() => (warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()), pageId }) : true))
+              .then(() => many ?? true)
+              .then((go) => go && warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()), pageId }) : go)
               .then(async (go) => {
                 if (!go) {
                   placeRefused = true
@@ -334,7 +357,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
                 if (!ask) {
                   // Allowed, with no place to ask: the file goes where it would have gone without the question.
                   if (wanted?.includes('/')) mkdirSync(dirname(join(folder, wanted)), { recursive: true })
-                  chosen = uniquePath(folder, proposed, this.reservedPaths, existsSync)
+                  chosen = uniquePath(folder, proposed, this.reservedPaths, takenOnDisk)
                   this.reservedPaths.reserve(chosen)
                   reservedChosen = chosen
                   if (!finished) emit(item.getState() === 'interrupted' ? 'interrupted' : 'progressing', true)
@@ -382,7 +405,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           tracker.finish(state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'interrupted', canResume)
         }
         this.downloads.delete(id)
-        if (reserved) this.reservedPaths.release(path)
+        // The reservation is on the final name, and holds until the file has taken it.
         void (async () => {
           await answered
           let outcome: DownloadInfo['state'] = stagedOutcome(state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'interrupted', placeRefused)
@@ -398,6 +421,20 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
               keepStaged = true
             }
           }
+          // Only a file under the waiting name takes another: one resumed from a record without it (an earlier version) already has its own.
+          if (!staging && outcome === 'completed' && path !== finalPath) {
+            // Someone may have put a file of that name there meanwhile: it is not overwritten.
+            const to = existsSync(finalPath) ? uniquePath(dirname(finalPath), basename(finalPath), this.reservedPaths, takenOnDisk) : finalPath
+            try {
+              renameSync(path, to)
+              chosen = to
+              landed = true
+            } catch (error) {
+              console.error(`[downloads] cannot give download ${id} its name (${path} to ${to}):`, error)
+              outcome = 'interrupted'
+            }
+          }
+          if (reserved) this.reservedPaths.release(finalPath)
           // A file that arrived whole carries the mark of the system before anyone can open it (Electron does not put it there itself).
           if (outcome === 'completed') {
             const marked = await mark(downloadPath())
@@ -421,4 +458,12 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       })
     })
   }
+}
+
+/** A name is taken by a file of that name, or by one still being written for it. */
+const takenOnDisk = (path: string): boolean => existsSync(path) || existsSync(partPathOf(path))
+
+/** Windows reads some characters and names otherwise: every step of a name is cleaned with its rules, whoever chose it. */
+function platformDownloadName(name: string, platform: PlatformId): string {
+  return platform === 'win32' ? name.split(/[\\/]/).map((step) => suggestedFileName(step, { platform })).join('/') : name
 }

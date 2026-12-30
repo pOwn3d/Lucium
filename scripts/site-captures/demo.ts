@@ -13,13 +13,14 @@ import type { Site } from './pages'
 import type { DemoExtensionKind, Lang, Localized, SpaceKey, Theme } from './shots'
 
 /**
- * The four settings a new profile starts with for its protection, the values of `PROTECTION_OF_NEW_PROFILES` (src/shared/model-defaults.ts), written
+ * The settings a new profile starts with for its protection, the values of `PROTECTION_OF_NEW_PROFILES` (src/shared/model-defaults.ts), written
  * out here: that module cannot be loaded by Node alone (it and its neighbours import each other without an extension), and this one has to be, as
  * the header says. demo.test.ts compares the state read back with the application's own constant, so the two cannot drift apart unseen.
  */
-const DEMO_PROTECTION: Pick<Settings, 'blockCookieBanners' | 'refuseCookieBanners' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks'> = {
+const DEMO_PROTECTION: Pick<Settings, 'blockCookieBanners' | 'refuseCookieBanners' | 'blockThirdPartyCookies' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks'> = {
   blockCookieBanners: true,
   refuseCookieBanners: true,
+  blockThirdPartyCookies: true,
   sendGpc: true,
   stripTrackingParams: true,
   stripCopiedLinks: true

@@ -146,16 +146,16 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const spaceId = store.get().activeSpaceId
     const spaceTabs = () => store.get().tabs.filter((t) => t.spaceId === spaceId)
 
-    // The tab menu of a space with a single tab: it offers only "Archive Tabs Below", greyed out.
+    // The tab menu of a space with a single tab: it offers only "Close Tabs Below", greyed out.
     browser.dispatch({ type: 'tab/open', url: `${base}/m1`, spaceId, background: true })
     const only = spaceTabs()[0]!
     const alone = menuOf({ kind: 'tab', id: only.id })
     // « Partager » is the share sheet of macOS: elsewhere the menus do not have it.
     const sharing = FACTS.shareSheet ? ['Partager'] : []
-    const firstLevel = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Épingler', 'Ajouter aux favoris', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Archiver et fermer', 'Archiver l’onglet', 'Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus']
+    const firstLevel = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Épingler', 'Ajouter aux favoris', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Fermer', 'Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui', 'Plus']
     // Five blocks (MENUS.md § 1.1), twelve entries on the first level; the sleep, the archive of the rows around and the rest are in « Plus ».
-    check('tab menu, one tab: the blocks Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone)) === JSON.stringify(firstLevel) && underPlus(alone, 'Ouvrir dans').includes('Ouvrir dans un autre navigateur…') && !submenuLabels(alone, 'Plus').includes('Ouvrir dans un autre navigateur…') && underPlus(alone, 'Archiver').join('|') === 'Archiver les onglets en dessous' && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, `${labelsOf(alone).join(' | ')} // ${submenuLabels(alone, 'Plus').join(' | ')} // ${underPlus(alone, 'Ouvrir dans').join(' | ')} // ${underPlus(alone, 'Archiver').join(' | ')}`)
-    check('… with no "Archive Other Tabs" and no "Archive Tabs Above" while there is nothing to archive', !itemOf(alone, 'Archiver les autres onglets') && !itemOf(alone, 'Archiver les onglets au-dessus'))
+    check('tab menu, one tab: the blocks Ouvrir, Copier et partager, Organiser, Personnaliser, Fermer; "Close Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer']) && JSON.stringify(labelsOf(alone)) === JSON.stringify(firstLevel) && underPlus(alone, 'Ouvrir dans').includes('Ouvrir dans un autre navigateur…') && !submenuLabels(alone, 'Plus').includes('Ouvrir dans un autre navigateur…') && underPlus(alone, 'Fermer plusieurs onglets').join('|') === 'Fermer les onglets en dessous' && itemOf(alone, 'Fermer les onglets en dessous')?.enabled === false, `${labelsOf(alone).join(' | ')} // ${submenuLabels(alone, 'Plus').join(' | ')} // ${underPlus(alone, 'Ouvrir dans').join(' | ')} // ${underPlus(alone, 'Fermer plusieurs onglets').join(' | ')}`)
+    check('… with no "Close Other Tabs" and no "Close Tabs Above" while there is nothing to archive', !itemOf(alone, 'Fermer les autres onglets') && !itemOf(alone, 'Fermer les onglets au-dessus'))
     // A page that is loaded and silent: Mute is greyed out; once the tab is muted, the entry offers to give the sound back.
     browser.dispatch({ type: 'tab/open', url: `${base}/live`, spaceId })
     await waitFor(() => activeTabState().url.endsWith('/live') && activeTabState().title === 'page /live')
@@ -177,17 +177,17 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const firstMenu = menuOf({ kind: 'tab', id: first!.id })
     const middleMenu = menuOf({ kind: 'tab', id: middle!.id })
     const lastMenu = menuOf({ kind: 'tab', id: last!.id })
-    const archiveGroup = (menu: MenuItemConstructorOptions[]): string => JSON.stringify(underPlus(menu, 'Archiver').filter((label) => label.startsWith('Archiver les')))
+    const archiveGroup = (menu: MenuItemConstructorOptions[]): string => JSON.stringify(underPlus(menu, 'Fermer plusieurs onglets').filter((label) => label.startsWith('Fermer les')))
     // « Archiver › » of « Plus »: below first, then above (only where there is a tab above), then the others.
-    const below = 'Archiver les onglets en dessous'
-    const above = 'Archiver les onglets au-dessus'
-    const others = 'Archiver les autres onglets'
-    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', [firstMenu, middleMenu].every((menu) => labelsOf(menu).includes('Archiver l’onglet')) && archiveGroup(firstMenu) === JSON.stringify([below, others]) && archiveGroup(middleMenu) === JSON.stringify([below, above, others]) && itemOf(lastMenu, 'Archiver les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Archiver les onglets au-dessus')?.enabled !== false, `${underPlus(firstMenu, 'Archiver').join(' | ')} // ${underPlus(lastMenu, 'Archiver').join(' | ')}`)
+    const below = 'Fermer les onglets en dessous'
+    const above = 'Fermer les onglets au-dessus'
+    const others = 'Fermer les autres onglets'
+    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', [firstMenu, middleMenu].every((menu) => labelsOf(menu).includes('Fermer l’onglet')) && archiveGroup(firstMenu) === JSON.stringify([below, others]) && archiveGroup(middleMenu) === JSON.stringify([below, above, others]) && itemOf(lastMenu, 'Fermer les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Fermer les onglets au-dessus')?.enabled !== false, `${underPlus(firstMenu, 'Fermer plusieurs onglets').join(' | ')} // ${underPlus(lastMenu, 'Fermer plusieurs onglets').join(' | ')}`)
 
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })
     const spaceLabels = labelsOf(spaceMenu)
-    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, theme), Organiser (… Manage Spaces…), Archiver et fermer (Clear Today), the deletion at the end of « Plus »', JSON.stringify(spaceLabels) === JSON.stringify(['Personnaliser', 'Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…', 'Organiser', 'Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…', 'Archiver et fermer', 'Tout archiver', 'Plus']) && submenuLabels(spaceMenu, 'Plus').at(-1) === 'Supprimer l’espace…', `${spaceLabels.join(' | ')} // ${submenuLabels(spaceMenu, 'Plus').join(' | ')}`)
+    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, theme), Organiser (… Manage Spaces…), Fermer (Clear Today), the deletion at the end of « Plus »', JSON.stringify(spaceLabels) === JSON.stringify(['Personnaliser', 'Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…', 'Organiser', 'Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…', 'Fermer', 'Fermer les onglets d’Aujourd’hui', 'Plus']) && submenuLabels(spaceMenu, 'Plus').at(-1) === 'Supprimer l’espace…', `${spaceLabels.join(' | ')} // ${submenuLabels(spaceMenu, 'Plus').join(' | ')}`)
     press(spaceMenu, 'Gérer les espaces…')
     check('… and "Gérer les espaces…" opens the spaces panel', (browser.currentOverlay() as { panel?: string } | null)?.panel === 'spaces')
     browser.closeOverlay()
@@ -198,7 +198,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     for (const t of [first!, middle!]) browser.dispatch({ type: 'tab/move', id: t.id, toIndex: 0, pinned: true, folderId: folder.id })
     const folderMenu = menuOf({ kind: 'folder', id: folder.id })
     // Titled blocks (MENUS.md § 1.5), the less frequent entries in « Plus »; the name of the check below is the one of the reference of the engine, kept.
-    check('folder menu, in blocks: create and copy (sub-folder, turn into space, copy links, Markdown links), customise (rename), organise (duplicate, bottom of the list, never woken, archive), delete', JSON.stringify(labelsOf(folderMenu)) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Docs » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${labelsOf(folderMenu).join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
+    check('folder menu, in blocks: create and copy (sub-folder, turn into space, copy links, Markdown links), customise (rename), organise (duplicate, bottom of the list, never woken, archive), delete', JSON.stringify(labelsOf(folderMenu)) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Docs » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${labelsOf(folderMenu).join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
     await clipboard.writeText('')
     press(folderMenu, 'Copier tous les liens')
     check('"Copier tous les liens" puts the folder\'s addresses on the clipboard, one per line', await waitFor(async () => (await clipboard.readText()).split('\n').length === 2 && (await clipboard.readText()).includes('/m1')), await clipboard.readText())
@@ -254,7 +254,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
       return opened[0] ?? null
     }
     const tabClick = await rightClick('.tab')
-    check('a real right click on a tab row opens the tab menu (copy, share …)', !!tabClick && tabClick.includes('Copier le lien') && tabClick.includes('Partager') === FACTS.shareSheet && tabClick.includes('Archiver l’onglet'), JSON.stringify(tabClick))
+    check('a real right click on a tab row opens the tab menu (copy, share …)', !!tabClick && tabClick.includes('Copier le lien') && tabClick.includes('Partager') === FACTS.shareSheet && tabClick.includes('Fermer l’onglet'), JSON.stringify(tabClick))
     const folderClick = await rightClick('.folder-title')
     check('a real right click on a folder row opens the folder menu', !!folderClick && folderClick.includes('Nouveau sous-dossier') && folderClick.some((l) => l.startsWith('Transformer')), JSON.stringify(folderClick))
     const favClick = await rightClick('.favorite')

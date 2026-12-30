@@ -336,12 +336,16 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
     case 'profile/hand-over': {
       const { id, into } = action
       if (!isProfileId(id) || !isProfileId(into) || id === 'default' || id === into) return state
-      return {
+      // A profile that only its spaces kept known is gone with them: the addresses the command bar learnt there go too.
+      return pruneUsageProfiles({
         ...state,
         spaces: state.spaces.map((space) => (space.profileId === id ? { ...space, profileId: into } : space)),
-        favorites: state.favorites.map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
+        // An address the receiving profile already keeps as a favourite stays once: two tiles for one page would break the rule of one per profile.
+        favorites: state.favorites
+          .filter((favorite) => favoriteProfile(favorite) !== id || !state.favorites.some((other) => favoriteProfile(other) === into && other.url === favorite.url))
+          .map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
         workViews: state.workViews.map((view) => (view.profileId === id ? { ...view, profileId: into } : view))
-      }
+      })
     }
     case 'space/update': {
       // The fields below are each checked like the one `space/create` takes: the patch comes from the interface and is never copied whole. A profile id names
@@ -499,7 +503,9 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
     case 'backup/restore': {
       // Only the parts a copy holds: everything else of the state is what it is now. A copy with no usable space is refused, not replaced by an empty browser.
       const { spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive } = action.copy
-      const restored = restoredState({ ...state, spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive })
+      // The favourites are only added back, never removed: what was added since the copy stays.
+      const missing = (action.copy.favorites ?? []).filter((kept) => !state.favorites.some((f) => f.id === kept.id || (f.url === kept.url && f.profileId === kept.profileId)))
+      const restored = restoredState({ ...state, spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive, favorites: [...state.favorites, ...missing] })
       if (!restored) return state
       return restored
     }
@@ -509,10 +515,10 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // Nor does it open the developer tools' own pages: an entry that points at one is not restored.
       const restored = normalize(withoutDevtoolsEntries(read))
       // A file that comes from elsewhere decides neither which extensions are loaded at launch, nor which programs Lucium starts,
-      // nor where it fetches updates from (nor from which channel), nor whether the Chrome Web Store may install or update anything: those stay what they are
+      // nor where it fetches updates from (nor from which channel), nor whether the Chrome Web Store may install or update anything, nor whether Google is asked for the module of protected videos: those stay what they are
       // on this installation.
       // The applications a downloaded file is opened with are this installation's too: a file from elsewhere cannot name a program.
-      const { extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps } = state.settings
+      const { extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, protectedVideos, firstRunStep } = state.settings
       // Nor does it say where files are written without a question (the download folder of each profile, the folder of the translation models), nor
       // which server the traffic or the names of the sites go through (the proxy, of the browser and of each profile; the DNS): the interface itself
       // may only name a folder the person picked in the system's dialog, and a file gets no more than the interface.
@@ -544,10 +550,10 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // Nor does it decide what Lucium does on its own: reading pages again on a timer, taking addresses from other applications, looking for updates,
       // writing titles into the index of the system.
       // The pages to watch are the file's only while watching is off here: they then wait for the person to turn it on.
-      const { pageWatch, urlAutomation, autoUpdate, windowsAutoUpdate, spotlightIndex, spotlightHistory } = state.settings
+      const { pageWatch, urlAutomation, autoUpdate, windowsAutoUpdate, autoInstallUpdates, spotlightIndex, spotlightHistory } = state.settings
       const pageWatches = pageWatch ? state.settings.pageWatches : restored.settings.pageWatches
-      const unattended = { pageWatch, pageWatches, urlAutomation, autoUpdate, windowsAutoUpdate, spotlightIndex, spotlightHistory }
-      const kept = { ...restored.settings, ...unattended, extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, retiredProfileIds, ...network, ...lock }
+      const unattended = { pageWatch, pageWatches, urlAutomation, autoUpdate, windowsAutoUpdate, autoInstallUpdates, spotlightIndex, spotlightHistory }
+      const kept = { ...restored.settings, ...unattended, extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, protectedVideos, firstRunStep, retiredProfileIds, ...network, ...lock }
       // Nor does it run its scripts: as with boost/import, a Tweak that carries JavaScript comes back with the script waiting for the person to turn it on.
       // Nor does it fetch anything through its styles: a Tweak whose CSS would be refused to a shared Tweak (an address to load, a selector that
       // reads what is typed) comes back switched off, its text kept, for the person to read and turn on.

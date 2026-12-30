@@ -14,7 +14,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # Same number as the Mac (package.json); src/shared/ios-store-listing.test.ts holds the two together.
-    MARKETING_VERSION: "1.1.30"
+    MARKETING_VERSION: "1.1.31"
     CURRENT_PROJECT_VERSION: "1"
     # No signature anywhere in the repository: the team and the profiles are given on the command line at archive time (docs/ios.md).
     CODE_SIGN_STYLE: Automatic
@@ -66,6 +66,9 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Lucium uses the camera to read the QR code the Mac shows for pairing, and for a website only when you allow it."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lucium uses the microphone for a website only when you allow it."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
+        # Asked when a person saves the picture of a page in their photos (the menu WebKit shows on a picture), and when a site is allowed to locate the phone.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lucium adds to your photos the pictures you choose to save from a page."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Lucium gives your location to a website only when you turned it on and allowed that website."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

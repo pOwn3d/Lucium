@@ -39,7 +39,8 @@ describe('tokens.css and the handoff tokens.json', () => {
     for (const scheme of SCHEMES) {
       const worked = values(scheme)
       expect(squash(worked.get('--text-3')!)).toBe(squash(roles['texte-3']![scheme]))
-      expect(squash(worked.get('--line-strong')!)).toBe(squash(roles['ligne-forte']![scheme]))
+      // Darker than the handoff in the light scheme, on purpose: 3:1 on a sunken field (tokens.css says why).
+      expect(squash(worked.get('--line-strong')!)).toBe(scheme === 'light' ? '#858194' : squash(roles['ligne-forte']![scheme]))
       expect(squash(worked.get('--focus')!)).toBe(squash(roles['focus']![scheme]))
     }
     expect(squash(values('dark').get('--accent-soft')!)).toBe(squash(roles['accent-doux']!.dark))

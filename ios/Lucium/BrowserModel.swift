@@ -51,6 +51,11 @@ final class BrowserModel {
         set { sidebarPreference.set(newValue, portrait: padPortrait) }
     }
     @ObservationIgnored let sidebarFile: URL?
+    /// The switches of this phone only (`DeviceSwitches`), in a file next to the sidebar's choice.
+    var deviceSwitches = DeviceSwitches() {
+        didSet { if deviceSwitches != oldValue { deviceSwitchesChanged() } }
+    }
+    @ObservationIgnored let switchesFile: URL?
     /// The row of the two-column settings last looked at, reopened the next time.
     var settingsLastRow = SettingsRow.searchEngine
     /// The settings screen (`SettingsScreen`), opened by the gear of the bottom bar and of the iPad's sidebar, and the page it opens on (the list when nil).
@@ -68,6 +73,8 @@ final class BrowserModel {
     var commandBarSeed = ""
     var addressText = ""
     private(set) var host = ""
+    /// The page on screen did not come, whole, over an encrypted connection (`PageConnection`).
+    private(set) var isInsecure = false
     private(set) var canGoBack = false
     private(set) var canGoForward = false
     private(set) var isLoading = false
@@ -101,7 +108,15 @@ final class BrowserModel {
     /// What the privacy rules show and ask: a notice, a refused certificate, the settings sheet (`PrivacyNavigation.swift`).
     var privacyPrompts = PrivacyPrompts()
     /// The tabs whose last main-frame load failed and whose screen says why (`LoadFailureView`), by tab id. Set and cleared by `PrivacyNavigation`.
-    var loadFailures: [String: LoadFailure] = [:]
+    var loadFailures: [String: LoadFailure] = [:] {
+        // A screen that comes or goes changes what the bar speaks of, with no change of the web view to say so (« Go back » over a failed load).
+        didSet {
+            // The page under a screen that comes up stays alive: its dialog does not stay over the screen.
+            for tab in loadFailures.keys where oldValue[tab] == nil { answerPanel(tab: tab, nil) }
+            guard let id = activeTab?.id, oldValue[id] != loadFailures[id], let view = webViews[id] else { return }
+            syncFrom(view)
+        }
+    }
     /// The navigation delegate of every web view: the privacy rules of the Mac (docs/ios.md, "Vie privée").
     @ObservationIgnored let navigationPolicy = PrivacyNavigation()
     /// New windows, dialogs and the camera or microphone a page asks for (`PageUI.swift`).
@@ -152,6 +167,8 @@ final class BrowserModel {
     var history = HistoryBook()
     @ObservationIgnored var historyFile: HistoryFile?
     @ObservationIgnored var historySaveTask: Task<Void, Never>?
+    /// The history as the file holds it: a state write with no new visit writes nothing of it.
+    @ObservationIgnored var writtenHistory: HistoryBook?
     /// The address each tab last noted as a visit, so that the many changes of one load note it once.
     @ObservationIgnored var historyLastVisit: [String: String] = [:]
     @ObservationIgnored let sideStore: TabSideStore?
@@ -179,7 +196,10 @@ final class BrowserModel {
         self.isPhone = isPhone
         self.sidebarFile = sidebarFile
         sidebarPreference = Self.sidebarPreference(in: sidebarFile)
-        self.downloads = DownloadsModel(directory: downloadsDirectory)
+        switchesFile = sidebarFile?.deletingLastPathComponent().appending(path: "device-switches.json")
+        deviceSwitches = switchesFile.map(DeviceSwitches.load(from:)) ?? DeviceSwitches()
+        self.downloads = DownloadsModel(directory: downloadsDirectory,
+                                        storage: sidebarFile?.deletingLastPathComponent().appending(path: "downloads", directoryHint: .isDirectory))
         let initial = state.consistent() ?? Self.defaultState()
         self.state = initial
         unreadableLibraryEntries = initial.unreadableLibraryEntries
@@ -206,6 +226,11 @@ final class BrowserModel {
         navigationPolicy.model = self
         pageUI.model = self
         downloads.isCovered = { [weak self] space in self?.lock?.covers(space: space) ?? false }
+        downloads.viewForResume = { [weak self] space in
+            guard let self, let view = webView, let shown = activeTab, !shown.isPrivate,
+                  state.spaces.first(where: { $0.id == space })?.profileId == activeSpace.profileId else { return nil }
+            return view
+        }
     }
 
     var spaces: [Space] { state.spaces }
@@ -284,7 +309,7 @@ final class BrowserModel {
 
     /// The request an address field text stands for: an address, or a search (the same rules as the Mac, `AddressResolver`).
     static func request(for text: String, searchTemplate: String = AddressResolver.defaultSearchTemplate) -> URLRequest? {
-        guard let resolved = AddressResolver.resolve(text, searchTemplate: searchTemplate) else { return nil }
+        guard let resolved = AddressResolver.resolveOnPhone(text, searchTemplate: searchTemplate) else { return nil }
         switch resolved {
         case .url(let address), .search(let address):
             guard let url = URL(string: address) else { return nil }
@@ -296,9 +321,16 @@ final class BrowserModel {
 
     func goBack() { webView?.goBack() }
     func goForward() { webView?.goForward() }
+    /// Over the screen of a failed load, « Reload » does what « Try again » does: the web view is still on the page before, which is not reloaded.
     func reloadOrStop() {
         guard let view = webView else { return }
-        if isLoading { view.stopLoading() } else { view.reload() }
+        if isLoading {
+            view.stopLoading()
+        } else if let tab = activeTab?.id, loadFailures[tab] != nil {
+            navigationPolicy.retry(tab: tab)
+        } else {
+            view.reload()
+        }
     }
 
     // MARK: The sidebar of the iPhone
@@ -396,6 +428,7 @@ final class BrowserModel {
             view.observe(\.canGoBack, changeHandler: refresh),
             view.observe(\.canGoForward, changeHandler: refresh),
             view.observe(\.isLoading, changeHandler: refresh),
+            view.observe(\.hasOnlySecureContent, changeHandler: refresh),
         ]
     }
 
@@ -411,8 +444,11 @@ final class BrowserModel {
         canGoBack = view?.canGoBack ?? false
         canGoForward = view?.canGoForward ?? false
         isLoading = view?.isLoading ?? false
-        let address = view?.url?.absoluteString ?? ""
+        let failed = LoadFailure.barAddress(of: view.flatMap(tabId(of:)).flatMap { loadFailures[$0] })
+        let address = failed ?? view?.url?.absoluteString ?? ""
         host = AddressResolver.host(of: address)
+        // Nothing of a failed address arrived: only its scheme says whether the connection is one to mark.
+        isInsecure = PageConnection.isInsecure(address: address, onlySecureContent: failed != nil || view?.hasOnlySecureContent ?? false, isLoading: isLoading)
         addressText = address.hasPrefix("about:") ? "" : address
     }
 

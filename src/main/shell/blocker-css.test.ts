@@ -3,7 +3,7 @@ import { defaultSettings, type Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import type { DomHints } from '../blocking/filter-engine'
 import type { PageEvents } from '../engine/types'
-import { BlockerCss, type BlockerCssPage } from './blocker-css'
+import { BlockerCss, domHintsOf, type BlockerCssPage } from './blocker-css'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 // The shell reaches Electron only when a method runs.
@@ -159,4 +159,15 @@ describe('the pages of a window that hide ads and banners', () => {
   })
 
   // The mini windows and the windows of a web app hide what a tab hides and forget their page when they close: little.test.ts and web-apps.test.ts.
+})
+
+describe('what a page answered to the scan', () => {
+  it('is kept only as lists of short strings, and bounded', () => {
+    expect(domHintsOf(null)).toBeUndefined()
+    expect(domHintsOf('x')).toBeUndefined()
+    const read = domHintsOf({ classes: ['a', 7, 'b'.repeat(5000)], ids: 'no', hrefs: Array.from({ length: 30_000 }, () => 'h') })!
+    expect(read.classes).toEqual(['a'])
+    expect(read.ids).toEqual([])
+    expect(read.hrefs).toHaveLength(20_000)
+  })
 })

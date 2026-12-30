@@ -7,7 +7,7 @@
 //
 // The check reads the raw text, not what a parser makes of it. Node's URL parser and Chromium's do not agree on a name written with a backslash, with
 // userinfo or in another case (`lucium-ui://extensions\@evil/` is the host `evil` for one and `extensions` for the other), so an address is accepted only
-// when it is already in the one canonical spelling both read the same way: plain ASCII, the scheme and the host in lower case, then `/` or `/shortcuts`.
+// when it is already in the one canonical spelling both read the same way: plain ASCII, the scheme and the host in lower case, then `/`, `/shortcuts` or `/help`.
 
 /** The scheme the page is served under. Declared before the application is ready (privileged-schemes.ts) and served by the sessions of the tabs (engine/internal-pages.ts). */
 export const INTERNAL_SCHEME = 'lucium-ui'
@@ -17,6 +17,8 @@ export const INTERNAL_PRIVILEGES = { standard: true, secure: true } as const
 const INTERNAL_HOST = 'extensions'
 /** The origin of the page, as `frame.origin` and `location.origin` write it. */
 export const INTERNAL_ORIGIN = `${INTERNAL_SCHEME}://${INTERNAL_HOST}`
+/** The address of the help page. */
+export const HELP_PAGE_URL = `${INTERNAL_ORIGIN}/help`
 /** The documents the preload of the page runs in (Electron's match patterns). */
 export const INTERNAL_PAGES_MATCH = `${INTERNAL_ORIGIN}/*`
 /** What the person sees where the address is: the scheme of Chrome's own page. */
@@ -24,10 +26,13 @@ export const DISPLAY_ORIGIN = 'chrome://extensions'
 /** An address of the page is never longer: a query holds an id and a profile. */
 const ADDRESS_MAX = 512
 
-/** The two documents of the page: the list (and the page of one extension, which is `?id=`), and the shortcuts. Any other path is a file of the bundle or nothing. */
-export type InternalPath = '/' | '/shortcuts'
+/** What the person sees for the help page, which the same internal page draws (`/help`): it is no page of Chrome's. */
+export const HELP_DISPLAY_ADDRESS = 'lucium://help'
 
-const ADDRESS = /^lucium-ui:\/\/extensions(\/shortcuts|\/)(\?[^#]*)?(#.*)?$/
+/** The documents of the page: the list (and the page of one extension, which is `?id=`), the shortcuts, and the help. Any other path is a file of the bundle or nothing. */
+export type InternalPath = '/' | '/shortcuts' | '/help'
+
+const ADDRESS = /^lucium-ui:\/\/extensions(\/shortcuts|\/help|\/)(\?[^#]*)?(#.*)?$/
 const PRINTABLE_ASCII = /^[\x21-\x7e]+$/
 
 export interface InternalPageParts {
@@ -56,6 +61,11 @@ export function isInternalPageUrl(url: unknown): url is string {
   return internalPageParts(url) !== null
 }
 
+/** Whether `url` is the help page (Aide → Premiers pas): the internal page at `/help`. */
+export function isHelpPageUrl(url: unknown): url is string {
+  return internalPageParts(url)?.path === '/help'
+}
+
 /**
  * Whether an address is on the scheme of the page, whatever follows it (a host, a path, a malformed rest): what a web page is kept from going to, in a frame, by a
  * redirect or by a window it opens. Wider than `isInternalPageUrl` on purpose: no address of that scheme is a web page's to reach.
@@ -75,6 +85,7 @@ export function isInternalOrigin(origin: unknown): boolean {
  */
 export function chromeAddressOf(url: string): string {
   const parts = internalPageParts(url)
+  if (parts?.path === '/help') return HELP_DISPLAY_ADDRESS
   return parts ? `${DISPLAY_ORIGIN}${parts.path}${parts.search}${parts.hash}` : url
 }
 
@@ -85,6 +96,7 @@ export function chromeAddressOf(url: string): string {
 export function displayAddress(url: string): string {
   const parts = internalPageParts(url)
   if (!parts) return url
+  if (parts.path === '/help') return HELP_DISPLAY_ADDRESS
   const bare = parts.path === '/' && parts.search === '' && parts.hash === ''
   return `${DISPLAY_ORIGIN}${bare ? '' : parts.path}${parts.search}${parts.hash}`
 }

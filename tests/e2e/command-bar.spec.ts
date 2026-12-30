@@ -190,6 +190,8 @@ test.describe('functions of the bar', () => {
     await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+/')).toBe('enabled')
     await chooseMenuEntry(running.app, 'CmdOrCtrl+/')
     const overlay = await waitForPanel(running.app, '[data-sheet="shortcuts"]')
+    // The sheet is in the page before it listens: a key sent at once is lost.
+    await expect(overlay.locator('[data-sheet="shortcuts"] input')).toBeFocused()
     await overlay.keyboard.press('Escape')
     await expect.poll(() => overlayShown(running.app)).toBe(false)
 

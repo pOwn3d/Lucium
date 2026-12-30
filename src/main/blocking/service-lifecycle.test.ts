@@ -12,7 +12,7 @@ import type { FilterEngineBackend } from './filter-engine'
 import type { FetchLike } from './list-updater'
 import { BlockingService, type BlockedRequest, type BlockingSettings } from './service'
 import { onWindows } from '../windows.test-support'
-import { listText, startTestServer, type TestServer } from './test-server'
+import { listText, startTestServer, type TestServer } from './test-server.test-support'
 
 const ghostery = await loadGhosteryBackend()
 

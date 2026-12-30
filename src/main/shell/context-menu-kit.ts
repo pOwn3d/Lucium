@@ -65,7 +65,7 @@ export function forCard(command: TabCardCommand, item: Item): Item {
 
 export const cardCommandOf = (item: Item): TabCardCommand | undefined => CARD_COMMANDS.get(item)
 
-/** `item`, kept on the first level of the menu drawn by Lucium (« Archiver l'onglet », « Fermer l'onglet »: SPEC § 17). The system's menu is not cut. */
+/** `item`, kept on the first level of the menu drawn by Lucium (« Fermer l'onglet », « Fermer l'onglet »: SPEC § 17). The system's menu is not cut. */
 export function firstLevel(item: Item): Item {
   FIRST_LEVEL_ENTRIES.add(item)
   return item

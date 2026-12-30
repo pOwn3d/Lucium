@@ -192,6 +192,9 @@ function cookieScopeError(method: string, params: Record<string, unknown>, pageU
   }
 }
 
+/** The start of the name Electron gives the world its preloads run in (« Electron Isolated Context »). */
+const APPLICATION_WORLD = 'Electron Isolated'
+
 /** One attached tab: judges the commands the extension sends and the events the page reports. */
 export class DebuggerGuard {
   /** Execution contexts of another extension's pages: the extension is not told of them, and cannot run code in them. */
@@ -203,6 +206,9 @@ export class DebuggerGuard {
    */
   private readonly knownContexts = new Set<number>()
   private readonly knownUniqueContexts = new Set<string>()
+
+  /** The names of the isolated worlds the extension asked for itself: those are its own. */
+  private readonly ownWorlds = new Set<string>()
 
   constructor(private readonly extensionId: string) {}
 
@@ -226,6 +232,11 @@ export class DebuggerGuard {
       if (value === undefined || value === null) continue
       if (!(key === 'uniqueContextId' ? typeof value === 'string' && this.knownUniqueContexts.has(value) : typeof value === 'number' && this.knownContexts.has(value))) return 'Not allowed'
     }
+    const world = method === 'Page.createIsolatedWorld' || method === 'Page.addScriptToEvaluateOnNewDocument' ? body['worldName'] : undefined
+    // The application's own world cannot be claimed by asking for its name.
+    if (typeof world === 'string' && world.startsWith(APPLICATION_WORLD)) return 'Not allowed'
+    // Without a name, nothing tells this world from anybody else's: only the number the answer gives names it (`result`).
+    if (typeof world === 'string' && world !== '' && this.ownWorlds.size < KNOWN_CONTEXTS_MAX) this.ownWorlds.add(world)
     return null
   }
 
@@ -254,7 +265,11 @@ export class DebuggerGuard {
     if (method === 'Runtime.executionContextCreated') {
       const context = isRecord(params) && isRecord(params['context']) ? params['context'] : null
       const origin = typeof context?.['origin'] === 'string' ? context['origin'] : ''
-      if (context && origin.startsWith('chrome-extension://') && origin !== `chrome-extension://${this.extensionId}`) {
+      // An isolated world with the page's origin that the extension did not ask for is where the application (or another extension) runs its own scripts.
+      const own = origin === `chrome-extension://${this.extensionId}`
+      const aux = isRecord(context?.['auxData']) ? context['auxData'] : null
+      const othersWorld = aux?.['type'] === 'isolated' && !this.ownWorlds.has(typeof context?.['name'] === 'string' ? context['name'] : '')
+      if (context && !own && (origin.startsWith('chrome-extension://') || othersWorld)) {
         if (typeof context['id'] === 'number') this.foreignContexts.add(context['id'])
         if (typeof context['uniqueId'] === 'string') this.foreignUniqueContexts.add(context['uniqueId'])
         return false

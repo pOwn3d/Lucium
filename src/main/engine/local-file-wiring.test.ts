@@ -57,7 +57,8 @@ function fakeSession(persistent: boolean, folder: string | null = persistent ? p
     webRequest: { onBeforeRequest: keep(hook), onBeforeSendHeaders: keep(sending), onHeadersReceived: keep(received) },
     protocol: { handle: () => undefined, unhandle: () => undefined },
     isPersistent: () => persistent,
-    getStoragePath: () => folder
+    getStoragePath: () => folder,
+    clearHostResolverCache: async () => undefined
   }
   return ses
 }

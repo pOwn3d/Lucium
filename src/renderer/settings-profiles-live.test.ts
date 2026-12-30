@@ -123,7 +123,7 @@ describe('deleting a profile that spaces use (planche Q11)', () => {
     await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
     expect(container.querySelector('.dialog')?.textContent).toContain(t('settings-profiles.ou-ranger-les-espaces'))
     expect(calls).toEqual([])
-    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await click(button(container, t('settings-profiles.supprimer-le-profil')))
     await settle()
     expect(calls).toEqual(['hand work to default', 'delete work'])
   })
@@ -138,7 +138,7 @@ describe('deleting a profile that spaces use (planche Q11)', () => {
     mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, state: { ...base.state, spaces, sessions } }, update: () => undefined }))
     const { container } = mounted
     await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
-    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await click(button(container, t('settings-profiles.supprimer-le-profil')))
     await settle()
     expect(dispatch).not.toHaveBeenCalled()
     expect(deleteProfile).not.toHaveBeenCalled()
@@ -154,7 +154,7 @@ describe('deleting a profile that spaces use (planche Q11)', () => {
     mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, lock, state: { ...base.state, spaces } }, update: () => undefined }))
     const { container } = mounted
     await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
-    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await click(button(container, t('settings-profiles.supprimer-le-profil')))
     await settle()
     expect(dispatch).not.toHaveBeenCalled()
     expect(deleteProfile).not.toHaveBeenCalled()
@@ -170,7 +170,7 @@ describe('deleting a profile that spaces use (planche Q11)', () => {
     mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, state: { ...base.state, spaces } }, update: () => undefined }))
     const { container } = mounted
     await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
-    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await click(button(container, t('settings-profiles.supprimer-le-profil')))
     await settle()
     expect(deleteProfile).not.toHaveBeenCalled()
     expect(container.querySelector('.profile-details [role="status"]')?.textContent).toBe(t('settings-profiles.espaces-non-deplaces'))

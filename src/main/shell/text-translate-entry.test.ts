@@ -47,7 +47,7 @@ describe('the Page menu', () => {
   const entry = (translateLocal: boolean, isPrivate: boolean) => {
     const state = { settings: { ...defaultSettings(), translateLocal }, tabs: [], spaces: [], splits: [], activeSpaceId: 's1', activeTabBySpace: {} }
     const items = webToolsFileItems({ browser: {} as never, store: { get: () => state } as never, acc: () => undefined, page: null, facts: {} as never, private: isPrivate, report: () => () => undefined })
-    return items.find((item) => item.label === t('cmd.traduire-du-texte'))
+    return items.flatMap((item) => (item.label === t('menu.traduire') ? (item.submenu as typeof items) : [])).find((item) => item.label === t('cmd.traduire-du-texte'))
   }
 
   it('opens the window, saying whether the menu is that of a private window, and has no entry with the translation off', () => {

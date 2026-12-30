@@ -219,7 +219,7 @@ export const EXTRA_SHOTS: readonly ExtraShot[] = [
 /** The screen recordings that make the gestures better than a chain of stills, for the session of captures. All of them are optional. */
 export const CLIPS: ReadonlyArray<{ id: string; description: string; seconds: number }> = [
   { id: 'space-swipe', description: 'Balayage à deux doigts de Travail à Maison puis à Projets, la couleur de la fenêtre qui change.', seconds: 3 },
-  { id: 'sidebar-tour', description: 'Clic sur le dossier Documentation qui s’ouvre, puis « Tout archiver » des onglets du jour.', seconds: 3 },
+  { id: 'sidebar-tour', description: 'Clic sur le dossier Documentation qui s’ouvre, puis « Tout fermer » des onglets d’Aujourd’hui.', seconds: 3 },
   { id: 'command-bar-typing', description: '⌘T, frappe de 12*(3+4), « = 84 », puis effacement et frappe de « météo » jusqu’à l’onglet retrouvé.', seconds: 4 },
   { id: 'split-four', description: 'Une page qui passe en vue scindée à deux, puis à quatre volets.', seconds: 3 },
   { id: 'peek-open', description: '⇧-clic sur le lien « prévisions de la semaine » du carnet : l’aperçu qui monte.', seconds: 2 },

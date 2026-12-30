@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { clampSettings } from './sidebar-state'
 import { cleanReaderTheme, isReaderThemeRef } from './reader-theme'
 import { cleanToolbarLayout } from './toolbar-layout'
 import { isTabCardAction } from './tab-card'
@@ -22,39 +23,13 @@ import { containerRuleHost, isContainerColor, isContainerId } from './containers
 import { isWindowKey } from './window-tabs'
 import { COMMANDS, isValidAccelerator } from './keybindings'
 import { OPEN_WITH_MAX, isApplicationPath, isRememberableType } from './open-with'
-import {
-  COMMAND_BAR_SHAPES,
-  COMMAND_BAR_SIZES,
-  SIDEBAR_OPACITY_MIN,
-  SIDEBAR_WIDTH_MAX,
-  SIDEBAR_WIDTH_MIN,
-  SIDE_PANEL_WIDTH_MAX,
-  SIDE_PANEL_WIDTH_MIN,
-  SEARCH_DISCOVERY_SEEN_MAX,
-  STATE_REVISION,
-  STATE_VERSION,
-  WINDOW_BORDER_MAX,
-  WINDOW_VIBRANCIES,
-  defaultSettings,
-  type ArchivedTab,
-  type AsideSpace,
-  type ReadLaterItem,
-  type Boost,
-  type Favorite,
-  type Folder,
-  type Settings,
-  type SidebarState,
-  type Space,
-  type SplitView,
-  type WorkView,
-  type TabItem
-} from './model'
+import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SIDEBAR_OPACITY_MIN, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, SEARCH_DISCOVERY_SEEN_MAX, STATE_REVISION, STATE_VERSION, WINDOW_BORDER_MAX, WINDOW_VIBRANCIES, defaultSettings, type ArchivedTab, type AsideSpace, type ReadLaterItem, type Boost, type Favorite, type Folder, type Settings, type SidebarState, type Space, type SplitView, type WorkView, type TabItem } from './model'
 import { SITE_DATA_RECENTS_MAX, SITE_DATA_TYPES, parseSiteHost } from './site-data'
 import { SITE_DATA_ANIMATIONS } from './site-data-overlay'
 import { NewerStateError, PROFILE_NAME_MAX, createInitialState, normalize, parseSavedState, reduce, restoredState } from './sidebar'
 import { SPLIT_MAX_PANES } from './split'
 import { NAME_MAX, TITLE_MAX, cleanHistory } from './state-clean'
-import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES } from './model-defaults'
+import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, referenceSettings } from './model-defaults'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { zoomHostOf } from './site-zoom'
 import { PRIVATE_IDLE_CHOICES } from './private-lock'
@@ -111,6 +86,7 @@ function rich(): SidebarState {
     keepAwake: true,
     deadKept: { url: 'https://full.example/page', at: 30 },
     autoReload: { seconds: 45 },
+    leftAt: 30,
     folderId: 'f-sub',
     container: 'travail-3fa9c',
     createdAt: 1,
@@ -165,6 +141,7 @@ function rich(): SidebarState {
     enabled: false,
     css: 'a { color: red }',
     js: 'void 0',
+    foreignScript: true,
     jsEnabled: false,
     jsDraft: 'void 1',
     zoom: 1.5,
@@ -210,11 +187,15 @@ function rich(): SidebarState {
     reloadAllWakes: true,
     dragWindowFromToolbar: false,
     showMenuBar: true,
+    windowsMenuBar: false,
     suggestionsNoticeSeen: true,
     welcomeDone: false,
     firstLaunchDone: false,
     arcGuideSeen: true,
     annotateBarHintSeen: true,
+    sidebarKeyNoticeSeen: true,
+    favoritesHintSeen: true,
+    archiveNoticeSeen: true,
     floatingVideoPlace: { x: -40, y: 60, width: 640, height: 360 },
     discoverTip: false,
     discoverTipDay: '2026-11-22',
@@ -230,7 +211,7 @@ function rich(): SidebarState {
     hoverCards: false,
     tabCard: false,
     tabCardImage: false,
-    tabCardActions: ['archive', 'copy'],
+    tabCardActions: ['share', 'copy'],
     allowScreenShare: false,
     showTabMemory: true,
     dockUnreadBadge: true,
@@ -324,6 +305,7 @@ function rich(): SidebarState {
     siteDataAutoClose: false,
     siteDataNotify: false,
     siteDataAnimation: 'matrix',
+    siteDataKeepRecents: true,
     siteDataRecents: ['example.org', 'localhost:3000', '192.168.1.20:8080'],
     developerHosts: ['dev.example.org'],
     restoreWindows: false,
@@ -534,6 +516,7 @@ const show = (v: unknown): string => {
 /** What each setting must be after loading. Typed on `Settings` so a new setting cannot be added without saying what it may hold. */
 const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   searchUrlTemplate: template,
+  protectedVideos: (v) => typeof v === 'boolean',
   readerThemes: (v) => Array.isArray(v) && v.length <= 12 && unique(v.map((theme) => (isRecord(theme) ? theme['id'] : theme))) && v.every((theme) => cleanReaderTheme(theme) !== null),
   readerThemeByProfile: (v) => isRecord(v) && Object.entries(v).every(([id, ref]) => PROFILE.test(id) && isReaderThemeRef(ref)),
   privateSearchUrlTemplate: (v) => v === '' || template(v),
@@ -575,11 +558,16 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   webPanels: bool,
   dragWindowFromToolbar: bool,
   showMenuBar: bool,
+  windowsMenuBar: bool,
   suggestionsNoticeSeen: bool,
   welcomeDone: bool,
   firstLaunchDone: bool,
+  firstRunStep: (v) => v === 'choices' || v === 'guide' || v === 'done',
   arcGuideSeen: bool,
   annotateBarHintSeen: bool,
+  sidebarKeyNoticeSeen: bool,
+  favoritesHintSeen: bool,
+  archiveNoticeSeen: bool,
   discoverTip: bool,
   discoverTipDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)),
   discoverPath: (v) => Array.isArray(v) && v.length <= 5 && unique(v) && v.every((step) => typeof step === 'string' && ['command-bar', 'spaces', 'capture', 'protection'].includes(step)),
@@ -609,6 +597,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   raiseAllWindows: bool,
   autoUpdate: bool,
   windowsAutoUpdate: bool,
+  autoInstallUpdates: bool,
   chromeNativeHosts: bool,
   littleArcShortcut: bool,
   boostsEnabled: bool,
@@ -644,6 +633,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   unwrapRedirects: bool,
   unwrapExceptions: hostList(200),
   safeBrowsing: bool,
+  thirdPartyCookieBaseline: (v) => v === 'block' || v === 'accept',
+  safeBrowsingBaseline: (v) => v === 'on' || v === 'off',
   safeBrowsingExceptions: hostList(200),
   blockPings: bool,
   trimReferer: bool,
@@ -706,6 +697,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   siteDataConfirm: bool,
   siteDataAutoClose: bool,
   siteDataNotify: bool,
+  siteDataKeepRecents: bool,
   siteDataAnimation: (v) => (SITE_DATA_ANIMATIONS as readonly unknown[]).includes(v),
   siteDataRecents: (v) => Array.isArray(v) && v.length <= SITE_DATA_RECENTS_MAX && unique(v) && v.every((host) => typeof host === 'string' && parseSiteHost(host)?.host === host),
   developerHosts: hostList(100),
@@ -991,7 +983,7 @@ function problems(state: SidebarState): string[] {
       check(t.spaceId === space.id && typeof t.url === 'string' && LOADABLE_URL.test(t.url) && bool(t.pinned) && num()(t.createdAt) && num()(t.lastActiveAt), `${at}: tab ${show(t.id)}`)
       check(t.folderId === undefined || folders.get(t.folderId)?.spaceId === space.id, `${at}: tab folder missing`)
       check(t.faviconUrl === undefined || (/^https?:\/\//i.test(t.faviconUrl) && t.faviconUrl.length <= 2048), `${at}: a tab keeps a heavy icon`)
-      check(!Object.values(t).includes(undefined) && keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt'].includes(k)), `${at}: tab keys ${keysOf(t).join()}`)
+      check(!Object.values(t).includes(undefined) && keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt', 'leftAt'].includes(k)), `${at}: tab keys ${keysOf(t).join()}`)
     }
     const inSplit = new Set<string>()
     for (const sp of a.splits) {
@@ -1063,7 +1055,7 @@ function problems(state: SidebarState): string[] {
     check(t.windowKey === undefined || isWindowKey(t.windowKey), `tab window ${show(t.windowKey)}`)
     check(t.openerId === undefined || (t.openerId !== t.id && !t.pinned && tabById.has(t.openerId)), `tab origin ${show(t.openerId)}: itself, missing or the tab is pinned`)
     check(t.favoriteId === undefined || (!t.pinned && state.favorites.some((f) => f.id === t.favoriteId && f.profileId === state.spaces.find((s) => s.id === t.spaceId)?.profileId)), `tab favourite ${show(t.favoriteId)}: missing, of another profile than the tab's space, or the tab is pinned`)
-    check(keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'private', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt'].includes(k)), `tab keys ${keysOf(t).join()}`)
+    check(keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'private', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt', 'leftAt'].includes(k)), `tab keys ${keysOf(t).join()}`)
     // The tab tree: a parent is another Today tab of the same space, nothing is kept with the setting off, and a branch is folded only while it has children.
     const parent = t.parentId === undefined ? undefined : tabById.get(t.parentId)
     check(t.parentId === undefined || (state.settings.tabTree && parent !== undefined && parent.id !== t.id && parent.spaceId === t.spaceId && !parent.pinned && !t.pinned), `tab parent ${show(t.parentId)}: setting off, missing, itself, another space or pinned`)
@@ -1335,7 +1327,12 @@ describe('a state written by an older build', () => {
       ...PROTECTION_OF_EARLIER_PROFILES,
       // Cookie banners of an existing profile stay hidden: nothing starts clicking in pages on its behalf.
       refuseCookieBanners: false,
+      // The list of the sites erased last was kept before it had its switch.
+      siteDataKeepRecents: true,
       cookieBannerBaseline: 'hide',
+      safeBrowsing: false,
+      safeBrowsingBaseline: 'off',
+      thirdPartyCookieBaseline: 'accept',
       protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES,
       searchUrlTemplate: 'https://www.google.com/search?q=%s',
       siteSearches: [{ keyword: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' }],
@@ -1348,7 +1345,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1364,12 +1361,12 @@ describe('a state written by an older build', () => {
     expect([settings.siteAutoplay, settings.siteDataClearOnClose, settings.siteDataClearOnQuit, settings.customFilterLists]).toEqual([{}, [], false, []])
     // The extended blocking and the fingerprint protection ask for a page to be changed: a file from before them has both off.
     expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintGenericLocale, settings.fingerprintExceptions]).toEqual([false, false, false, false, []])
-    // Third-party cookies are cut only when asked: a file from before the option lets them through.
-    expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
+    // Third-party cookies are cut for a new profile only: a file from before the option lets them through.
+    expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieBaseline, settings.thirdPartyCookieExceptions]).toEqual([false, 'accept', []])
     // Links are unwrapped only when asked, for every site.
     expect([settings.unwrapRedirects, settings.unwrapExceptions]).toEqual([false, []])
-    // Safe browsing closes a page only when asked: a file from before it has it off.
-    expect([settings.safeBrowsing, settings.safeBrowsingExceptions]).toEqual([false, []])
+    // Safe browsing is on for a new profile only: a file from before keeps it off.
+    expect([settings.safeBrowsing, settings.safeBrowsingBaseline, settings.safeBrowsingExceptions]).toEqual([false, 'off', []])
     // The pings, the Referer and the HTTPS-only mode change what a site receives or how a page opens: a file from before them has them off.
     expect([settings.blockPings, settings.trimReferer, settings.httpsOnly, settings.httpsOnlyExceptions]).toEqual([false, false, false, []])
     // The three switches: the clearing at close is off, the per-site autoplay and the custom lists are on.
@@ -1498,7 +1495,7 @@ describe('every setting, given a value that does not fit', () => {
         // A protection of « Renforcée » of the wrong kind is off, as it was before that default: a damaged value never switches one on. The baseline
         // they are compared with is the earlier profile's then, never the one of a new profile.
         if (kindOf(bad) !== kindOf(defaults[key])) {
-          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
+          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
           expect(out[key], `${key} = ${name}`).toEqual(Object.hasOwn(earlier, key) ? earlier[key] : defaults[key])
         }
         // The other settings are not touched by the bad one.
@@ -1512,10 +1509,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 
@@ -1622,7 +1619,7 @@ describe('every setting, given a value that does not fit', () => {
     const many = Array.from({ length: SITE_DATA_RECENTS_MAX + 5 }, (_, i) => `site${i}.example.org`)
     const out = norm({
       ...clone(base),
-      settings: { ...defaults, siteDataRecents: ['Exemple.ORG', 'https://pas-un-hote.example/chemin', 42, null, 'exemple.org', 'localhost:3000', 'a b', 'example.com:99999', '__proto__', ...many] }
+      settings: { ...defaults, siteDataKeepRecents: true, siteDataRecents: ['Exemple.ORG', 'https://pas-un-hote.example/chemin', 42, null, 'exemple.org', 'localhost:3000', 'a b', 'example.com:99999', '__proto__', ...many] }
     }).settings.siteDataRecents
     expect(out.slice(0, 2)).toEqual(['exemple.org', 'localhost:3000'])
     expect(out).toHaveLength(SITE_DATA_RECENTS_MAX)
@@ -2188,6 +2185,52 @@ describe('what reaches the state by other doors than the file', () => {
     for (const odd of ['true', 'yes', 1, 'on', null, {}, [true], 'True']) {
       expect(norm({ ...clone(rich()), settings: { ...rich().settings, windowsAutoUpdate: odd as never, autoUpdate: true } }).settings.windowsAutoUpdate, JSON.stringify(odd)).toBe(false)
     }
+  })
+
+  it('the installation with no click is OFF unless it was chosen: absent, damaged or hand-edited, a value that is not exactly true downloads nothing', () => {
+    const { autoInstallUpdates: _gone, ...before } = rich().settings
+    expect(norm({ ...clone(rich()), settings: before as never }).settings.autoInstallUpdates).toBe(false)
+    for (const odd of ['true', 'yes', 1, 'on', null, {}, [true]]) {
+      expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: odd as never } }).settings.autoInstallUpdates, JSON.stringify(odd)).toBe(false)
+    }
+    expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: true } }).settings.autoInstallUpdates).toBe(true)
+  })
+
+  it('safe browsing is on for a new profile only: an existing one keeps its setting, and a reset gives it back what it began with', () => {
+    const fresh = defaultSettings()
+    expect([fresh.safeBrowsing, fresh.safeBrowsingBaseline]).toEqual([true, 'on'])
+    expect(referenceSettings(fresh).safeBrowsing).toBe(true)
+    // A profile made before: what it saved is what it has, and « off » is not a change of its own.
+    const { safeBrowsingBaseline: _gone, ...saved } = rich().settings
+    for (const chosen of [false, true]) {
+      const settings = norm({ ...clone(rich()), settings: { ...saved, safeBrowsing: chosen } as never }).settings
+      expect([settings.safeBrowsing, settings.safeBrowsingBaseline]).toEqual([chosen, 'off'])
+      expect(referenceSettings(settings).safeBrowsing).toBe(false)
+    }
+    // A new profile that switched it off stays off, and a reset switches it on again.
+    const off = norm({ ...clone(rich()), settings: { ...rich().settings, safeBrowsing: false, safeBrowsingBaseline: 'on' } }).settings
+    expect([off.safeBrowsing, referenceSettings(off).safeBrowsing]).toEqual([false, true])
+    expect(clampSettings({ ...rich().settings, safeBrowsingBaseline: 'yes' as never }).safeBrowsingBaseline).toBe('off')
+  })
+
+  it('third-party cookies are blocked for a new profile only: an existing one keeps its setting and its exceptions, and a reset gives it back what it began with', () => {
+    const fresh = defaultSettings()
+    expect([fresh.blockThirdPartyCookies, fresh.thirdPartyCookieBaseline, fresh.protectionBaseline]).toEqual([true, 'block', 'renforcee'])
+    expect(referenceSettings(fresh).blockThirdPartyCookies).toBe(true)
+    // A profile that began at « Renforcée » up to 1.1.30, when that level let them through: what it saved is what it has, and « accepted » is not a change of its own.
+    const { thirdPartyCookieBaseline: _gone, ...saved } = { ...rich().settings, protectionBaseline: 'renforcee', thirdPartyCookieExceptions: ['shop.example'] }
+    for (const chosen of [false, true]) {
+      const settings = norm({ ...clone(rich()), settings: { ...saved, blockThirdPartyCookies: chosen } as never }).settings
+      expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieBaseline, settings.thirdPartyCookieExceptions]).toEqual([chosen, 'accept', ['shop.example']])
+      expect(referenceSettings(settings)).toMatchObject({ blockThirdPartyCookies: false, sendGpc: true })
+    }
+    // A file that names neither: the profile is older than the switch.
+    const { blockThirdPartyCookies: _none, ...older } = saved
+    expect(norm({ ...clone(rich()), settings: older as never }).settings.blockThirdPartyCookies).toBe(false)
+    // A new profile that let them through stays so, and a reset blocks them again.
+    const off = norm({ ...clone(rich()), settings: { ...rich().settings, protectionBaseline: 'renforcee', blockThirdPartyCookies: false, thirdPartyCookieBaseline: 'block' } }).settings
+    expect([off.blockThirdPartyCookies, referenceSettings(off).blockThirdPartyCookies]).toEqual([false, true])
+    expect(clampSettings({ ...rich().settings, thirdPartyCookieBaseline: 'yes' as never }).thirdPartyCookieBaseline).toBe('accept')
   })
 
   it('a restore keeps this installation\'s update switches: a file from elsewhere decides nothing on its own about the look for updates', () => {

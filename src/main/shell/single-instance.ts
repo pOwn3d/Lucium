@@ -4,7 +4,7 @@
 
 import { communityFileFromArgv } from '@shared/boost-share'
 import { linksFromArgv } from '@shared/platform'
-import { launchWindowsFromArgv, type LaunchWindow } from '@shared/launch-flags'
+import { launchWindowsFromArgv, launcherWindowFromArgv, type LaunchWindow } from '@shared/launch-flags'
 
 /** What the first instance does for a second launch (main() gives them: index.ts). */
 export interface SecondLaunchDeps {
@@ -28,6 +28,12 @@ export interface SecondLaunchDeps {
  * on, the application not locked). `--new-window` asks for nothing more: the first window is the one that opens. Returns whether a window was opened.
  */
 export function handleFirstLaunchSwitches(argv: readonly string[], deps: Pick<SecondLaunchDeps, 'isAppLocked' | 'windowSwitchesAllowed' | 'openLaunchWindow'>): boolean {
+  // « Nouvelle fenêtre privée » in the menu of the icon, while Lucium was not running (« Nouvelle fenêtre » is the window that opens anyway).
+  if (launcherWindowFromArgv(argv, process.platform === 'win32') === 'private') {
+    if (deps.isAppLocked()) return false
+    deps.openLaunchWindow('private')
+    return true
+  }
   const asked = launchWindowsFromArgv(argv, process.platform === 'win32')
   if (!asked.includes('private')) return false
   if (!deps.windowSwitchesAllowed()) {
@@ -50,6 +56,9 @@ export function handleSecondLaunch(argv: readonly string[], deps: SecondLaunchDe
   // A Tweak file asks for the import sheet, not for a window of its own: it counts as an address for what follows.
   const tweakFile = communityFileFromArgv(argv)
   if (tweakFile !== null && deps.openCommunityFile) deps.openCommunityFile(tweakFile)
+  // The menu of the icon (taskbar, launcher): as « Nouvelle fenêtre » and « Nouvelle fenêtre privée » of the Dock. Locked, the lock screen comes forward.
+  const launcher = launcherWindowFromArgv(argv, process.platform === 'win32')
+  if (launcher !== null) return deps.isAppLocked() ? deps.focusMain() : deps.openLaunchWindow(launcher)
   // `--new-window` and `--private-window`: only while the setting of the commands by address is on, and never while locked (a locked application opens no window of its own).
   const asked = launchWindowsFromArgv(argv, process.platform === 'win32')
   if (asked.length > 0 && !deps.windowSwitchesAllowed()) console.warn('[launch] --new-window and --private-window ignored: they need the setting « Commandes par adresse » (urlAutomation), which is off')

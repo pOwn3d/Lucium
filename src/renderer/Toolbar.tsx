@@ -7,9 +7,11 @@ import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
 import { defaultToolbarLayout, hasSiteCache, type ToolbarButton, type ToolbarLayout, type ToolbarSlot } from '@shared/toolbar-layout'
 import type { NavCommand } from '@shared/ipc'
+import { platformOf } from '@shared/platform'
 import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
+import { canBeFavorite, favoriteOfTab, favoriteToggle } from '@shared/favorite-scope'
+import { effectiveAccelerator, formatAccelerator, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
 import { reportShield, tellShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
@@ -41,6 +43,8 @@ export const ReloadAllIcon = () => <UiIcon name="reload-all" />
 export const ReloadSpaceIcon = () => <UiIcon name="reload-space" />
 
 interface ToolbarProps {
+  /** A version waits (update-mark.ts): the button that shows the sidebar carries its mark. */
+  updateSaid?: string
   space: Space
   current: TabItem | undefined
   runtime: RuntimeState
@@ -54,8 +58,6 @@ interface ToolbarProps {
   sidebarRight?: boolean
   /** Room kept empty at the start of the bar for the traffic lights, which stay at the window's left edge when the sidebar is at the right. */
   leading?: number
-  /** Setting `tabStateBadges`: a thin line at the foot of the bar while the page loads. Off, the bar draws nothing for it. */
-  badges?: boolean
   /** The keys the tooltips show, as the shortcuts are set now (Réglages › Raccourcis). Absent: tooltips without keys. */
   keys?: ToolbarKeys | undefined
   /** The shortcuts the tooltips say in words after their text, where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`). Absent: none. */
@@ -87,7 +89,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false, updateSaid }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -256,6 +258,29 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     return null
   }
 
+  // « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone before the address.
+  const siteControl = shown('site') && (
+    <>
+      <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+        {insecure ? (
+          <>
+            <span className="tb-conn warning" aria-hidden="true">
+              <UiIcon name="warning" />
+            </span>
+            {insecureWords}
+          </>
+        ) : (
+          <UiIcon name="shield" />
+        )}
+        {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
+      </button>
+      {bannerMark && (
+        <span id="tb-cookie-mark" className="tb-cookie-words">
+          {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+        </span>
+      )}
+    </>
+  )
   return (
     <div
       ref={rootRef}
@@ -265,7 +290,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       <div className="tb-left" ref={leftRef}>
         {menu && <AppMenuButton className="tb-button" />}
         {!sidebarVisible && !sidebarRight && shown('sidebar') && (
-          <button data-fixed="" className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+          <button data-fixed="" className={updateSaid ? 'tb-button update-waiting' : 'tb-button'} aria-description={updateSaid} aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
             <UiIcon name="sidebar" />
           </button>
         )}
@@ -273,7 +298,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       </div>
 
       <div className="tb-address">
-        {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
+        {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom, « Copier l'adresse » and the shield. `lu` gives it the tokens of the new interface. */}
         {/* The whole field opens the entry, not the host alone: the click of « .tb-url » (the control of the keyboard) comes up to here, the other buttons keep theirs. */}
         <div
           data-slot="address"
@@ -289,35 +314,12 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="mask" />
             {t('toolbar.navigation-privee')}
           </span>
-          {/* The padlock of a page that came over https, the warning of one that did not (`saysNotSecure`): the words « Non sécurisé » come after the address, the icon is never alone. */}
-          {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
-          {shown('site') ? (
-            <>
-              <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-                {insecure ? (
-                  <>
-                    <span className="tb-conn warning" aria-hidden="true">
-                      <UiIcon name="warning" />
-                    </span>
-                    {insecureWords}
-                  </>
-                ) : (
-                  <UiIcon name="shield" />
-                )}
-                {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
-              </button>
-              {bannerMark && (
-                <span id="tb-cookie-mark" className="tb-cookie-words">
-                  {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
-                </span>
-              )}
-            </>
-          ) : (
-            connection && (
-              <span className={`tb-conn ${connection}`} aria-hidden="true">
-                <UiIcon name={connection} />
-              </span>
-            )
+          {/* A page that is not safe keeps the button of the site before its address: the warning is read before the host. */}
+          {insecure && siteControl}
+          {!shown('site') && connection && (
+            <span className={`tb-conn ${connection}`} aria-hidden="true">
+              <UiIcon name={connection} />
+            </span>
           )}
           <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
@@ -330,8 +332,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             )}
           </button>
           {!shown('site') && insecure && insecureWords}
-          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
+          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the star of the favourites and the link glyph: « Copier l'adresse ». They stay at the right of the field, before the shield. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
+          {current && <PasswordKey tabId={current.id} />}
+          {shown('star') && <FavoriteStar current={current} />}
           {shown('link') && (
             <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
               {copied ? (
@@ -341,6 +345,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               )}
             </button>
           )}
+          {/* The shield ends the field, after every other button of it. */}
+          {!insecure && siteControl}
         </div>
       </div>
 
@@ -356,7 +362,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           </BarEnd>
           {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
           {!sidebarVisible && sidebarRight && shown('sidebar') && (
-            <button data-fixed="" className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+            <button data-fixed="" className={updateSaid ? 'tb-button show-sidebar update-waiting' : 'tb-button show-sidebar'} aria-description={updateSaid} aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
               <SidebarIcon />
             </button>
           )}
@@ -368,8 +374,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         {said}
       </p>
       <ToolbarGhost drag={drag} maxY={(rootRef.current?.getBoundingClientRect().bottom ?? 0) - 14} />
-      {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Only with the marks of `tabStateBadges` on. */}
-      {badges && current !== undefined && runtime.tabs[current.id]?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
+      {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Drawn whatever the marks of the rows (`tabStateBadges`) say: it is the only sign of a page on its way once the sidebar is hidden. */}
+      {current !== undefined && runtime.tabs[current.id]?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
     </div>
   )
 }
@@ -396,6 +402,36 @@ export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
         <circle cx="10" cy="10" r="6.500" />
         <circle cx="10" cy="10" r="2.500" fill="currentColor" stroke="none" />
       </svg>
+    </button>
+  )
+}
+
+/**
+ * The star of the address field (board M3): the page on screen is kept as a favourite, a tile of the sidebar, or taken back. Nothing for a page that cannot
+ * be one (a private page, a page of Lucium). It reads the favourites itself: the bar is not drawn again when one changes.
+ */
+function FavoriteStar({ current }: { current: TabItem | undefined }) {
+  const snapshot = useSnapshot()
+  if (!snapshot || snapshot.private === true || !current || !canBeFavorite(current)) return null
+  const { state } = snapshot
+  const platform = platformOf(snapshot.platform)
+  const kept = favoriteOfTab(state, current) !== undefined
+  const keys = effectiveAccelerator('favorite', state.settings.keyBindings, platform)
+  const name = kept ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')
+  return (
+    <button className={`tb-link tb-star${kept ? ' on' : ''}`} aria-label={name} {...tipProps(name, keys ? [formatAccelerator(keys, platform)] : undefined)} onClick={() => void api().dispatch(favoriteToggle(state, current))}>
+      <UiIcon name={kept ? 'star-filled' : 'star'} />
+    </button>
+  )
+}
+
+/** A login typed in this tab waits for an answer (three minutes at most): the key opens « Enregistrer le mot de passe ? », once the notice has gone. */
+function PasswordKey({ tabId }: { tabId: string }) {
+  if (useSnapshot()?.passwordOffer !== tabId) return null
+  const name = t('password-offer.titre-court')
+  return (
+    <button className="tb-link tb-key" aria-label={name} aria-haspopup="dialog" {...tipProps(name)} onClick={(event) => api().openOverlay({ panel: 'passwordoffer', anchor: rectOf(event.currentTarget) })}>
+      <UiIcon name="key" />
     </button>
   )
 }

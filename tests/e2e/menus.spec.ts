@@ -9,7 +9,7 @@ import { chooseMenuEntry, defaultShortcut, isSettingsWindowUrl, menuAccelerators
 const spelling = (accelerator: string) => accelerator.replace(/cmdorctrl|commandorcontrol|command|cmd/gi, 'mod').replace(/option/gi, 'alt').replace(/control/gi, 'ctrl').replace(/\s+/g, '').toLowerCase()
 
 /** The shortcuts the user is told about (src/shared/keybindings.ts), that the menu must hold. */
-const SHORTCUTS = ['CmdOrCtrl+T', 'CmdOrCtrl+W', 'CmdOrCtrl+Shift+T', 'CmdOrCtrl+L', 'CmdOrCtrl+,', defaultShortcut('newLittleArc'), 'CmdOrCtrl+Shift+J', 'CmdOrCtrl+D', defaultShortcut('archive')]
+const SHORTCUTS = ['CmdOrCtrl+T', 'CmdOrCtrl+W', 'CmdOrCtrl+Shift+T', 'CmdOrCtrl+L', 'CmdOrCtrl+,', defaultShortcut('newLittleArc'), defaultShortcut('downloads'), 'CmdOrCtrl+Shift+J', 'CmdOrCtrl+D', defaultShortcut('archive')]
 
 let running: Running
 

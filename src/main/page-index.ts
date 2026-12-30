@@ -3,6 +3,7 @@
 // disk until a search or a page needs it, and nothing is written while the setting `pageContentIndex` is off (the caller never reaches this file then).
 // The text stays on this machine: no network, no log of it. See shared/page-index.ts for what is kept and the bounds.
 
+import { reportPersistenceNotice } from './persistence-notices'
 import { existsSync, lstatSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { PAGE_INDEX_TOTAL_MAX, cleanIndex, excludedFromIndex, indexCharacters, searchIndex, withPage, withoutSite, type IndexExclusions, type IndexedPage, type PageMatch } from '@shared/page-index'
@@ -190,8 +191,13 @@ class ProfileIndex {
     if (this.version > version && this.version > this.onDisk) this.arm()
   }
 
+  private failureSaid = false
+
   private writeFailed(error: unknown): void {
     console.error(`[page-index] ${basename(this.path)} could not be written:`, error)
+    // Said once: what is not written is gone at the quit.
+    if (!this.failureSaid) reportPersistenceNotice({ kind: 'save-failed', file: basename(this.path), reason: String((error as Error).message ?? error) })
+    this.failureSaid = true
   }
 
   /**

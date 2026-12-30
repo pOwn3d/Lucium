@@ -312,6 +312,27 @@ export function changelogHeadingProblem(text: string, version: string, file: str
   return null
 }
 
+/** How many days before the date of a version its lists of Safe browsing may have been made: the time of a release, not more. */
+export const SAFE_LISTS_MAX_DAYS = 3
+
+/**
+ * Why the lists of Safe browsing the commit of a version carries (`sources`: its resources/safe-browsing/SOURCES.json) are not the ones of that version, or null. The
+ * application downloads nothing for this feature and the settings say each version renews the lists: a version with old ones makes that sentence false. Compared with the
+ * date of the version in the changelog, not with today's, so that the stable channel takes the archive that waited on the test one.
+ */
+export function staleSafeListsProblem(sources: string, changelog: string, version: string): string | null {
+  const again = 'Make them again with node scripts/build-safe-browsing.mjs and commit them in the release commit (step 3 of the release)'
+  const builtAt = parseObject(sources)?.['builtAt']
+  const made = typeof builtAt === 'string' ? Date.parse(`${builtAt}T00:00:00Z`) : Number.NaN
+  if (Number.isNaN(made)) return `resources/safe-browsing/SOURCES.json does not say when the lists of Safe browsing were made. ${again}`
+  const date = changelog.split('\n').find((line) => line.startsWith(`## [${version}] - `))?.trimEnd().slice(-10)
+  const released = Date.parse(`${date}T00:00:00Z`)
+  if (Number.isNaN(released)) return `the changelog gives no date to ${version}, which the date of the lists of Safe browsing is compared with`
+  const days = Math.round((released - made) / 86_400_000)
+  if (days <= SAFE_LISTS_MAX_DAYS) return null
+  return `the lists of Safe browsing were made on ${String(builtAt)}, ${days} days before the date of ${version} (${SAFE_LISTS_MAX_DAYS} at most). ${again}`
+}
+
 /**
  * Why the commit of a version still holds release notes that were never assembled, or null. `listing` is what
  * `git ls-tree -r -z --name-only <commit> -- changelog.d` prints: the commit is read, not the working tree, where the notes of the next version
@@ -321,6 +342,27 @@ export function unassembledProblem(listing: string): string | null {
   const left = listing.split('\0').filter((path) => path !== '' && path !== 'changelog.d/README.md' && !/\/\./.test(path))
   if (left.length === 0) return null
   return `the commit of the version still holds release notes that are not in the changelogs: ${left.join(', ')}. Assemble them with node scripts/changelog-assemble.mjs in the release commit (step 3 of the release)`
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// The lists of safe browsing: renewed with each version
+
+/** A phishing page lives hours to days: a release does not carry a snapshot older than this. */
+export const SAFE_LISTS_MAX_AGE_DAYS = 7
+
+/** Why `resources/safe-browsing/SOURCES.json` is too old (or says no date) for a build made at `now`, or null. */
+export function safeListsProblem(sources: string, now: Date): string | null {
+  let builtAt: unknown
+  try {
+    builtAt = (JSON.parse(sources) as { builtAt?: unknown } | null)?.builtAt
+  } catch {
+    builtAt = undefined
+  }
+  const at = typeof builtAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(builtAt) ? Date.parse(`${builtAt}T00:00:00Z`) : Number.NaN
+  const redo = 'Renew them (node scripts/build-safe-browsing.mjs) and commit the result (step 3 of the release)'
+  if (Number.isNaN(at)) return `the lists of safe browsing give no date of their snapshot. ${redo}`
+  const days = Math.floor((now.getTime() - at) / 86_400_000)
+  return days > SAFE_LISTS_MAX_AGE_DAYS ? `the lists of safe browsing are ${days} days old (${String(builtAt)}), more than ${SAFE_LISTS_MAX_AGE_DAYS}. ${redo}` : null
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------

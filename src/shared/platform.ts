@@ -41,8 +41,8 @@ export interface PlatformFacts {
   /** One menu bar for the whole application, outside the windows (the app menu, Services, Hide). Elsewhere each window carries its own bar. */
   globalMenuBar: boolean
   /**
-   * The window draws the menu bar itself, above the page, and keeps the system's hidden (refonte T16, Linux). Windows has no bar at all: its menus are
-   * behind the button ☰.
+   * The window draws the menu bar itself, above the page, and keeps the system's hidden (refonte T16, Linux; Windows too, centred on the row of the
+   * system's buttons). Without it the menus are behind the button ☰.
    */
   drawnMenuBar: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
@@ -123,7 +123,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    drawnMenuBar: false,
+    drawnMenuBar: true,
     systemTranslation: false,
     imageText: true,
     spotlight: false,
@@ -201,6 +201,10 @@ export function autoUpdateKey(platform: unknown): 'autoUpdate' | 'windowsAutoUpd
  * and on Windows and Linux the old `autoUpdate` says nothing, whatever it holds.
  */
 export const autoUpdateOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate'>, platform: unknown): boolean => settings[autoUpdateKey(platform)] === true
+
+/** Whether a version found by the look is downloaded and installed with no click: the look is on and the person switched the installation on. */
+export const autoInstallOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate' | 'autoInstallUpdates'>, platform: unknown): boolean =>
+  autoUpdateOn(settings, platform) && settings.autoInstallUpdates === true
 
 // ---- words ----
 
@@ -315,7 +319,17 @@ export const NON_MAC_DEFAULTS: Readonly<Record<string, string>> = {
   addSplit: '',
   closeSplitPane: '',
   // ⌥⌘E (Nouvelle note) is Ctrl+Alt+E, AltGr+E: the € of most European layouts would open a note.
-  newNote: ''
+  newNote: '',
+  // The keys of the browsers on Windows and Linux. « [ » and « ] » are not typed alone on a French or German keyboard; ⌘Y read as Ctrl is « Redo » on Windows.
+  back: 'Alt+Left',
+  forward: 'Alt+Right',
+  history: 'CmdOrCtrl+H',
+  downloads: 'CmdOrCtrl+J',
+  // Ctrl+J is the downloads there.
+  jumpToSelection: '',
+  clearEverything: 'CmdOrCtrl+Shift+Delete',
+  // Ctrl+Shift+I is the developer tools of every browser there; the site panel takes the press the tools had.
+  devTools: 'CmdOrCtrl+Shift+I'
 }
 
 /**
@@ -336,7 +350,9 @@ export const LINUX_DEFAULTS: Readonly<Record<string, string>> = {
   moveTabDown: 'CmdOrCtrl+Shift+PageDown',
   moveTabUp: 'CmdOrCtrl+Shift+PageUp',
   nextSpace: 'Alt+PageDown',
-  previousSpace: 'Alt+PageUp'
+  previousSpace: 'Alt+PageUp',
+  // Ctrl+Shift+I is the developer tools: the site panel takes the press they had. Ctrl+Alt is not AltGr here.
+  siteInfo: 'CmdOrCtrl+Alt+I'
 }
 
 /**
@@ -358,10 +374,25 @@ export const WINDOWS_DEFAULTS: Readonly<Record<string, string>> = {
   captureVisible: '',
   findReplace: 'CmdOrCtrl+Alt+Shift+F',
   viewSource: 'CmdOrCtrl+Alt+Shift+U',
-  devTools: 'CmdOrCtrl+Alt+Shift+I',
+  // Ctrl+Alt+I is AltGr+I.
+  siteInfo: 'CmdOrCtrl+Alt+Shift+I',
   inspectElement: '',
   jsConsole: 'CmdOrCtrl+Alt+Shift+J',
   archive: 'CmdOrCtrl+Alt+Shift+A'
+}
+
+/**
+ * The second press of a command where the Command key does not exist (`CommandDef.second` is macOS's). What was the default, or what the other
+ * browsers also answer to. A press another command holds is dropped (`secondAccelerator`).
+ */
+export const NON_MAC_SECONDS: Readonly<Record<string, string>> = {
+  back: 'CmdOrCtrl+[',
+  forward: 'CmdOrCtrl+]',
+  reload: 'F5',
+  openLocation: 'Alt+D',
+  downloads: 'CmdOrCtrl+Shift+J',
+  nextTab: 'CmdOrCtrl+PageDown',
+  previousTab: 'CmdOrCtrl+PageUp'
 }
 
 /** The default shortcut of a command on this system, given the macOS one (`standard`, '' for none). */

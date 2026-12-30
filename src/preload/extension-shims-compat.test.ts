@@ -242,14 +242,17 @@ describe('chrome.tabs: what the library leaves out', () => {
   })
 
   it('detectLanguage reads the language the page declares, and says "und" as the API does when it cannot', async () => {
-    const { chrome, scripting } = await setup()
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: ['tabs', 'scripting'] })
+    const { chrome, scripting: { executeScript } } = lib
+    runBothPasses(run, chrome)
     expect(await chrome.tabs.detectLanguage(2)).toBe('fr-fr')
-    expect(scripting.executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ target: { tabId: 2 } }))
+    expect(executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ target: { tabId: 2 } }))
     expect(await chrome.tabs.detectLanguage()).toBe('fr-fr')
-    expect(scripting.executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ target: { tabId: 1 } }))
-    scripting.executeScript.mockResolvedValueOnce([{ result: '' }])
+    expect(executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ target: { tabId: 1 } }))
+    executeScript.mockResolvedValueOnce([{ result: '' }])
     expect(await chrome.tabs.detectLanguage(2)).toBe('und')
-    scripting.executeScript.mockRejectedValueOnce(new Error('Cannot access contents of the page.'))
+    executeScript.mockRejectedValueOnce(new Error('Cannot access contents of the page.'))
     expect(await chrome.tabs.detectLanguage(2)).toBe('und')
   })
 
@@ -936,5 +939,19 @@ describe('the events of chrome.tabs the library does not route, and a zoom set b
     lib.chrome['tabs'].setZoom(1.5, callback)
     expect(callback).toHaveBeenCalledTimes(1)
     expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toHaveLength(2)
+  })
+})
+
+describe('the pages of the Chrome Web Store', () => {
+  it('receive no script of an extension, another page does', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: ['tabs', 'scripting'] }, [tab(1, { url: 'https://chromewebstore.google.com/detail/x' }), tab(2)])
+    const native = lib.scripting.executeScript
+    lib.tabs.get = vi.fn(async (id: number) => tab(id, id === 1 ? { url: 'https://chromewebstore.google.com/detail/x' } : {}))
+    runBothPasses(run, lib.chrome)
+    await expect(lib.chrome['scripting'].executeScript({ target: { tabId: 1 }, func: () => 1 })).rejects.toThrow('Cannot access contents')
+    expect(native).not.toHaveBeenCalled()
+    await lib.chrome['scripting'].executeScript({ target: { tabId: 2 }, func: () => 1 })
+    expect(native).toHaveBeenCalledTimes(1)
   })
 })

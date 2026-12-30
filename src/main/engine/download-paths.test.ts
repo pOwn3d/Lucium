@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { finalPathOf } from '@shared/download-part'
 import { basename, join } from 'node:path'
 import { PLATFORM_FACTS } from '@shared/platform'
 import { tidyFilename } from '@shared/tidy'
@@ -38,7 +39,8 @@ function savedAs(filename: string, namer: ((name: string) => string) | null): st
   const setSavePath = vi.fn()
   const item = { getURL: () => 'https://site.example/f', getURLChain: () => [], getMimeType: () => 'text/plain', getFilename: () => filename, setSavePath, getState: () => 'progressing', getReceivedBytes: () => 0, getTotalBytes: () => 1, isPaused: () => false, canResume: () => false, on: () => undefined, once: () => undefined }
   listener!({ preventDefault: () => undefined }, item, null)
-  return basename(setSavePath.mock.calls[0]![0] as string)
+  // Written under a waiting name (download-part.ts): the name the file takes once whole is what is judged.
+  return basename(finalPathOf(setSavePath.mock.calls[0]![0] as string))
 }
 
 describe('a download whose name is too long for the disk', () => {

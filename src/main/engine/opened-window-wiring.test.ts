@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { engineForPages, FakePageContents, madeViews, makePage } from './electron-page.test-support'
-import { ElectronOpenedWindow } from './popup-windows'
+import { ElectronOpenedWindow, openerAddressOf } from './popup-windows'
 import type { OpenedWindow } from './types'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
@@ -46,6 +46,15 @@ describe('an empty window a page opens and writes into', () => {
     expect(contents.close).not.toHaveBeenCalled()
   })
 
+  it('has the address of its opener read when it is made, before that page can go elsewhere', async () => {
+    const opener = { url: 'https://boutique.example/escarpins' }
+    const contents = { ...contentsOf(), opener }
+    const { wc } = await shopPage((window) => void (window as ElectronOpenedWindow).take(contents.session as never))
+    ;(wc.open('about:blank') as Answer).createWindow!({ webContents: contents })
+    opener.url = 'https://ailleurs.example/'
+    expect(openerAddressOf(contents as never)).toBe('https://boutique.example/escarpins')
+  })
+
   it('is made with the smallest text size of the settings, as any tab: it cannot be set once the window exists', async () => {
     const { wc } = await makePage({ events: { openScriptWindow: vi.fn() }, minimumFontSize: 18 })
     wc.url = 'https://boutique.example/'
@@ -76,7 +85,7 @@ describe('an empty window a page opens and writes into', () => {
     expect(answer.createWindow!({ webContents: contents })).toBe(contents)
     await new Promise((resolve) => setImmediate(resolve))
     expect(contents.close).toHaveBeenCalledOnce()
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot make a tab'), 'no room')
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot make a page'), 'no room')
     error.mockRestore()
     warn.mockRestore()
   })
@@ -160,6 +169,18 @@ describe('the contents of a window a page opened', () => {
     privateWindow.createPage({ id: 'tab-2', profileId: 'default', adopt: window }, pageEvents() as never)
     expect((madeViews.at(-1)!.options as { webContents?: unknown }).webContents).toBe(contents)
     expect(window.taken).toBe(true)
+  })
+
+  it('say of the page made of them what they were made with: a Space of its own for full screen, whatever the tab asks', async () => {
+    const { engine } = await engineForPages()
+    const session = (engine.scopes as Map<string, { session: object }>).get('private')!.session
+    const create = await realCreatePage(engine)
+    for (const prepared of [true, false]) {
+      const contents = Object.assign(new FakePageContents(), { session })
+      const window = new ElectronOpenedWindow(contents as never, prepared)
+      const page = create({ id: `tab-${prepared}`, profileId: 'private', adopt: window, ownSpace: !prepared }, pageEvents()) as { ownSpace: boolean }
+      expect(page.ownSpace).toBe(prepared)
+    }
   })
 
   it('are closed when the page of the tab cannot be made of them, and the failure is passed on', async () => {

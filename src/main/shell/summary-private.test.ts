@@ -10,9 +10,6 @@ import { settingsPath } from '@shared/settings-path'
 
 // Electron's net.fetch is where every request of the summary leaves from; browser.ts reaches Electron only when a method runs.
 const electron = vi.hoisted(() => ({ fetch: vi.fn() }))
-// The resolver of the system: a private page must never make a `.local` name be asked for.
-const dns = vi.hoisted(() => ({ lookup: vi.fn() }))
-vi.mock('node:dns/promises', () => ({ lookup: dns.lookup }))
 vi.mock('electron', () => new Proxy({ net: { fetch: electron.fetch } } as Record<string, unknown>, { get: (target, name: string) => (name in target ? target[name] : {}) }))
 
 const { Browser } = await import('./browser')
@@ -40,7 +37,7 @@ function windowWith(patch: Partial<Settings>, tabIsPrivate: boolean, windowIsPri
 }
 
 const LOCAL: Partial<Settings> = { ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true } }
-/** The address of another computer of the local network: accepted for a page that is not private. */
+/** The address of another computer of the local network: refused, for a private page like for any other. */
 const REMOTE: Partial<Settings> = { ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: 'http://192.168.1.40:11434' } }
 const summarize = (w: ReturnType<typeof windowWith>) => methods['summarizeTab']!.call(w.self, 'tab-1', 'normal')
 const LOCAL_HOST = new URL(DEFAULT_OLLAMA_CONFIG.url).host
@@ -63,18 +60,17 @@ describe('the summary of a private page', () => {
 
   it.each(PRIVATE)('is refused for another computer before the page is read and before any request: %s', async (_name, tabIsPrivate, windowIsPrivate) => {
     const w = windowWith(REMOTE, tabIsPrivate, windowIsPrivate)
-    expect(await summarize(w)).toEqual({ ok: false, error: t('summary.reseau-prive', { settingsPath: settingsPath('summary') }) })
+    expect(await summarize(w)).toEqual({ ok: false, error: t('summary.adresse-non-locale', { settingsPath: settingsPath('summary') }) })
     expect(w.readText).not.toHaveBeenCalled()
     expect(electron.fetch).not.toHaveBeenCalled()
   })
 
-  it.each(PRIVATE)('is refused for a computer named by a .local name or by an address of the shared range, before the name is even resolved: %s', async (_name, tabIsPrivate, windowIsPrivate) => {
+  it.each(PRIVATE)('is refused for a computer named by a .local name or by an address of the shared range: %s', async (_name, tabIsPrivate, windowIsPrivate) => {
     for (const settings of NAMED) {
       const w = windowWith(settings, tabIsPrivate, windowIsPrivate)
-      expect(await summarize(w)).toEqual({ ok: false, error: t('summary.reseau-prive', { settingsPath: settingsPath('summary') }) })
+      expect(await summarize(w)).toEqual({ ok: false, error: t('summary.adresse-non-locale', { settingsPath: settingsPath('summary') }) })
       expect(w.readText).not.toHaveBeenCalled()
     }
-    expect(dns.lookup).not.toHaveBeenCalled()
     expect(electron.fetch).not.toHaveBeenCalled()
   })
 })

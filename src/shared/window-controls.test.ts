@@ -79,9 +79,18 @@ describe('what a window is given', () => {
 
   it('is made from the settings of the window before any page has told what is behind the buttons', () => {
     const { settings } = createInitialState({ now: 1, newId: () => 'id' })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: true })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onDark, height: 42 })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 0, showToolbar: true, uiScale: 100 }, { dark: false })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onLight, height: 32 })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: false, privateBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onDark)
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: true })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onDark, height: 42 })
+    // With the menu bar (the default) the buttons cover its row and the border above it.
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: true }).height).toBe(38)
+    expect(firstControlsOverlay({ ...settings, windowBorder: 0, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: false })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onLight, height: 32 })
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: false, privateBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onDark)
+  })
+})
+
+describe('the buttons over the menu bar', () => {
+  it('are as high as its row, in a split view too, and written in the ink of the window, not of a private bar', () => {
+    expect(controlsHeight({ kind: 'browser', margin: 10, split: true, menuBar: true })).toBe(38)
+    expect(controlsOverlay({ appearance: 'light', toolbar: true, split: false, privateBar: true, kind: 'browser', margin: 10, menuBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onLight)
   })
 })
 
@@ -124,13 +133,13 @@ describe('what the interface asks of the menu of the application', () => {
   const window = { width: 800, height: 600 }
   const at = { x: 10, y: 20 }
 
-  it('is the whole bar, or one of its twelve menus, and whether a field has the keyboard', () => {
+  it('is the whole bar, or one of its ten menus, and whether a field has the keyboard', () => {
     expect(appMenuRequest(at, window)).toEqual({ ...at, field: false })
-    expect(appMenuRequest({ ...at, menu: 11, field: true }, window)).toEqual({ ...at, menu: 11, field: true })
+    expect(appMenuRequest({ ...at, menu: 9, field: true }, window)).toEqual({ ...at, menu: 9, field: true })
   })
 
   // Guard: the interface is not trusted.
   it('is nothing for a menu that is not one, a field that is not a yes or no, or a point outside the window', () => {
-    for (const bad of [{ ...at, menu: 12 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { ...at, title: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
+    for (const bad of [{ ...at, menu: 10 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { ...at, title: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
   })
 })

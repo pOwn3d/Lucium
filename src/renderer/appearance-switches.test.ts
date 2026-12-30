@@ -82,3 +82,21 @@ describe('the gauge of resources (resource-gauge)', () => {
     expect(draw(true)).toContain('aria-label="Ressources du navigateur"')
   })
 })
+
+describe('the strip of a profile with no favourite', () => {
+  const strip = (patch: Partial<SidebarState['settings']>, over: Partial<UiSnapshot> = {}): string => {
+    const state = { ...stateWith(patch), favorites: [] }
+    return renderToStaticMarkup(underUi(createElement(Sidebar, { snapshot: { ...snapshotOf(state), ...over }, space: state.spaces[0]! })))
+  }
+
+  it('says what goes there, and names the star only while the bar has it', () => {
+    expect(strip({})).toContain('cliquez sur l’étoile')
+    const hidden = stateWith({}).settings.toolbarLayout
+    expect(strip({ toolbarLayout: { ...hidden, hidden: [...hidden.hidden, 'star'] } })).toContain('glissez un onglet.')
+  })
+
+  it('goes for good with its cross, and is never in a private window', () => {
+    expect(strip({ favoritesHintSeen: true })).not.toContain('favorites-hint')
+    expect(strip({}, { private: true })).not.toContain('favorites-hint')
+  })
+})

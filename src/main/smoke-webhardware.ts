@@ -16,6 +16,7 @@ import { activeProfileId } from '@shared/profiles'
 import type { HardwareGrantRow } from '@shared/web-hardware'
 import type { SmokeContext } from './smoke'
 import { runningGates } from './shell/feature-gate'
+import { t } from '@shared/i18n'
 import { noteCheck, onMac, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -217,18 +218,16 @@ export async function smokeWebHardware(ctx: SmokeContext, check: Check): Promise
     check('hardware private tab: nobody listens for a pick there, and nothing is registered for it', heard === false && grants().length === 2, String(heard))
 
     // ---- Settings › Vie privée et sécurité: the list, and “Retirer” ----
-    browser.openOverlay({ panel: 'settings', pane: 'protection' })
+    browser.openOverlay({ panel: 'settings', pane: 'protection', anchor: 'permissions' })
     check('hardware settings: the Settings window opens', await waitFor(() => settingsWindows().length === 1))
     const sw = settingsWindows()[0]!.webContents
     const run = <T>(script: string) => sw.executeJavaScript(script) as Promise<T>
     const rows = () => run<string[]>(`[...document.querySelectorAll('.pref-row, .pref-check')].map((r) => r.textContent).filter((t) => t.includes('Manette de test') || t.includes('Port de test'))`)
     await run(`window.dispatchEvent(new Event('focus'))`)
     check('hardware settings: “Appareils autorisés” lists the pad and the port, each with the site', await waitFor(async () => (await rows()).length === 2 && (await rows()).every((t) => t.includes(`127.0.0.1:${port}`))), JSON.stringify(await rows()))
-    // Vie privée et sécurité: the group comes right after « Autorisations des sites » (SettingsCategories.tsx, SitesCategory; a second group of that name, for forgetting unused permissions, comes right after it, and the page lists the titles of several categories, so the title just before the group is the one looked at),
-    // whose screen sharing waits in « Plus de réglages » with it (its rows at the top come first, under the same title); the remembered answers are on
-    // their subpage. The title of a group is its .pref-title.
+    // The page « Autorisations mémorisées » (SettingsCategories.tsx, `Subpage id="permissions"`). The title of a group is its .pref-title.
     const hardwareTitles = await run<string[]>(`[...document.querySelectorAll('.settings-content .pref-section > h3 > .pref-title')].map((h) => h.textContent)`)
-    check('hardware settings: the group is in Vie privée et sécurité, right after “Autorisations des sites”', hardwareTitles.indexOf('API matérielles du web') > 0 && hardwareTitles[hardwareTitles.indexOf('API matérielles du web') - 1] === 'Autorisations des sites', hardwareTitles.join('|'))
+    check('hardware settings: the group is on the page of the remembered answers, before the unused ones', hardwareTitles.indexOf('API matérielles du web') > 0 && hardwareTitles.indexOf(t('settings.autorisations-inutilisees')) > hardwareTitles.indexOf('API matérielles du web'), hardwareTitles.join('|'))
     check('hardware settings: “Retirer” on the pad’s row', await run<boolean>(`(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('Manette de test')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Retirer'); if (!b) return false; b.click(); return true })()`))
     check('hardware settings: … takes the pad back at once (the engine lists only the port) and the row goes', await waitFor(() => grants().length === 1 && grants()[0]!.kind === 'serial') && (await waitFor(async () => (await rows()).length === 1)), JSON.stringify(grants()))
     const viaInterface = await win.webContents.executeJavaScript(`window.lucium.webHardware({ kind: 'revoke', id: 'hw-999999' })`)

@@ -95,3 +95,20 @@ describe('the permission popover of a site with a very long address', () => {
     expect(css).toMatch(/\.lu-popover\.wide \.lu-popover-head \{[^}]*flex-shrink: 0/)
   })
 })
+
+describe('the permission popover for the camera or the microphone alone', () => {
+  // 29 December 2026: asked apart, they had lost their icon and their sentence.
+  const drawn = (permission: string): { icon: string; text: string } => {
+    act(() => root.render(createElement(PermissionPrompt, { key: permission, request: { id: `perm-${permission}`, origin: 'https://exemple.org', permission } })))
+    const popover = host.querySelector('.lu-popover')!
+    return { icon: popover.querySelector('svg')!.innerHTML, text: popover.textContent ?? '' }
+  }
+
+  it.each(['camera', 'microphone'])('says where to cut the access, with its own icon (%s)', (permission) => {
+    const none = drawn('midi').icon
+    const { icon, text } = drawn(permission)
+    expect(text).toContain(t('permissions.explication-camera-micro'))
+    expect(icon).not.toBe(none)
+    expect(icon).toBe(permission === 'camera' ? drawn('media').icon : icon)
+  })
+})

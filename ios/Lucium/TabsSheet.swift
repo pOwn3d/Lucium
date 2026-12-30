@@ -178,7 +178,7 @@ struct TabsSheet: View {
                 .submitLabel(.search)
                 .focused($searching)
             if !query.isEmpty {
-                Button { query = "" } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                Button { query = "" } label: { IconView(.close, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.fieldHint)
                     .accessibilityLabel(Text("tabs.search.clear"))

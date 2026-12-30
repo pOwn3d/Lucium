@@ -660,11 +660,11 @@ describe('what a gesture is', () => {
 
   it('is written with the words and the punctuation of the language of the interface', () => {
     expect(gesturesSummary()).toBe(
-      frenchSpaces('← : Page précédente ; → : Page suivante ; ↓ : Nouvel onglet ; ↑ puis ↓ : Actualiser la page ; ↓ puis → : Archiver l’onglet ; ↓ puis ← : Rouvrir le dernier onglet fermé')
+      frenchSpaces('← : Page précédente ; → : Page suivante ; ↓ : Nouvel onglet ; ↑ puis ↓ : Actualiser la page ; ↓ puis → : Fermer l’onglet ; ↓ puis ← : Rouvrir le dernier onglet fermé')
     )
     try {
       setLanguage('en')
-      expect(gesturesSummary()).toBe('←: Back; →: Forward; ↓: New Tab; ↑ then ↓: Reload Page; ↓ then →: Archive Tab; ↓ then ←: Reopen Last Closed Tab')
+      expect(gesturesSummary()).toBe('←: Back; →: Forward; ↓: New Tab; ↑ then ↓: Reload Page; ↓ then →: Close Tab; ↓ then ←: Reopen Last Closed Tab')
     } finally {
       setLanguage('fr')
     }

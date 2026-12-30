@@ -1,6 +1,7 @@
 // A layer of ElectronPage (electron-page.ts): where the page goes and what the user does with the whole of it (loading, history, keys,
 // printing, reader mode, the Markdown export, the PDF viewer, the developer tools, focus, zoom, find). Cut out of electron-page.ts as it was.
 
+import type { PagePost } from '@shared/popup'
 import { foreignLanguageOf } from '@shared/translate-quick'
 import { savePageFormat } from '@shared/save-page'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
@@ -13,6 +14,7 @@ import { physicalKey } from '@shared/keybindings'
 import { isClosedPageUrl } from '@shared/closed-history'
 import type { LoadFailure } from '@shared/dead-tabs'
 import type { CertificateReport } from '@shared/certificate-info'
+import { formAnswers } from './form-answers'
 import { pageCertificate } from './page-certificate'
 import { recordedCertificate } from './certificate-recorder'
 import { ownSessionOf, sharedDebugger } from './own-session'
@@ -45,11 +47,11 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     this.events.update({ pageLanguage: language })
   }
 
-  loadURL(url: string): void {
+  loadURL(url: string, post?: PagePost): void {
     // View › Developer › View Source opens `view-source:` of a web page, and the shell opens the Extensions page; a page itself can never navigate to either
     // (will-navigate, will-redirect, will-frame-navigate and window.open still refuse them).
     if (!isShellNavigable(url)) throw new Error(`Refusing to load a non-web URL: ${url.split(':')[0]}:`)
-    this.leave.intend(() => this.loadURL(url))
+    this.leave.intend(() => this.loadURL(url, post))
     // From this call on, not from the commit: a protocol session an extension holds ends now (the load may wait for the proxy, then for the old page's
     // `beforeunload`), and none starts until the page is where it goes (see HeadingNavigation).
     this.heading.queue(url)
@@ -58,19 +60,21 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     // A request must not leave by a route the user did not choose: the page waits until its session has the proxy.
     if (pending) {
       void pending.then(() => {
-        if (!this.gone) this.navigate(url)
+        if (!this.gone) this.navigate(url, post)
       })
       return
     }
-    this.navigate(url)
+    this.navigate(url, post)
   }
 
-  private navigate(url: string): void {
+  private navigate(url: string, post?: PagePost): void {
     this.heading.handed(url)
     // The shell's own load of the Extensions page carries the secret that gets its document served (engine/internal-pages.ts). It is added here and nowhere
     // else: a page of the web cannot make a load that has it.
     const extraHeaders = isInternalPageUrl(url) ? internalLoadHeaders(this.webContents.session) : null
-    void (extraHeaders === null ? this.webContents.loadURL(url) : this.webContents.loadURL(url, { extraHeaders })).catch((error: unknown) => {
+    const referrer = post ? (post.referrer as Electron.Referrer) : undefined
+    const options = post?.data ? { postData: post.data as Electron.UploadRawData[], extraHeaders: post.headers!, httpReferrer: referrer! } : post ? { httpReferrer: referrer!, ...(extraHeaders === null ? {} : { extraHeaders }) } : extraHeaders === null ? undefined : { extraHeaders }
+    void (options === undefined ? this.webContents.loadURL(url) : this.webContents.loadURL(url, options)).catch((error: unknown) => {
       const code = (error as { code?: string }).code
       // A page closed or superseded mid-load fails with ERR_ABORTED/ERR_FAILED: not worth a log line. A network failure is shown to
       // the user as an error page (see PageErrors), not an engine fault.
@@ -120,6 +124,11 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     if (isInternalPageUrl(here)) return this.loadURL(here)
     this.leave.intend(() => this.reload())
     this.webContents.reload()
+  }
+  tellFormKept(): boolean {
+    if (this.gone || !this.events.formKept || !formAnswers.has(this.webContents.id)) return false
+    this.events.formKept(this.webContents.navigationHistory.canGoBack() ? () => this.goBack() : null)
+    return true
   }
   navigationEntries(): { entries: Array<{ title: string; url: string }>; index: number } {
     if (!this.gone) return this.readHistory()
@@ -314,6 +323,10 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   loadFailure(): LoadFailure | null {
     return this.errors.loadFailure()
   }
+  documentUrl(): string {
+    return this.gone ? '' : this.webContents.mainFrame.url
+  }
+
   showsError(): boolean {
     return this.errors.showsErrorPage()
   }

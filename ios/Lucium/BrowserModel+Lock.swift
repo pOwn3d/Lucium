@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 
 /// The lock (`LuciumKit.LockController` holds what is locked and asks the owner); this is what the browser does about it. A covered space has no
 /// tab on screen (`activeTab` is nil, which is also why no view is made for it), and the pages of every covered space are put to sleep: their views are
@@ -27,6 +28,8 @@ extension BrowserModel {
         } else if activeSpaceCovered {
             closePagePrompts()
         }
+        // Outside the two cases above on purpose: the space that asks need not be the one on screen.
+        downloads.refuseCoveredQuestion()
         if isReady, let tab = activeTab { syncFrom(wake(tab)) } else { syncFrom(nil) }
         openPendingExternalLink()
     }
@@ -83,13 +86,17 @@ extension BrowserModel {
     func sceneChanged(to phase: ScenePhase, cover: PrivacyCover) {
         // A private page must not show in the app switcher either, lock or no lock: the same window, with the private mark instead of the lock.
         let lockCover = lock?.coversScreen(sceneActive: phase == .active) ?? false
-        let privateCover = phase != .active && activeTab?.isPrivate == true
+        // `usesSidebar`: the iPad keeps its list of tabs beside the page.
+        let privateCover = phase != .active && AppSwitcherCover.hidesPrivate(activeIsPrivate: activeTab?.isPrivate == true, anyPrivate: !state.privateTabs.isEmpty,
+                                                                             listShown: tabsSheetShown || spacesSheetShown || drawerShown || usesSidebar)
         cover.set(shown: lockCover || privateCover, lock: lockCover)
         switch phase {
         case .background:
             lockOnLeaving()
             sync?.leftScreen()
-            Task { await enterBackground() }
+            // The system gives a few seconds more, so that the state is written and the downloads that are running finish or keep what they need.
+            let task = BackgroundWindow(downloads: downloads)
+            Task { await enterBackground(); await task.finish() }
         case .active:
             didBecomeActive()
             sync?.becameActive()
@@ -101,4 +108,34 @@ extension BrowserModel {
 
     /// Lucium is left: what is set to be locked is locked now, before anything else is done in the background.
     func lockOnLeaving() { lock?.lockAll() }
+}
+
+/// The time the system gives after the application left the screen. When it runs out, the running downloads are stopped with their resumption data.
+@MainActor
+private final class BackgroundWindow {
+    private var id = UIBackgroundTaskIdentifier.invalid
+    private let downloads: DownloadsModel
+
+    init(downloads: DownloadsModel) {
+        self.downloads = downloads
+        id = UIApplication.shared.beginBackgroundTask { [weak self] in
+            MainActor.assumeIsolated {
+                _ = Task { await self?.downloads.suspendRunning(); self?.end() }
+            }
+        }
+    }
+
+    /// Ends the window once nothing is downloading any more.
+    func finish() async {
+        while id != .invalid, downloads.list.runningCount > 0 {
+            do { try await Task.sleep(for: .seconds(1)) } catch { break }  // cancelled with the application
+        }
+        end()
+    }
+
+    private func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
 }

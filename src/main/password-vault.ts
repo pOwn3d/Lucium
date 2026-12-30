@@ -14,14 +14,17 @@
 // A login this version does not accept (a rule made stricter by a later version, a duplicate) is left out on its own, never the whole vault
 // the others open, the sealed file as it was is kept first as `passwords.vault.dropped-<time>` (0600, still under its phrase), and the
 // service says how many were left out.
+//
+// A vault that no longer opens (its file is damaged, or its phrase is lost) is never deleted: `unlockPrevious` puts the `.bak` back and keeps the damaged file
+// as `passwords.vault.corrupt-<time>`, `setAside` renames the vault to `passwords.vault.aside-<time>` so that a new one can be made. Both are asked by the person.
 
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, linkSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
 import { storedContact, type ContactDetails } from '@shared/contact'
 import { exportText, mergeLogins, parseExportText, type ParsedLogins } from '@shared/password-csv'
-import { writeDurableFile } from './durable-write'
-import { pruneSideFiles, readTextBounded, sideFiles } from './persist'
+import { renameOver, writeDurableFile } from './durable-write'
+import { firstFree, pruneSideFiles, readTextBounded, sideFiles } from './persist'
 import { ExportCryptoError, SCRYPT_DEFAULT, deriveKeys, type ScryptParams } from './export-crypto'
 import { ATTEMPTS_FILE_MAX, NO_ATTEMPTS, afterWrongPhrase, attemptsText, parseAttempts, waitMs, type Attempts } from './vault-attempts'
 import { PASSWORD_LIMITS, checkedLogin, cleanPassword, cleanUsername, eligibleOriginOf, entriesForPage, captureKind, rowOf, sameLogin, type ImportReport, type PasswordEntry, type PasswordRow } from '@shared/passwords'
@@ -119,7 +122,7 @@ export function writePrivateFile(path: string, text: string, options: { keepPrev
   try {
     writeDurableFile(temporary, text)
     if (options.keepPrevious) keepPreviousVault(path)
-    renameSync(temporary, path)
+    renameOver(temporary, path)
     // The mode is the privacy of the file on macOS and Linux; Windows has none to read (isOwnerOnlyMode), and the vault must be writable there.
     const platform = options.platform ?? currentPlatform().id
     if (!isOwnerOnlyMode(statSync(path).mode, platform)) chmodSync(path, 0o600)
@@ -139,11 +142,16 @@ function keepPreviousVault(path: string): void {
   if (!existsSync(path)) return
   const backup = `${path}.bak`
   rmSync(backup, { force: true })
+  secondName(path, backup)
+}
+
+/** The file under a second name: a link, or a private copy where links are not possible. */
+function secondName(path: string, name: string): void {
   try {
-    linkSync(path, backup)
+    linkSync(path, name)
   } catch {
-    copyFileSync(path, backup)
-    chmodSync(backup, 0o600)
+    copyFileSync(path, name)
+    chmodSync(name, 0o600)
   }
 }
 
@@ -341,10 +349,7 @@ export class PasswordVault {
         if (error instanceof ExportCryptoError && error.kind === 'wrong-passphrase') this.wrongPhrase()
         throw error
       }
-      this.keys = opened.keys
-      this.entries = opened.entries
-      this.details = opened.contact
-      this.rightPhrase()
+      this.adopt(opened)
     })
   }
 
@@ -356,12 +361,91 @@ export class PasswordVault {
   unlockWithKey(material: Buffer): Promise<void> {
     return this.serial(async () => {
       if (this.entries !== null) return
-      const { keys, entries, contact } = await this.read(async (parsed) => sealKeysFromMaterial(material, parsed))
-      this.keys = keys
-      this.entries = entries
-      this.details = contact
       // The fingerprint stands for the phrase here, and a failed key is not a guess at the phrase: it neither counts nor is held back by the wait.
-      this.rightPhrase()
+      this.adopt(await this.read(async (parsed) => sealKeysFromMaterial(material, parsed)))
+    })
+  }
+
+  /** The vault as it was before its last change is beside it: it can be tried when the vault no longer opens. Not always there (a removal, a change of phrase take it away). */
+  hasPrevious(): boolean {
+    return this.exists() && existsSync(this.previousPath)
+  }
+
+  private get previousPath(): string {
+    return `${this.options.path}.bak`
+  }
+
+  /**
+   * Opens the vault as it was before its last change, for a vault that no longer opens. The phrase is the same (a change of phrase takes the copy away).
+   * A vault that does open with it is opened as it is, and nothing is replaced: 'current'. Otherwise the copy is opened first, then takes the place of the
+   * damaged file, which is kept as `.corrupt-<time>`: 'previous'. A phrase that opens neither counts as a wrong one and changes nothing.
+   */
+  unlockPrevious(phrase: string): Promise<'current' | 'previous'> {
+    return this.serial(async () => {
+      if (this.entries !== null) return 'current'
+      this.requireNoWait()
+      if (!this.hasPrevious()) throw new VaultError('missing', 'there is no previous vault')
+      const byPhrase = (parsed: ParsedSealed): Promise<SealKeys> => sealKeysFor(phrase, parsed)
+      try {
+        this.adopt(await this.read(byPhrase))
+        return 'current'
+      } catch (error) {
+        console.error('[passwords] the vault does not open, its previous copy is tried:', error instanceof ExportCryptoError || error instanceof VaultError ? error.kind : 'error')
+      }
+      const text = this.textOf(this.previousPath)
+      const previous = parseSealed(VAULT_FORMAT, text)
+      const keys = await byPhrase(previous)
+      try {
+        if (parseStoredEntries(openSealed(previous, keys)) === null) throw new VaultError('corrupt', 'the previous vault holds something this version cannot use')
+        this.putBack(text)
+      } catch (error) {
+        zeroKeys(keys)
+        if (error instanceof ExportCryptoError && error.kind === 'wrong-passphrase') this.wrongPhrase()
+        throw error
+      }
+      this.adopt(await this.read(() => Promise.resolve(keys)))
+      return 'previous'
+    })
+  }
+
+  /** `text` (the previous vault) takes the place of the file, which is kept first under another name. A write that fails leaves the vault as it was. */
+  private putBack(text: string): void {
+    const kept = firstFree(`${this.options.path}.corrupt-${this.now()}`)
+    try {
+      secondName(this.options.path, kept)
+    } catch (error) {
+      throw new VaultError('write', `the damaged vault could not be kept (${(error as NodeJS.ErrnoException).code ?? 'error'})`)
+    }
+    writePrivateFile(this.options.path, text)
+    console.error(`[passwords] the previous copy of the vault was put back; the file that did not open is kept in ${basename(kept)}`)
+  }
+
+  private adopt(opened: { keys: SealKeys; entries: PasswordEntry[]; contact: ContactDetails | null }): void {
+    this.keys = opened.keys
+    this.entries = opened.entries
+    this.details = opened.contact
+    this.rightPhrase()
+  }
+
+  /**
+   * Puts a vault that no longer opens aside, under another name and with its previous copy, so that a new one can be made: nothing is deleted. For a closed vault
+   * only (an open one is deleted with its phrase, `destroy`). Answers the name of the file.
+   */
+  setAside(): Promise<string> {
+    return this.serial(async () => {
+      if (this.entries !== null) throw new VaultError('invalid', 'the vault is open')
+      if (!this.exists()) throw new VaultError('missing', 'there is no vault')
+      const { path } = this.options
+      const aside = firstFree(`${path}.aside-${this.now()}`)
+      try {
+        // The copy first: left behind, the new vault would take it for its own and replace it.
+        if (existsSync(this.previousPath)) renameSync(this.previousPath, `${aside}.bak`)
+        renameSync(path, aside)
+      } catch (error) {
+        throw new VaultError('write', `the vault could not be put aside (${(error as NodeJS.ErrnoException).code ?? 'error'})`)
+      }
+      this.forgetAttempts()
+      return basename(aside)
     })
   }
 
@@ -384,12 +468,16 @@ export class PasswordVault {
 
   private parsed(): ParsedSealed {
     if (!this.exists()) throw new VaultError('missing', 'there is no vault')
+    return parseSealed(VAULT_FORMAT, this.textOf(this.options.path))
+  }
+
+  private textOf(path: string): string {
     // The size is looked at before the file is read: a file of any size is not read whole.
-    const info = statSync(this.options.path)
+    const info = statSync(path)
     // A pipe or a device under the name of the vault is never opened: reading it would hold the application for ever.
     if (!info.isFile()) throw new VaultError('corrupt', 'the vault is not a regular file')
     if (info.size > SEALED_FILE_MAX) throw new ExportCryptoError('too-large', 'file too large')
-    return parseSealed(VAULT_FORMAT, readFileSync(this.options.path, 'utf8'))
+    return readFileSync(path, 'utf8')
   }
 
   private async read(keysOf: (parsed: ParsedSealed) => Promise<SealKeys>): Promise<{ keys: SealKeys; entries: PasswordEntry[]; contact: ContactDetails | null }> {
@@ -596,7 +684,7 @@ export class PasswordVault {
       this.open()
       if (!(await this.confirms(phrase))) throw new ExportCryptoError('wrong-passphrase', 'check mismatch')
       // The file and what it kept of itself: the vault is gone, not just its newest version (nor the copies of logins left out).
-      for (const file of [this.options.path, `${this.options.path}.bak`, `${this.options.path}.tmp`, ...sideFiles(this.options.path, 'dropped')]) rmSync(file, { force: true })
+      for (const file of [this.options.path, `${this.options.path}.bak`, `${this.options.path}.tmp`, ...sideFiles(this.options.path, 'dropped'), ...sideFiles(this.options.path, 'corrupt')]) rmSync(file, { force: true })
       this.forgetAttempts()
       this.lock()
     })

@@ -79,6 +79,8 @@ interface Seen {
 function startServer() {
   const seen: Seen[] = []
   let challenges = 0
+  /** What the other site received from a form or a window of `/poster`. */
+  const posted: Array<{ method: string; body: string; cookie: string }> = []
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', 'http://x')
     const host = req.headers.host ?? ''
@@ -91,6 +93,26 @@ function startServer() {
     const html = (body: string) => {
       res.setHeader('content-type', 'text/html; charset=utf-8')
       res.end(body)
+    }
+    // The window Chromium opens for a link, taken for a tab or a mini window: a form and a `window.open` from one site to the other.
+    if (path === '/poster') {
+      return html(`<title>Poster</title><body style="margin:0">
+        <form method="post" target="_blank" action="${other}/receive"><input type="hidden" name="mois" value="12"><button id="send" style="position:absolute;left:10px;top:10px;width:200px;height:30px">send</button></form>
+        <button id="ask" style="position:absolute;left:10px;top:60px;width:200px;height:30px" onclick="window.__handle = window.open('${other}/receive') === null ? 'null' : 'window'">ask</button>
+        <script>window.__answers = []; addEventListener('message', (e) => window.__answers.push(e.data))</script></body>`)
+    }
+    if (path === '/strict-cookie') {
+      res.setHeader('set-cookie', 'kept=1; SameSite=Strict; Path=/')
+      return html('<title>cookie set</title>')
+    }
+    if (path === '/receive') {
+      let body = ''
+      req.on('data', (chunk) => (body += chunk))
+      req.on('end', () => {
+        posted.push({ method: req.method ?? '', body, cookie: String(req.headers.cookie ?? '') })
+        html(`<title>received</title><body><script>if (window.opener) window.opener.postMessage('received', '*')</script></body>`)
+      })
+      return
     }
     if (path === '/secret') {
       challenges++
@@ -161,12 +183,12 @@ function startServer() {
     res.statusCode = 404
     return html('<title>404</title><body>404</body>')
   })
-  return { server, seen, challenges: () => challenges }
+  return { server, seen, posted, challenges: () => challenges }
 }
 
 export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void> {
   const { browser, store, engine, win, overlayView, little } = ctx
-  const { server, seen, challenges } = startServer()
+  const { server, seen, posted, challenges } = startServer()
   // Dual-stack: both `localhost` and `127.0.0.1` reach it.
   await new Promise<void>((resolve) => server.listen(0, resolve))
   const port = (server.address() as AddressInfo).port
@@ -730,6 +752,40 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
     await clickOn(tab2.wc, '#plain')
     check('by default, window.open without features to another site opens a mini window, not a popup of the page and not a tab', (await opensMini()) && engine.pagePopupCount() === 0 && tabs().length === tabCount, miniSeen())
     await closeNewMinis()
+    // The mini window and the tab are made of the window Chromium opened: it loads itself, with the form and the opener of the page that asked.
+    const strict = await openTab(`${B}/strict-cookie`)
+    const poster = await openTab(`${A}/poster`)
+    const answers = () => evaluate<string[]>(poster.wc, 'window.__answers')
+    for (const place of ['mini window', 'tab'] as const) {
+      browser.dispatch({ type: 'settings/update', patch: { littleArcNewTabLinks: place === 'mini window' } })
+      const tabsBeforeAsk = tabs().length
+      const arrived = () => (place === 'mini window' ? newMinis().length === 1 && newMinis()[0]!.url === `${B}/receive` : tabs().length === tabsBeforeAsk + 1 && tabs().at(-1)!.url === `${B}/receive`)
+      const close = async () => {
+        for (const st of newMinis()) little.close(st.id)
+        for (const tab of tabs().slice(tabsBeforeAsk)) browser.dispatch({ type: 'tab/close', id: tab.id })
+        await waitFor(() => newMinis().length === 0 && popupWindows().length === 0, 4000)
+        await settleTab(poster.id)
+      }
+      // The witness of « one request only »: asked of the same server once the window has arrived, so that a second load of it would be there first.
+      const witness = () => evaluate(poster.wc, "fetch('/witness').then(() => true)")
+      await settleTab(poster.id)
+      posted.length = 0
+      await clickOn(poster.wc, '#send')
+      const sent = await waitFor(() => arrived() && posted.length >= 1)
+      await witness()
+      check(`a form sent to another site reaches it once in the ${place}, with what was typed and without the cookie kept from other sites`, sent && posted.length === 1 && posted[0]!.method === 'POST' && posted[0]!.body === 'mois=12' && !posted[0]!.cookie.includes('kept=1'), JSON.stringify(posted))
+      await close()
+      posted.length = 0
+      await clickOn(poster.wc, '#ask')
+      const opened = await waitFor(async () => arrived() && posted.length >= 1 && ((await answers()) ?? []).includes('received'))
+      await witness()
+      check(`window.open to another site answers with a window and the page of the ${place} can answer its opener, with one request`, opened && posted.length === 1 && (await evaluate<string>(poster.wc, 'window.__handle')) === 'window' && (await answers()).includes('received'), `${JSON.stringify(posted)} ${JSON.stringify(await answers())}`)
+      await evaluate(poster.wc, 'window.__answers = []')
+      await close()
+    }
+    mine.push(strict.id, poster.id)
+    await settleTab(tab2.id)
+
     // With that setting off, the way before: a tab. The checks below are of what a page asks for; the mini window has its own suite (smoke-littlearc.ts).
     browser.dispatch({ type: 'settings/update', patch: { littleArcNewTabLinks: false, peekWithShift: true } })
     await settleTab(tab2.id)

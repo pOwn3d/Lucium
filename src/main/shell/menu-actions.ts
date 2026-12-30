@@ -1,7 +1,8 @@
 // The parts of the application menu that open a dialog or reach outside the window: updates, privacy policy, restoring data,
 // recording a trace, the documentation. Each takes what it needs from the focused window, so the menu stays a description.
 
-import { existsSync } from 'node:fs'
+import { constants, existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, contentTracing, dialog, net, shell, type BrowserWindow } from 'electron'
 import { importSource } from '@shared/import-sources'
@@ -27,12 +28,14 @@ import type { Settings } from '@shared/model'
 import type { Browser } from './browser'
 import { backUpBeforeRestore } from '../persist'
 import type { StateStore } from '../store'
-import { isBuiltApp } from '../runtime'
+import type { HelpSection } from '@shared/help-document'
+import { documentationFolder, gettingStartedPath } from './help-page'
 import { exportedCaptures, exportedNotes, finishRestore, openExportFile } from '../export-file'
 import { notesFile } from '../notes-store'
 import { getLockService } from '../lock-service'
+import { syncIsOn } from '../sync/registry'
 import { restoreRefusal } from '@shared/lock'
-import { getLanguage, t, tp, type Language } from '@shared/i18n'
+import { getLanguage, t, tp } from '@shared/i18n'
 
 const FEED_TIMEOUT_MS = 10_000
 
@@ -141,7 +144,7 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
   if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
   const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
   const expired = answer?.ok && outcome.kind !== 'failed' ? expiredSince(answer.json, Date.now()) : null
-  rememberUpdateLook(outcome.kind, false, expired !== null)
+  rememberUpdateLook(outcome.kind, false, expired !== null, outcome.kind === 'available' || (outcome.kind === 'withdrawn' && outcome.newer) ? outcome.offer.version : undefined)
   // One notice for both sentences: a second one would take the place of the first. An offer, or a withdrawal, is still shown as it is beside it.
   const stale = expired !== null && outcome.kind !== 'up-to-date' ? expiredFeedText(expired) : ''
   if (stale) browser?.showToast([droppedText, stale].filter(Boolean).join(' '), undefined, UPDATE_NOTICE_MS, { whole: true })
@@ -254,7 +257,7 @@ export function showPrivacyPolicy({ win }: FocusedWindow): void {
       defaultId: 0,
       cancelId: 0
     })
-    .then(({ response }) => (response === 1 ? openDocumentation('start') : undefined))
+    .then(({ response }) => (response === 1 ? openDocumentation('start', 'privacy') : undefined))
     .catch((error: unknown) => console.error('[privacy] the policy or the README could not be shown:', error))
 }
 
@@ -305,6 +308,7 @@ export async function restoreData({ win, browser, store }: FocusedWindow): Promi
     detail:
       t('menu-actions.vos-espaces-onglets-dossiers-favoris-retouches') +
       `\n\n${t('menu-actions.surveiller-des-pages-les-commandes-par-adresse-et-la-recherche-des-mises-a-jour-restent')}` +
+      (syncIsOn() ? `\n\n${t('menu-actions.restaurer-synchro')}` : '') +
       (notes ? `\n\n${tp('menu-actions.restaurer-notes', notes.length)}` : '') +
       (scripts > 0 ? `\n\n${tp('menu-actions.javascript-de-retouches-restaure', scripts)}` : ''),
     // Not `menu.annuler`: its English wording is the Edit menu's “Undo”.
@@ -375,17 +379,32 @@ export async function recordTrace({ win }: FocusedWindow, changed: () => void): 
   }
 }
 
-/** The README « Premiers pas » opens: the French one in a French interface, the English one otherwise. Both ship in the resources. */
-export function gettingStartedFile(language: Language): string {
-  return language === 'fr' ? 'README.fr.md' : 'README.md'
+let helpOpener: ((section: HelpSection) => void) | null = null
+
+/** Told once at start-up how to show the help page in a window of the application: a menu has no window of its own to give. */
+export function setHelpOpener(open: ((section: HelpSection) => void) | null): void {
+  helpOpener = open
 }
 
-/** Help → Getting Started (the README, in the language of the interface) and Help → Documentation (the folder). They ship in the application's resources. */
-export async function openDocumentation(what: 'start' | 'folder'): Promise<void> {
-  const root = isBuiltApp() ? process.resourcesPath : app.getAppPath()
-  const docs = join(root, 'docs')
-  const target = what === 'folder' ? docs : join(isBuiltApp() ? docs : root, gettingStartedFile(getLanguage()))
-  const failure = await shell.openPath(target)
+/**
+ * Help → Getting Started (the help page: the README in the language of the interface, at `section`) and Help → Documentation (the folder, opened by
+ * the system). Both ship in the application's resources.
+ */
+export async function openDocumentation(what: 'start' | 'folder', section: HelpSection = 'start'): Promise<void> {
+  const target = what === 'folder' ? documentationFolder() : gettingStartedPath()
+  let failure = ''
+  if (what === 'folder') failure = await shell.openPath(target)
+  else {
+    try {
+      // Read now, so that a missing file is said here rather than by an empty page.
+      await access(target, constants.R_OK)
+      if (helpOpener === null) throw new Error('the help page cannot be shown yet')
+      helpOpener(section)
+    } catch (error) {
+      console.error('[help] the help page could not be opened:', error)
+      failure = error instanceof Error ? error.message : String(error)
+    }
+  }
   if (failure) dialog.showErrorBox(t('menu-actions.documentation-introuvable'), `${target}\n\n${failure}`)
 }
 

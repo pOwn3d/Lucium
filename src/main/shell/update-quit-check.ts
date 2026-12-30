@@ -3,6 +3,7 @@
 // (`Settings.updateNotices.dropped`) and the first look of the next launch tells it (auto-update.ts). The quit of « Installer et relancer » is the
 // install itself and is not held; a quit the system asks for (shutdown, logout) waits for nobody, as the erasure of quit-flow.ts. With « Rechercher
 // les mises à jour automatiquement » off, no request goes out by itself, this one included: the update is installed as it was accepted.
+// When the feed cannot be read, an update the person asked for is installed all the same; one downloaded with no click is held: the next launch looks again.
 
 import type { App } from 'electron'
 import type { DropOutcome } from '@shared/auto-update'
@@ -13,7 +14,7 @@ export const UPDATE_QUIT_CHECK_MS = 5000
 export interface UpdateQuitCheckDeps {
   app: Pick<App, 'on' | 'quit'>
   /** The installer of this run (app-update.ts), or null. */
-  installer: () => { isReady(): boolean; isInstalling(): boolean; dropWithdrawn(withdrawn: readonly string[]): Promise<DropOutcome> } | null
+  installer: () => { isReady(): boolean; isInstalling(): boolean; dropWithdrawn(withdrawn: readonly string[]): Promise<DropOutcome>; dropUnasked?(): Promise<void> } | null
   /** Whether the feed may be read without a click (« Rechercher les mises à jour automatiquement »). */
   allowed: () => boolean
   /** The versions the feed of the installer lists as withdrawn, read now; null when it could not be read (the reader says why in the log). */
@@ -46,7 +47,8 @@ export function installUpdateQuitCheck(deps: UpdateQuitCheckDeps): void {
     void Promise.race([deps.withdrawn(), patience])
       .then(async (withdrawn) => {
         if (withdrawn === 'late' || withdrawn === null) {
-          deps.log(`[update] the feed was not read before quitting (${withdrawn === 'late' ? 'no answer in time' : 'no valid answer'}): the downloaded update is installed as it is`)
+          deps.log(`[update] the feed was not read before quitting (${withdrawn === 'late' ? 'no answer in time' : 'no valid answer'}): only an update that was asked for is installed`)
+          await installer.dropUnasked?.()
           return
         }
         const outcome = await installer.dropWithdrawn(withdrawn)

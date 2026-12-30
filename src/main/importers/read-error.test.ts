@@ -29,12 +29,12 @@ describe('the sentence for a file that cannot be read', () => {
     }
   })
 
-  it('names a file that is not a SQLite database, using SQLite’s own result code and not its wording', () => {
+  it('names a file that is not a SQLite database, using SQLite’s own result code and not its wording', async () => {
     const path = join(dir, 'History')
     writeFileSync(path, 'this is not a database, '.repeat(100))
     let thrown: unknown
     try {
-      readChromiumHistory(path)
+      await readChromiumHistory(path)
     } catch (error) {
       thrown = error
     }

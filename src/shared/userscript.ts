@@ -8,8 +8,9 @@
 // password pages that their address gives away are not touched (a list of hosts and of words, not a proof: a page of that kind under an
 // address that says nothing is run like any other), and a private window runs nothing unless the user allowed that script there.
 
+import { isListedHost } from './boost-sensitive-sites'
 import { hiddenCharacterLine, unreadableCode, type UnreadableCode } from './boost-css'
-import { globMatch, isMatchPattern, matchPattern } from './extension-access'
+import { globMatch, isMatchPattern, matchPattern, DEFAULT_GLOB_LIMITS } from './extension-access'
 import { t, type MessageKey } from './i18n'
 import { isRecord } from './record'
 
@@ -100,7 +101,7 @@ const clean = (value: string | undefined, max: number): string | undefined => {
  * first line to read again, before the import and in the list. A byte order mark at the very start of a file is what an editor writes,
  * and hides nothing.
  */
-export function parseUserScript(source: unknown): ParsedUserScript {
+export function parseUserScript(source: unknown, { kept = false }: { kept?: boolean } = {}): ParsedUserScript {
   if (typeof source !== 'string') return { ok: false, error: t('userscript.ce-n-est-pas-un-texte') }
   if (source.includes('\0')) return { ok: false, error: t('userscript.le-fichier-contient-des-octets-nuls') }
   if (utf8Bytes(source) > USER_SCRIPT_MAX_BYTES) return { ok: false, error: t('userscript.script-trop-gros-plus-de-max-ko', { max: Math.round(USER_SCRIPT_MAX_BYTES / 1000) }) }
@@ -165,6 +166,12 @@ export function parseUserScript(source: unknown): ParsedUserScript {
       case 'exclude':
       case 'exclude-match': {
         const pattern = clean(value, PATTERN_MAX)
+        // An exclusion that would never match must not be shown as « Sauf : … »: the script is refused at the import. One already kept is
+        // not thrown away for that: it stays in the list, runs on no page, and says why.
+        if (pattern && cannotExclude(pattern)) {
+          if (!kept) return { ok: false, error: t('userscript.exclude-pattern-ne-peut-pas-etre-applique', { pattern: pattern.slice(0, 80) }) }
+          warnings.push(excludeOff(pattern))
+        }
         if (pattern && !excludes.includes(pattern)) excludes.push(pattern)
         break
       }
@@ -261,6 +268,8 @@ export function isSensitiveUrl(url: string): boolean {
   if (host === '') return true
   if (SENSITIVE_HOSTS.some((sensitive) => host === sensitive || host.endsWith(`.${sensitive}`))) return true
   if (host.endsWith('.bank')) return true
+  // Banks, mail, health, administrations and password managers: the list the shared Tweaks are warned about, so that both features agree.
+  if (isListedHost(host)) return true
   // `www.login.example.com` is `login.example.com` with the label every site may put in front.
   const labels = host.replace(/^www\./, '').split('.')
   // Two labels count as well (login.gov): a host that is only a name and a suffix can be a sign-in site as much as a subdomain can.
@@ -270,7 +279,18 @@ export function isSensitiveUrl(url: string): boolean {
 }
 
 /** A pattern can be a match pattern or, for `@exclude`, a glob over the whole address. */
-const patternHits = (pattern: string, url: string): boolean => (isMatchPattern(pattern) ? matchPattern(pattern, url) : globMatch(pattern, url))
+const excludeHits = (pattern: string, url: string): boolean => (isMatchPattern(pattern) ? matchPattern(pattern, url) : globMatch(pattern, url, { ...DEFAULT_GLOB_LIMITS, beyond: true }))
+
+/** An exclusion nothing here can apply: a regular expression, or a glob longer than the matcher takes. */
+const cannotExclude = (pattern: string): boolean => !isMatchPattern(pattern) && (pattern.length > DEFAULT_GLOB_LIMITS.maxPattern || /^\/.*\/[a-z]*$/.test(pattern))
+
+const excludeOff = (pattern: string): string => t('userscript.exclude-pattern-script-eteint', { pattern: pattern.slice(0, 80) })
+
+/** Why a script that is kept cannot be switched on, or null when it can. */
+export function whyNeverRuns(script: Pick<UserScript, 'excludes'>): string | null {
+  const pattern = script.excludes.find(cannotExclude)
+  return pattern === undefined ? null : excludeOff(pattern)
+}
 
 /** Whether the script runs on this page: switched on, allowed in this kind of window, a page it matches and none it excludes, not a sensitive one. */
 export function userScriptMatches(script: Pick<UserScript, 'enabled' | 'allowPrivate' | 'matches' | 'excludes'>, url: string, inPrivateWindow: boolean): boolean {
@@ -278,7 +298,7 @@ export function userScriptMatches(script: Pick<UserScript, 'enabled' | 'allowPri
   if (inPrivateWindow && !script.allowPrivate) return false
   if (isSensitiveUrl(url)) return false
   if (!script.matches.some((pattern) => matchPattern(pattern, url))) return false
-  return !script.excludes.some((pattern) => patternHits(pattern, url))
+  return !script.excludes.some((pattern) => cannotExclude(pattern) || excludeHits(pattern, url))
 }
 
 // ---------- running ----------
@@ -331,7 +351,7 @@ export function cleanUserScripts(raw: unknown): { scripts: UserScript[]; dropped
   const seen = new Set<string>()
   let dropped = 0
   for (const entry of entries) {
-    const parsed = isRecord(entry) ? parseUserScript(entry['source']) : null
+    const parsed = isRecord(entry) ? parseUserScript(entry['source'], { kept: true }) : null
     if (!isRecord(entry) || !parsed?.ok || !isUserScriptId(entry['id']) || seen.has(entry['id']) || scripts.length >= USER_SCRIPTS_MAX) {
       dropped++
       continue
@@ -341,7 +361,7 @@ export function cleanUserScripts(raw: unknown): { scripts: UserScript[]; dropped
       ...parsed.meta,
       id: entry['id'],
       source: entry['source'] as string,
-      enabled: entry['enabled'] === true,
+      enabled: entry['enabled'] === true && whyNeverRuns(parsed.meta) === null,
       allowPrivate: entry['allowPrivate'] === true,
       importedAt: typeof entry['importedAt'] === 'number' && Number.isFinite(entry['importedAt']) ? entry['importedAt'] : 0
     })
@@ -401,3 +421,6 @@ export function parseUserScriptRequest(raw: unknown): UserScriptRequest | null {
       return null
   }
 }
+
+/** The name of the file of an imported script, without its folders, whichever way the system writes them. */
+export const scriptFileName = (path: string): string => path.split(/[\\/]/).pop() || path

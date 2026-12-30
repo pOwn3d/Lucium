@@ -70,6 +70,8 @@ export interface PageErrorsHost {
   /** Corner radius of the page when it is made, which the cover of a crashed page shares (it follows the page's after that, see `place`). */
   radius: number
   reload(): void
+  /** The page is the answer to a form, which a reload does not send again: it was told, and the reload is not to be made. */
+  formKept?(): boolean
   goBack(): void
   /** Chromium reports no navigation for a page that failed: the address that was asked for is told to the tab here. */
   announceUrl(url: string): void
@@ -100,6 +102,9 @@ export interface PageErrorsHost {
 
 /** How often the page « Hors ligne » asks whether the computer has a network again. */
 export const RECONNECT_POLL_MS = 2000
+
+/** The failures a lost network gives: each is asked for again once, when the computer goes from no network to a network. */
+export const RELOADED_WHEN_BACK: ReadonlySet<string> = new Set(['ERR_INTERNET_DISCONNECTED', 'ERR_NETWORK_CHANGED', 'ERR_NAME_NOT_RESOLVED', 'ERR_ADDRESS_UNREACHABLE'])
 
 export class PageErrors {
   /** While the page « Hors ligne » is on screen: the watch for the network coming back. */
@@ -287,7 +292,7 @@ export class PageErrors {
     this.shown = shown
     const page = renderErrorPage(shown)
     const markup = `<head>${page.head}</head><body>${page.body}</body>`
-    if (shown.kind === 'load' && shown.name === 'ERR_INTERNET_DISCONNECTED') this.awaitConnection(shown)
+    if (shown.kind === 'load' && RELOADED_WHEN_BACK.has(shown.name)) this.awaitConnection(shown)
     // innerHTML does not run scripts and does not fire another load: it cannot loop back into this handler.
     // Only into the document Chromium commits for a failed load (`chrome-error:`): checked in the document itself, at the moment of the
     // write, because by the time this runs a page that loaded since may be the one on screen, and it must not be overwritten.
@@ -330,6 +335,8 @@ export class PageErrors {
   private answer(action: ErrorAction, nonce: string): void {
     const shown = this.shown
     if (!shown || shown.nonce !== nonce) return
+    // Asked by the person, so it is answered: a reload of the answer to a form does nothing.
+    if ((action === 'retry' || (action === 'reload' && shown.kind === 'crash')) && this.host.formKept?.()) return
     if (action === 'reload' && shown.kind === 'crash') {
       this.dismissCover()
       this.host.reload()

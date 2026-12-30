@@ -31,6 +31,9 @@ class FakeBrowser {
   started = false
   readonly givenBeforeStart: boolean[] = []
   joinGroup(): void {}
+  unsentSites(): Promise<string[]> | null {
+    return null
+  }
   onPublish(): void {}
   setLittleOpener(): void {}
   setSettingsOpener(): void {}
@@ -60,6 +63,7 @@ let contentsIds = 0
 
 class FakeWindow extends EventEmitter {
   destroyed = false
+  excludedFromShownWindowsMenu = false
   readonly webContents = { id: ++contentsIds, once: () => {}, on: () => {} }
   isDestroyed(): boolean {
     return this.destroyed
@@ -231,5 +235,39 @@ describe('reopening a closed window', () => {
     record.win.on('close', (event: { preventDefault: () => void }) => event.preventDefault())
     expect(record.win.close()).toBe(false)
     expect(manager.closedCount()).toBe(0)
+  })
+})
+
+// macOS adds the open windows to the menu Fenêtre by itself; Lucium lists them there by name while the setting is on: each window once.
+describe('the system’s own list of windows', () => {
+  const listed = (shared: ReturnType<typeof setup>['shared'], manager: ReturnType<typeof setup>['manager'], nameWindows: boolean): boolean[] => {
+    shared.dispatch({ type: 'settings/update', patch: { nameWindows } })
+    manager.openWindow({ commandBar: false })
+    return manager.list().map(({ win }) => (win as unknown as FakeWindow).excludedFromShownWindowsMenu)
+  }
+  const on = (system: string, run: () => void): void => {
+    const real = process.platform
+    Object.defineProperty(process, 'platform', { value: system })
+    try {
+      run()
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+    }
+  }
+
+  it('leaves the windows out while Lucium names them, and has them back when the setting goes off', () => {
+    afterEachReset()
+    on('darwin', () => {
+      const { manager, shared } = setup()
+      expect(new Set(listed(shared, manager, true))).toEqual(new Set([true]))
+      expect(new Set(listed(shared, manager, false))).toEqual(new Set([false]))
+    })
+  })
+
+  it('is macOS’ alone', () => {
+    on('linux', () => {
+      const { manager, shared } = setup()
+      expect(new Set(listed(shared, manager, true))).toEqual(new Set([false]))
+    })
   })
 })

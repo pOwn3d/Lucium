@@ -136,7 +136,7 @@ describe('how the shell uses the shown state', () => {
       return { id: 'window-1', kind, win, store: { get: sample }, ...(name !== undefined ? { name } : {}) }
     }
     const titled = (record: ReturnType<typeof fake>): string => {
-      windowMethods['syncTitles']!.call({ namesEnabled: () => true, titled: new Set(), records: new Map([[record.id, record]]) })
+      windowMethods['syncTitles']!.call({ namesEnabled: () => true, syncWindowsMenu: () => {}, titled: new Set(), records: new Map([[record.id, record]]) })
       return record.win.title
     }
     const entryOf = (record: ReturnType<typeof fake>) => (windowMethods['entries']!.call({ focused: () => record, list: () => [record] }) as Array<{ space?: string }>)[0]!
@@ -160,7 +160,7 @@ describe('how the shell uses the shown state', () => {
 
     // Names switched off: the usual title comes back, still after the space.
     const unnamed = fake('window', 'Courses')
-    windowMethods['syncTitles']!.call({ namesEnabled: () => false, titled: new Set([unnamed]), records: new Map([[unnamed.id, unnamed]]) })
+    windowMethods['syncTitles']!.call({ namesEnabled: () => false, syncWindowsMenu: () => {}, titled: new Set([unnamed]), records: new Map([[unnamed.id, unnamed]]) })
     expect(unnamed.win.title).toBe('Travail — Lucium')
 
     // The page of the interface puts its own title when it loads: the window takes its title again once it is ready.

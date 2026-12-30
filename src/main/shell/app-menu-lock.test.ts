@@ -34,6 +34,7 @@ vi.mock('electron', async () => {
       getPath: () => '/tmp/lucium-test',
       isDefaultProtocolClient: () => false,
       isPackaged: false,
+      getAppPath: () => process.cwd(),
       setAboutPanelOptions: () => {}
     }
   }
@@ -56,6 +57,7 @@ function application(startsLocked = false) {
   const browser = new Proxy({ activePageTitle: () => 'Une page', menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
   const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store, browser }
   const windowManager = {
+    list: () => [target],
     focused: () => target,
     isMainAway: () => false,
     namesKey: () => '',
@@ -65,7 +67,8 @@ function application(startsLocked = false) {
     entries: () => [],
     onChange: () => () => {},
     newWindow: () => void opened.push('window'),
-    openPrivate: () => void opened.push('private window')
+    openPrivate: () => void opened.push('private window'),
+    revealMain: () => target
   }
   const lock = {
     isAppLocked: () => lockState.appLocked,
@@ -77,11 +80,20 @@ function application(startsLocked = false) {
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, closedWindows: () => [], sessionStart: 0 } as never)
-  return { lockState, refreshMenu, opened, state, browser }
+  return { lockState, refreshMenu, opened, state, browser, target, windowManager }
 }
 
 /** Every label of a menu, its submenus included. */
 const labels = (items: Item[] | null): string[] => (items ?? []).flatMap((item) => [...(item.label ? [item.label] : []), ...labels(item.submenu ?? null)])
+
+/** The entry with this label, whatever menu or submenu holds it. */
+const entryIn = (items: Item[] | null, label: string): Item | undefined => {
+  for (const item of items ?? []) {
+    const found = item.label === label ? item : entryIn(item.submenu ?? null, label)
+    if (found) return found
+  }
+  return undefined
+}
 
 const realPlatform = process.platform
 beforeEach(() => {
@@ -179,7 +191,7 @@ describe('the menu bar', () => {
 
   it('greys out « Exporter cet espace… » while the space on screen is locked, with the reason, and gives it back once it is unlocked', () => {
     const app = application()
-    const exportEntry = (): Item | undefined => (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('space-transfer.exporter-cet-espace'))
+    const exportEntry = (): Item | undefined => entryIn(installed.menu, t('space-transfer.exporter-cet-espace'))
     expect(exportEntry()?.enabled).toBe(true)
     app.lockState.spaces = [app.state.activeSpaceId]
     app.refreshMenu()
@@ -243,5 +255,23 @@ describe('Page › Enregistrer sous › « Enregistrer la page sous… »', () =
     const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).flatMap((item) => item.submenu ?? [item]).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
     entry.click!()
     expect(saveBoxes).toEqual([expect.objectContaining({ defaultPath: 'Une page.html', filters: [expect.objectContaining({ extensions: ['html', 'htm'] }), expect.objectContaining({ extensions: ['mhtml', 'mht'] })] })])
+  })
+})
+
+describe('Aide › Prise en main › Premiers pas', () => {
+  it('opens the help page in the main window', async () => {
+    const app = application()
+    app.browser['openHelpTab'] = (section: string) => void app.opened.push(`help ${section}`)
+    entryIn(installed.menu, t('menu.premiers-pas'))!.click!()
+    await vi.waitFor(() => expect(app.opened).toEqual(['help start']))
+  })
+
+  it('opens it in the main window when a private one is in front: that one has no internal page', async () => {
+    const app = application()
+    const main = { ...app.target, browser: { openHelpTab: () => void app.opened.push('help in main') } }
+    app.windowManager.focused = () => ({ ...app.target, kind: 'private', browser: { openHelpTab: () => void app.opened.push('help in private') } }) as never
+    app.windowManager.revealMain = () => main as never
+    entryIn(installed.menu, t('menu.premiers-pas'))!.click!()
+    await vi.waitFor(() => expect(app.opened).toEqual(['help in main']))
   })
 })

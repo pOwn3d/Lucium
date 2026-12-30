@@ -2,7 +2,9 @@
 // (chrome.windows.create), and a click on the icon of the Dock. Each function is called once, where its lines were, so that what it registers
 // comes in the same order as before.
 
+import { BROWSER_WINDOW_MIN } from '@shared/ui-scale'
 import { app, BrowserWindow, nativeTheme, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { panelWindowBackground } from '@shared/panel-window'
 import { t } from '@shared/i18n'
 import { popupContentSize } from '@shared/chrome-compat'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
@@ -54,12 +56,12 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
     createChrome: (_id, bounds, privateWindow, guest = false) => {
       const extra = new BrowserWindow({
         ...bounds,
-        minWidth: 720,
-        minHeight: 480,
+        minWidth: BROWSER_WINDOW_MIN.width,
+        minHeight: BROWSER_WINDOW_MIN.height,
         show: false,
         title: guest ? guestLabel() : privateWindow ? t('menu.private-window-name') : 'Lucium',
         // A guest window is private underneath but wears nothing of the private look.
-        backgroundColor: privateWindow && !guest ? PRIVATE_BACKGROUND : '#17171c',
+        backgroundColor: privateWindow && !guest ? PRIVATE_BACKGROUND : panelWindowBackground(nativeTheme.shouldUseDarkColors),
         ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors, privateBar: privateWindow && !guest })),
         ...platform.browserWindowMenu(),
         webPreferences
@@ -74,7 +76,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
       return { win: extra, overlay: extraOverlay, floating: extraFloating, messages: messageView(webPreferences, query), tabCard: tabCardView(webPreferences, query) }
     },
     openSettings: (pane, anchor) => settings.open(pane, anchor),
-    openLittle: (url, origin) => little.openLink(url, origin),
+    openLittle: (url, origin, window) => little.openLink(url, origin, window),
     systemDark: () => nativeTheme.shouldUseDarkColors,
     lastUserInputAt: () => engine.lastUserInputAt()
   })

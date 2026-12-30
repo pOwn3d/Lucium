@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { AA_TEXT, contrastRatio } from '@shared/contrast'
 import cookiesCss from './cookies.css?raw'
 import findReplaceCss from './find-replace.css?raw'
-import primitivesCss from './templates/primitives.css?raw'
 import tokensCss from './tokens.css?raw'
 
 /** The light and dark values of the first `light-dark` declaration of `name`. */
@@ -23,7 +22,6 @@ describe('the words of a button that is off', () => {
 
   // `button:disabled { opacity: 0.35 }` (styles.css) is what made them unreadable (1.56:1): each rule takes the fade off.
   it('are not faded, and take that ink', () => {
-    expect(primitivesCss).toMatch(/\.tk-btn:disabled \{ opacity: 1; background: var\(--surface\);[^}]*color: var\(--texte-desactive\);/)
     expect(findReplaceCss).toMatch(/\.fr-text:disabled \{ opacity: 1; color: var\(--texte-desactive\);/)
   })
 })

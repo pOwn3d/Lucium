@@ -33,7 +33,7 @@ describe.each(OTHERS)('the keys of a mini window on %s', (platform) => {
 
   it('opens the developer tools with Ctrl', () => {
     const devTools = effectiveAccelerator('devTools', undefined, platform)!
-    const mods = { control: true, alt: true, shift: devTools.includes('Shift') }
+    const mods = { control: true, alt: devTools.includes('Alt'), shift: devTools.includes('Shift') }
     expect(devToolsRequestForKey(key('I', { ...mods, code: 'KeyI' }), undefined, platform)).toBe('tools')
     expect(devToolsRequestForKey(key('k', { control: true, shift: true }), { jsConsole: 'CmdOrCtrl+Shift+K' }, platform)).toBe('console')
     expect(devToolsRequestForKey(key('k', { meta: true, shift: true }), { jsConsole: 'CmdOrCtrl+Shift+K' }, platform)).toBeNull()

@@ -56,6 +56,8 @@ function fakeBrowser(priv = false, windows: Array<{ id: string; label: string; t
     windowMoveChoices: () => (priv ? [] : windows),
     sendTabToWindow: (tabId: string, windowId: string) => void sent.push([tabId, windowId]),
     dispatch: (action: Action) => void dispatched.push(action),
+    closeByUser: (action: Action) => void dispatched.push(action),
+    closeTogetherByUser: (ids: string[]) => void dispatched.push({ type: 'tabs/archive-many', ids }),
     openOverlay: (request: unknown) => void overlays.push(request),
     snapshot: () => ({ runtime: { tabs: {} }, extensions: [], downloads: [] }),
     livePageIds: () => [],
@@ -140,39 +142,39 @@ const BEFORE: Record<string, string[]> = {
   'space': [
     'Changer l’icône de l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…',
     'Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…',
-    'Nouveau dossier', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Tout archiver', 'Volets web',
+    'Nouveau dossier', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Fermer les onglets d’Aujourd’hui', 'Volets web',
     '  Ajouter la page en volet web', '  Retirer un volet web', '  Fermer le volet web', 'Mettre l’espace de côté…', 'Verrouiller l’espace…', 'Gérer les espaces…',
     'Supprimer l’espace…'
   ],
   'tab-normal': [
-    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
-    'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver les onglets au-dessus', 'Épingler', 'Ajouter aux favoris',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer',
+    'Fermer les autres onglets', 'Fermer les onglets en dessous', 'Fermer les onglets au-dessus', 'Épingler', 'Ajouter aux favoris',
     'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Retirer de la vue scindée', 'Disposition', '  Côte à côte', '  En colonne', '  Grille', 'Enregistrer comme vue de travail…', 'Ajouter un onglet à la vue scindée',
     '  d.example.org', '  a.example.org', '  child.example.org', 'Actualiser automatiquement', '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'),
     frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille',
     'Garder un onglet de ce site éveillé', 'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail',
     '  Sans conteneur', 'Toujours ouvrir b.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets',
-    'Ouvrir comme application', 'Fermer l’onglet', 'Fermer les autres onglets du jour'
+    'Ouvrir comme application', 'Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui'
   ],
   'tab-parent': [
-    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
-    'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Replier les onglets enfants', 'Archiver l’onglet et ses onglets enfants', 'Épingler',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer',
+    'Fermer les autres onglets', 'Fermer les onglets en dessous', 'Replier les onglets enfants', 'Fermer l’onglet et ses onglets enfants', 'Épingler',
     'Ajouter aux favoris', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Vue scindée avec…', '  d.example.org', '  child.example.org', 'Actualiser automatiquement',
     '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille',
     'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé',
     'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
     'Toujours ouvrir a.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets', 'Ouvrir comme application',
-    'Fermer l’onglet', 'Fermer les autres onglets du jour'
+    'Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui'
   ],
   'tab-child': [
-    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
-    'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver les onglets au-dessus', 'Sortir l’onglet de son parent', 'Épingler',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer',
+    'Fermer les autres onglets', 'Fermer les onglets en dessous', 'Fermer les onglets au-dessus', 'Sortir l’onglet de son parent', 'Épingler',
     'Ajouter aux favoris', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Vue scindée avec…', '  d.example.org', '  a.example.org', 'Actualiser automatiquement',
     '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille',
     'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé',
     'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
     'Toujours ouvrir child.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets', 'Ouvrir comme application',
-    'Fermer l’onglet', 'Fermer les autres onglets du jour'
+    'Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui'
   ],
   'tab-pinned': [
     'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Mettre en veille', 'Désépingler',
@@ -202,7 +204,7 @@ const BEFORE: Record<string, string[]> = {
     'Enregistrer comme vue de travail…', 'Séparer cet onglet de la vue scindée', 'Copier le lien'
   ],
   'selection': [
-    'Archiver 2 onglets', 'Nouveau dossier avec la sélection', 'Copier les liens en Markdown', 'Enregistrer comme session…', 'Épingler 2 onglets',
+    'Nouveau dossier avec la sélection', 'Copier les liens en Markdown', 'Enregistrer comme session…', 'Épingler 2 onglets',
     'Déplacer vers l’espace', '  🎨 Autre', 'Fermer 2 onglets'
   ]
 }
@@ -233,7 +235,7 @@ describe('the entries of the menus', () => {
     // « Mettre en veille › » is the one name that is new: the submenu of « Plus » that holds the four entries of the sleep, the first of them with the same name.
     // « Seulement si l’onglet est visible » is the option of the automatic reload (board B10).
     // « Ouvrir dans › » and « Archiver › » are new submenu names too (« Archiver › » only where there is something to archive: not on a pinned tab).
-    const wrapper = name.startsWith('tab-') ? ['Mettre en veille', 'Seulement si l’onglet est visible', 'Ouvrir dans', ...(name === 'tab-pinned' ? [] : ['Archiver'])] : []
+    const wrapper = name.startsWith('tab-') ? ['Mettre en veille', 'Seulement si l’onglet est visible', 'Ouvrir dans', ...(name === 'tab-pinned' ? [] : ['Fermer plusieurs onglets'])] : []
     expect(names(items)).toEqual(sorted([...BEFORE[name]!.map((label) => label.trim()), ...wrapper]))
   })
 
@@ -267,15 +269,15 @@ describe('the menus follow MENUS.md § 1', () => {
   const FIRST_LEVEL_MAX = 12
   const entriesOf = (items: Item[]): string[] => top(items).filter((label) => label !== 'Plus')
 
-  it('§ 1.1 a tab of Today: Ouvrir · Copier et partager · Organiser · Personnaliser · Archiver et fermer, then « Plus » with the rest', () => {
+  it('§ 1.1 a tab of Today: Ouvrir · Copier et partager · Organiser · Personnaliser · Fermer, then « Plus » with the rest', () => {
     const { items } = menu({ kind: 'tab', id: f.a }, f.state)
-    expect(titles(items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
+    expect(titles(items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
     expect(groups(items)).toEqual([
       ['Ajouter une vue scindée', 'Vue scindée avec…', 'Dupliquer'],
       ['Copier le lien', 'Partager'],
       ['Épingler', 'Ajouter aux favoris', 'Déplacer vers l’espace'],
       ['Renommer…'],
-      ['Archiver l’onglet', 'Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus']
+      ['Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui', 'Plus']
     ])
     expect(entriesOf(items).length).toBeLessThanOrEqual(FIRST_LEVEL_MAX)
     expect(groups(plusOf(items))).toEqual([
@@ -283,23 +285,23 @@ describe('the menus follow MENUS.md § 1', () => {
       ['Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site'],
       ['Ouvrir dans', 'Déplacer vers la fenêtre'],
       ['Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas'],
-      ['Archiver', 'Effacer les données du site à la fermeture']
+      ['Fermer plusieurs onglets', 'Effacer les données du site à la fermeture']
     ])
     // « Archiver › » and « Ouvrir dans › » hold what « Plus » listed flat before, with the same names (MENUS.md § 1.1: 22 lines become 14).
-    expect(flat(find(plusOf(items), 'Archiver').submenu as Item[])).toEqual(['Archiver les onglets en dessous', 'Archiver les autres onglets', 'Archiver l’onglet et ses onglets enfants'])
+    expect(flat(find(plusOf(items), 'Fermer plusieurs onglets').submenu as Item[])).toEqual(['Fermer les onglets en dessous', 'Fermer les autres onglets', 'Fermer l’onglet et ses onglets enfants'])
     expect(top(find(plusOf(items), 'Ouvrir dans').submenu as Item[])).toEqual(['Ouvrir dans un autre navigateur…', 'Ouvrir comme application', 'Ouvrir dans un conteneur', 'Toujours ouvrir a.example.org dans'])
     expect(top(find(plusOf(items), 'Déplacer vers la fenêtre').submenu as Item[])).toContain('Nouvelle fenêtre')
     expect(flat((find(plusOf(items), 'Mettre en veille').submenu as Item[]))).toEqual(['Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé'])
   })
 
-  it('§ 1.1 « Couper le son » is there only while the page plays (« Réactiver le son » once cut), and « Fermer les autres onglets du jour » makes room for it at twelve', () => {
+  it('§ 1.1 « Couper le son » is there only while the page plays (« Réactiver le son » once cut) and the menu then holds twelve entries', () => {
     const playing = (muted: boolean) => ({ livePageIds: () => [f.a], snapshot: () => ({ runtime: { tabs: { [f.a]: { audible: !muted, muted } } }, extensions: [], downloads: [] }) })
     expect(top(menu({ kind: 'tab', id: f.a }, f.state).items)).not.toContain('Couper le son')
     const sound = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, false, [], playing(false)).items
     expect(groups(sound)[3]).toEqual(['Couper le son', 'Renommer…'])
     expect(entriesOf(sound)).toHaveLength(FIRST_LEVEL_MAX)
-    expect(entriesOf(sound)).toContain('Fermer l’onglet')
-    expect(top(plusOf(sound))).toContain('Fermer les autres onglets du jour')
+    expect(entriesOf(sound).filter((label) => label === 'Fermer l’onglet')).toHaveLength(1)
+    expect(entriesOf(sound)).toContain('Fermer les autres onglets d’Aujourd’hui')
     expect(groups(menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, false, [], playing(true)).items)[3]).toEqual(['Réactiver le son', 'Renommer…'])
   })
 
@@ -314,7 +316,7 @@ describe('the menus follow MENUS.md § 1', () => {
     ])
     expect(find(plusOf(items), 'Remplacer l’adresse épinglée par la page actuelle')).toBeDefined()
     expect(find(plusOf(items), 'Séparer de l’onglet épinglé')).toBeDefined()
-    expect(flat(items)).not.toContain('Fermer les autres onglets du jour')
+    expect(flat(items)).not.toContain('Fermer les autres onglets d’Aujourd’hui')
     // The address not left: neither the way back nor the two entries of « Plus ».
     const home = run(f.state, { type: 'tab/update', id: f.d, patch: { url: 'https://d.example.org/' } })
     const kept = menu({ kind: 'tab', id: f.d }, home).items
@@ -325,8 +327,8 @@ describe('the menus follow MENUS.md § 1', () => {
     const { items } = menu({ kind: 'tab', id: f.b }, f.state)
     expect(groups(items)[0]).toEqual(['Ajouter un onglet à la vue scindée', 'Retirer de la vue scindée', 'Disposition', 'Enregistrer comme vue de travail…'])
     expect(entriesOf(items).length).toBeLessThanOrEqual(FIRST_LEVEL_MAX)
-    // What is not in the group moves into « Plus » (nothing is lost): the picker of the command bar, « Dupliquer » and « Fermer les autres onglets du jour ».
-    for (const label of ['Ajouter une vue scindée', 'Dupliquer', 'Fermer les autres onglets du jour']) expect(top(plusOf(items)), label).toContain(label)
+    // What is not in the group moves into « Plus » (nothing is lost): the picker of the command bar and « Dupliquer ».
+    for (const label of ['Ajouter une vue scindée', 'Dupliquer']) expect(top(plusOf(items)), label).toContain(label)
   })
 
   it('§ 1.5 a folder: Nouveau sous-dossier · Copier tous les liens · Mettre au début d’Aujourd’hui, Transformer en espace · Renommer, Changer l’icône · Archiver, Supprimer le dossier…, Plus', () => {
@@ -394,9 +396,9 @@ describe('the menus follow MENUS.md § 1', () => {
     expect(flat(menu({ kind: 'favorite', id: f.favorite }, onIt).items)).not.toContain('Remplacer l’adresse épinglée par la page actuelle')
   })
 
-  it('§ 1.8 a space: Personnaliser l’espace…, Modifier le thème… · Nouveau dossier, Nouvel espace…, Gérer les espaces… · Tout archiver, Plus', () => {
+  it('§ 1.8 a space: Personnaliser l’espace…, Modifier le thème… · Nouveau dossier, Nouvel espace…, Gérer les espaces… · Fermer les onglets d’Aujourd’hui, Plus', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
-    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Tout archiver', 'Plus']])
+    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Fermer les onglets d’Aujourd’hui', 'Plus']])
     expect(groups(plusOf(items))).toEqual([
       ['Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…'],
       ['Volets web', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol'],
@@ -405,9 +407,9 @@ describe('the menus follow MENUS.md § 1', () => {
     ])
   })
 
-  it('§ 1.8 « Barre de cette fenêtre › » stands between the groups of the space and « Tout archiver » when the sidebar itself was clicked', () => {
+  it('§ 1.8 « Barre de cette fenêtre › » stands between the groups of the space and « Fermer les onglets d’Aujourd’hui » when the sidebar itself was clicked', () => {
     const { items } = menu({ kind: 'space', id: f.space, sidebar: true }, f.state)
-    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Tout archiver', 'Plus']])
+    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Fermer les onglets d’Aujourd’hui', 'Plus']])
   })
 
   it('every menu keeps its first level to twelve entries, « Plus » not counted, and « Fermer l’onglet » (not red) on it', () => {
@@ -420,17 +422,17 @@ describe('the menus follow MENUS.md § 1', () => {
 describe('the blocks', () => {
   const f = fixture()
 
-  it('the menu of a space: Personnaliser, Organiser, then Archiver et fermer', () => {
+  it('the menu of a space: Personnaliser, Organiser, then Fermer', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
-    expect(titles(items)).toEqual(['Personnaliser', 'Organiser', 'Archiver et fermer'])
+    expect(titles(items)).toEqual(['Personnaliser', 'Organiser', 'Fermer'])
     expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'])
-    expect(top(blockOf(items, 'Archiver et fermer'))).toEqual(['Tout archiver', 'Plus'])
+    expect(top(blockOf(items, 'Fermer'))).toEqual(['Fermer les onglets d’Aujourd’hui', 'Plus'])
   })
 
-  it('the menu of a tab: Ouvrir, Copier et partager, Organiser, Personnaliser, then Archiver et fermer', () => {
-    expect(titles(menu({ kind: 'tab', id: f.b }, f.state).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
+  it('the menu of a tab: Ouvrir, Copier et partager, Organiser, Personnaliser, then Fermer', () => {
+    expect(titles(menu({ kind: 'tab', id: f.b }, f.state).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
     const { items } = menu({ kind: 'tab', id: f.a }, f.state)
-    expect(top(blockOf(items, 'Archiver et fermer')).slice(-3)).toEqual(['Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus'])
+    expect(top(blockOf(items, 'Fermer')).slice(-3)).toEqual(['Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui', 'Plus'])
   })
 
   it('offers the message count of the site in « Plus », checked once the site is on the list, and sends the same action as the site panel', () => {
@@ -488,9 +490,9 @@ describe('the blocks', () => {
     expect(sleep(all).at(-1)).toBe('Garder tous les onglets de ce site éveillés')
   })
 
-  it('the menu of a folder: Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer; a live folder adds Dossier en direct before them', () => {
-    expect(titles(menu({ kind: 'folder', id: f.folder }, f.state).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
-    expect(titles(menu({ kind: 'folder', id: f.live }, f.state).items)).toEqual(['Dossier en direct', 'Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
+  it('the menu of a folder: Ouvrir, Copier et partager, Organiser, Personnaliser, Fermer; a live folder adds Dossier en direct before them', () => {
+    expect(titles(menu({ kind: 'folder', id: f.folder }, f.state).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
+    expect(titles(menu({ kind: 'folder', id: f.live }, f.state).items)).toEqual(['Dossier en direct', 'Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
   })
 
   it('a live folder in error offers « Réessayer » first, in place of « Actualiser », then « Modifier la source… » (MENUS.md § 1.6); the same look is asked', () => {
@@ -509,13 +511,13 @@ describe('the blocks', () => {
   })
 
   it('the menu of a selection and of a split pane are in blocks too, the destructive one last', () => {
-    expect(titles(menu({ kind: 'tab', id: f.a, selection: [f.a, f.c] }, f.state).items)).toEqual(['Organiser', 'Archiver et fermer'])
+    expect(titles(menu({ kind: 'tab', id: f.a, selection: [f.a, f.c] }, f.state).items)).toEqual(['Organiser', 'Fermer'])
     expect(titles(menu({ kind: 'split', id: f.b }, f.state).items)).toEqual(['Ouvrir', 'Organiser', 'Retirer'])
   })
 
   it('a block with no entry is left out with its title: no "Dossier en direct" while the function is off, no web panels or containers when off', () => {
     const off = run(f.state, { type: 'settings/update', patch: { liveFolders: false, webPanels: false, tabContainers: false, boostSharing: false, bookmarkManager: false, webAppWindows: false } })
-    expect(titles(menu({ kind: 'folder', id: f.live }, off).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
+    expect(titles(menu({ kind: 'folder', id: f.live }, off).items)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
     const space = menu({ kind: 'space', id: f.space }, off).items
     expect(flat(space)).not.toContain('Volets web')
     expect(top(plusOf(space)).slice(0, 3)).toEqual(['Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces'])
@@ -543,7 +545,7 @@ describe('the blocks', () => {
       Object.defineProperty(process, 'platform', { value: 'darwin' })
       ;(process as unknown as { getSystemVersion: () => string }).getSystemVersion = () => '14.4.1'
       const modern = menu({ kind: 'folder', id: f.folder }, f.state, { clipboardText: '' }).items
-      expect(modern.filter((i) => i.type === 'header').map((i) => i.label)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer'])
+      expect(modern.filter((i) => i.type === 'header').map((i) => i.label)).toEqual(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer'])
       expect(modern.some((i) => i.type === 'separator')).toBe(false)
       ;(process as unknown as { getSystemVersion: () => string }).getSystemVersion = () => '13.6.0'
       const old = menu({ kind: 'folder', id: f.folder }, f.state, { clipboardText: '' }).items
@@ -571,7 +573,7 @@ describe('the menus as they are drawn', () => {
     ['space', { kind: 'space', id: f.space }],
     ['sidebar', { kind: 'space', id: f.space, sidebar: true }]
   ]
-  const KEPT_IN_PLUS = ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Archiver', 'Ouvrir dans', 'Déplacer vers la fenêtre']
+  const KEPT_IN_PLUS = ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Fermer plusieurs onglets', 'Ouvrir dans', 'Déplacer vers la fenêtre']
   const drawn = (target: Parameters<typeof menuItems>[0]): DrawnEntry[] => drawnTemplate(menu(target, f.state).items, { platform: 'darwin', share: () => undefined }, new Map(), true)
   const everyLabel = (entries: readonly DrawnEntry[]): string[] => entries.flatMap((one) => (one.type === 'separator' || !one.label ? [] : [one.label, ...everyLabel(one.submenu ?? [])]))
 
@@ -601,14 +603,14 @@ describe('the menus as they are drawn', () => {
     const rows = ruled(plus.submenu!)
     expect(rows.slice(0, 5)).toEqual(['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard', 'Ajouter aux signets'])
     const at = (label: string) => rows.indexOf(label)
-    const order = ['Lire plus tard', 'Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Ouvrir dans', 'Déplacer vers la fenêtre', 'Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Archiver', 'Effacer les données du site à la fermeture']
+    const order = ['Lire plus tard', 'Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Ouvrir dans', 'Déplacer vers la fenêtre', 'Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Fermer plusieurs onglets', 'Effacer les données du site à la fermeture']
     expect(order.map(at).every((n) => n >= 0)).toBe(true)
     expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b))
     // One separator between the groups: icon and site, opening and windows, the tree and the order, archive.
-    for (const first of ['Changer l’icône…', 'Ouvrir dans', 'Replier les onglets enfants', 'Archiver']) expect(rows[at(first) - 1]).toBe('—')
+    for (const first of ['Changer l’icône…', 'Ouvrir dans', 'Replier les onglets enfants', 'Fermer plusieurs onglets']) expect(rows[at(first) - 1]).toBe('—')
     // What the two new submenus hold was flat in « Plus » before: it is not there any more, and it is one level down.
-    for (const gone of ['Ouvrir dans un autre navigateur…', 'Ouvrir comme application', 'Nouvelle fenêtre', 'Archiver les onglets en dessous', 'Archiver les autres onglets']) expect(rows, gone).not.toContain(gone)
-    expect(ruled(plus.submenu!.find((one) => one.label === 'Archiver')!.submenu!)).toEqual(['Archiver les onglets en dessous', 'Archiver les autres onglets', 'Archiver l’onglet et ses onglets enfants'])
+    for (const gone of ['Ouvrir dans un autre navigateur…', 'Ouvrir comme application', 'Nouvelle fenêtre', 'Fermer les onglets en dessous', 'Fermer les autres onglets']) expect(rows, gone).not.toContain(gone)
+    expect(ruled(plus.submenu!.find((one) => one.label === 'Fermer plusieurs onglets')!.submenu!)).toEqual(['Fermer les onglets en dessous', 'Fermer les autres onglets', 'Fermer l’onglet et ses onglets enfants'])
     expect(ruled(plus.submenu!.find((one) => one.label === 'Déplacer vers la fenêtre')!.submenu!)).toContain('Nouvelle fenêtre')
     const openIn = ruled(plus.submenu!.find((one) => one.label === 'Ouvrir dans')!.submenu!)
     expect(openIn.slice(0, 2)).toEqual(['Ouvrir dans un autre navigateur…', 'Ouvrir comme application'])
@@ -618,7 +620,7 @@ describe('the menus as they are drawn', () => {
     const rowsOf = (id: string): string[] => ruled(drawn({ kind: 'tab', id }).find((one) => one.label === 'Plus')!.submenu!)
     expect(rowsOf(f.a)).toContain('Replier les onglets enfants')
     expect(rowsOf(f.b)).not.toContain('Replier les onglets enfants')
-    expect(rowsOf(f.d)).not.toContain('Archiver')
+    expect(rowsOf(f.d)).not.toContain('Fermer plusieurs onglets')
     expect(rowsOf(f.d)).toContain('Séparer de l’onglet épinglé')
     expect(rowsOf(f.a)).not.toContain('Séparer de l’onglet épinglé')
     expect(rowsOf(f.a)).not.toContain('Mettre l’appel en fenêtre flottante')
@@ -673,10 +675,10 @@ describe('the menus as they are drawn', () => {
     }
   })
 
-  it('draws « Supprimer l’espace… » and « Fermer les autres onglets du jour » as dangerous', () => {
+  it('draws « Supprimer l’espace… » and « Fermer les autres onglets d’Aujourd’hui » as dangerous', () => {
     const plus = drawn({ kind: 'space', id: f.space }).find((one) => one.label === 'Plus')!
     expect(plus.submenu!.find((one) => one.label === 'Supprimer l’espace…')!.danger).toBe(true)
-    expect(drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Fermer les autres onglets du jour')!.danger).toBe(true)
+    expect(drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Fermer les autres onglets d’Aujourd’hui')!.danger).toBe(true)
   })
 })
 
@@ -889,8 +891,8 @@ describe('the icons', () => {
   })
 
   it('draws the entries that erase, close or remove in red, as pictures that keep their colour, and the others as template images', () => {
-    // « Tout archiver » is not among them: what it takes out of Today is kept in the archive (design of the refonte, T13).
-    const red = new Set(['Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier…'])
+    // « Fermer les onglets d’Aujourd’hui » is not among them: what it takes out of Today is kept in the archive (design of the refonte, T13).
+    const red = new Set(['Supprimer l’espace…', 'Fermer les autres onglets d’Aujourd’hui', 'Retirer des favoris', 'Supprimer le dossier…'])
     const seen = new Set<string>()
     let closeTabSeen = false
     for (const [, target] of targets) {
@@ -921,13 +923,13 @@ describe('the icons', () => {
       const { items } = menu(target, f.state)
       return top(blockOf(items, titles(items).at(-1)!))
     }
-    expect(lastBlock({ kind: 'space', id: f.space })).toEqual(['Tout archiver', 'Plus'])
+    expect(lastBlock({ kind: 'space', id: f.space })).toEqual(['Fermer les onglets d’Aujourd’hui', 'Plus'])
     // « Supprimer l’espace… » is the last entry of « Plus », and in red.
     const space = menu({ kind: 'space', id: f.space }, f.state).items
     expect(top(plusOf(space)).at(-1)).toBe('Supprimer l’espace…')
     expect(lastBlock({ kind: 'folder', id: f.folder })).toEqual(['Archiver le dossier', 'Supprimer le dossier…', 'Plus'])
     expect(lastBlock({ kind: 'favorite', id: f.favorite })).toEqual(['Retirer des favoris'])
-    expect(lastBlock({ kind: 'tab', id: f.a }).slice(-3)).toEqual(['Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus'])
+    expect(lastBlock({ kind: 'tab', id: f.a }).slice(-3)).toEqual(['Fermer l’onglet', 'Fermer les autres onglets d’Aujourd’hui', 'Plus'])
   })
 })
 
@@ -1023,14 +1025,14 @@ describe('the shortcuts shown at the right of an entry', () => {
     const own = run(f.state, { type: 'settings/update', patch: { keyBindings: { pin: 'Ctrl+Alt+P', closeTab: '' } } })
     const items = menu({ kind: 'tab', id: f.a }, own).items
     expect(find(items, 'Épingler').accelerator).toBe('Ctrl+Alt+P')
-    expect(find(items, 'Archiver l’onglet').accelerator).toBeUndefined()
+    expect(find(items, 'Fermer l’onglet').accelerator).toBeUndefined()
   })
 
   it('on a space: only on the space on screen, except "Gérer les espaces…" which is not about one space', () => {
     const shown = menu({ kind: 'space', id: f.space }, f.state).items
-    expect(find(shown, 'Tout archiver').accelerator).toBe('CmdOrCtrl+Shift+K')
+    expect(find(shown, 'Fermer les onglets d’Aujourd’hui').accelerator).toBe('CmdOrCtrl+Shift+K')
     const away = menu({ kind: 'space', id: f.other }, f.state).items
-    expect(find(away, 'Tout archiver').accelerator).toBeUndefined()
+    expect(find(away, 'Fermer les onglets d’Aujourd’hui').accelerator).toBeUndefined()
     expect(find(away, 'Mettre l’espace de côté…').accelerator).toBeUndefined()
     const bound = run(f.state, { type: 'settings/update', patch: { keyBindings: { manageSpaces: 'CmdOrCtrl+Alt+M' } } })
     expect(find(menu({ kind: 'space', id: f.other }, bound).items, 'Gérer les espaces…').accelerator).toBe('CmdOrCtrl+Alt+M')
@@ -1273,23 +1275,20 @@ describe('« Fermer l’onglet » and the count of a space that is deleted', () 
     expect(pinned.dispatched).toEqual([{ type: 'tab/close', id: f.d }])
   })
 
-  it('archives each Today tab of a selection', () => {
-    const selection = menu({ kind: 'tab', id: f.a, selection: [f.a, f.c] }, f.state)
-    press(find(selection.items, 'Fermer 2 onglets'))
-    expect(selection.dispatched).toEqual([{ type: 'tab/archive', id: f.a }, { type: 'tab/archive', id: f.c }])
+  it('closes a selection in one go, so that one « Annuler » brings back its Today tabs; a pinned one is put back to sleep', () => {
+    const selection = menu({ kind: 'tab', id: f.a, selection: [f.a, f.c, f.d] }, f.state)
+    press(find(selection.items, 'Fermer 3 onglets'))
+    expect(selection.dispatched).toEqual([{ type: 'tab/close', id: f.d }, { type: 'tabs/archive-many', ids: [f.a, f.c] }])
   })
 
-  it('counts, before a space is deleted, the tabs the other windows have in it (windows with tabs of their own)', () => {
-    const independent = run(f.state, { type: 'settings/update', patch: { independentWindows: true } })
-    const inSpace = independent.tabs.filter((tab) => tab.spaceId === f.space).length
-    // This window lists every tab of the space but one, which belongs to another window.
-    const view = { ...independent, tabs: independent.tabs.filter((tab) => tab.id !== f.a) }
-    const shared = { ...independent, tabs: independent.tabs.map((tab) => (tab.id === f.a ? { ...tab, windowKey: 'window-1' } : tab)) }
-    const { browser } = fakeBrowser()
-    const items = menuItems({ kind: 'space', id: f.space }, browser, { get: () => view, root: () => ({ get: () => shared }) } as never, {} as never, WITH_HEADERS) as Item[]
+  it('deletes a space the one way there is: « Gérer les espaces » opens with it taken away, and « Annuler » for eight seconds; no box asks', () => {
+    const { browser, overlays, dispatched } = fakeBrowser()
+    const items = menuItems({ kind: 'space', id: f.space }, browser, { get: () => f.state, root: () => ({ get: () => f.state }) } as never, {} as never, WITH_HEADERS) as Item[]
     boxes.length = 0
     press(find(items, 'Supprimer l’espace…'))
-    expect((boxes[0] as { detail: string }).detail).toBe(frenchSpaces(`${inSpace} onglets seront fermés. Cette action est définitive.`))
+    expect(overlays).toEqual([{ panel: 'spaces', remove: f.space }])
+    expect(dispatched).toEqual([])
+    expect(boxes).toEqual([])
   })
 })
 

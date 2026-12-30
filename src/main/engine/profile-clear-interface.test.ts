@@ -9,6 +9,7 @@ const recorder = (name: string) => ({
   clearData: async (options?: unknown) => void asked.push({ session: name, call: 'clearData', options }),
   clearAuthCache: async () => void asked.push({ session: name, call: 'clearAuthCache' }),
   closeAllConnections: async () => void asked.push({ session: name, call: 'closeAllConnections' }),
+  clearHostResolverCache: async () => void asked.push({ session: name, call: 'clearHostResolverCache' }),
   getStoragePath: () => null
 })
 
@@ -18,8 +19,8 @@ vi.mock('electron-chrome-web-store', () => ({}))
 
 const { ElectronEngine } = await import('./electron-engine')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => Promise<void>>
-const iconCopies = { clear: vi.fn() }
-const engine = () => ({ loaded: new Map(), resume: { forgetProfile: vi.fn() }, storeExtensionsOf: () => [], siteIcons: iconCopies, containerScopes: new Map(), eraseContainerSessionsOf: methods['eraseContainerSessionsOf'], clearContainerSessionsOf: methods['clearContainerSessionsOf'] })
+const iconCopies = { clear: vi.fn(async (..._args: unknown[]) => undefined) }
+const engine = () => ({ loaded: new Map(), extensionLedger: () => ({ idsIn: () => [] }), resume: { forgetProfile: vi.fn() }, storeExtensionsOf: () => [], siteIcons: iconCopies, containerScopes: new Map(), eraseContainerSessionsOf: methods['eraseContainerSessionsOf'], clearContainerSessionsOf: methods['clearContainerSessionsOf'] })
 const ofInterface = () => asked.filter((entry) => entry.session === 'interface').map(({ call, options }) => ({ call, options }))
 
 describe('the session of the interface', () => {
@@ -34,7 +35,7 @@ describe('the session of the interface', () => {
     await methods['clearProfileData']!.call(engine(), 'travail')
     expect(ofInterface()).toEqual([{ call: 'clearData', options: { dataTypes: ['cache', 'cookies'] } }])
     expect(asked.at(-1)!.session).toBe('interface')
-    expect(asked.filter((entry) => entry.session !== 'interface').map((entry) => entry.call)).toEqual(['clearData', 'clearAuthCache', 'closeAllConnections'])
+    expect(asked.filter((entry) => entry.session !== 'interface').map((entry) => entry.call)).toEqual(['clearData', 'clearAuthCache', 'clearHostResolverCache', 'closeAllConnections'])
   })
 
   it('loses them when a profile is deleted too', async () => {
@@ -57,7 +58,23 @@ describe('the copies of the icons of sites', () => {
   it('are told which profile was deleted, so that nothing is asked through its session again', async () => {
     iconCopies.clear.mockClear()
     await methods['deleteProfileData']!.call(engine(), 'travail')
-    expect(iconCopies.clear).toHaveBeenCalledWith('travail')
+    expect(iconCopies.clear).toHaveBeenCalledWith('travail', { deleted: true })
+  })
+
+  it('are named by the profile erased: their files are in its folder', async () => {
+    for (const erasure of ['clearCache', 'clearProfileData'] as const) {
+      iconCopies.clear.mockClear()
+      await methods[erasure]!.call(engine(), 'travail')
+      const [profileId, erased] = iconCopies.clear.mock.calls[0]! as [string, { goes?: unknown }?]
+      expect([profileId, erased?.goes]).toEqual(['travail', undefined])
+    }
+  })
+
+  it('are not said to be erased when a file stays', async () => {
+    for (const erasure of ['clearCache', 'clearProfileData', 'deleteProfileData', 'clearSiteData'] as const) {
+      iconCopies.clear.mockRejectedValueOnce(new Error('EACCES'))
+      await expect(methods[erasure]!.call(engine(), 'travail', erasure === 'clearSiteData' ? { host: 'exemple.fr', types: [] } : undefined), erasure).rejects.toThrow('EACCES')
+    }
   })
 
   it('are forgotten when the data of a site are erased', async () => {
@@ -66,6 +83,8 @@ describe('the copies of the icons of sites', () => {
     const results = await (methods['clearSiteData'] as unknown as (this: unknown, profileId: string, request: unknown) => Promise<unknown[]>).call({ ...engine(), ensureProfile: () => ({ session: ses }) }, 'travail', { origins: ['https://exemple.fr'], host: 'exemple.fr', subdomains: false, types: [] })
     expect(results).toEqual([])
     expect(iconCopies.clear).toHaveBeenCalledTimes(1)
+    const [profileId, { goes }] = iconCopies.clear.mock.calls[0]! as [string, { goes: (host: string) => boolean }]
+    expect([profileId, goes('exemple.fr'), goes('autre.fr')]).toEqual(['travail', true, false])
   })
 })
 

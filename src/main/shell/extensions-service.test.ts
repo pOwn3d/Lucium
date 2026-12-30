@@ -507,3 +507,12 @@ describe('debugging from the page', () => {
     expect(copyText).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('loading a folder', () => {
+  it('says what the folder asks for first, and loads nothing on a refusal', async () => {
+    const t = setup({ confirm: false, manifest: JSON.stringify({ manifest_version: 3, name: 'Dev', version: '1', permissions: ['debugger'], host_permissions: ['<all_urls>'] }), files: [] })
+    await t.service.handle({ op: 'load-unpacked' })
+    expect(t.env.confirm).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.stringContaining('• ') }))
+    expect(t.env.loadFolder).not.toHaveBeenCalled()
+  })
+})

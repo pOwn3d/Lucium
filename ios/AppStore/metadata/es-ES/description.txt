@@ -1,0 +1,31 @@
+Lucium es un navegador web organizado en espacios y privado por defecto.
+
+ESPACIOS, NO UN MONTÓN DE PESTAÑAS
+Separa el trabajo, la casa y los proyectos. Cada espacio tiene su color, sus pestañas, sus pestañas fijadas y sus carpetas. Un espacio puede usar un perfil propio: dos perfiles no comparten cookies, así que donde iniciaste sesión en uno no te sigue al otro.
+
+UNA BARRA AL ALCANCE DEL PULGAR
+La dirección, atrás, adelante, tus espacios y tus pestañas están en una barra en la parte inferior. La barra de comandos encuentra una pestaña, un favorito, una página del historial o una acción mientras escribes. Guarda marcadores y una lista «Leer más tarde», busca texto en una página, amplíala y elige un tema para cada espacio. En un iPad en horizontal, la barra pasa a ser una barra lateral fija. En el iPad, Lucium tiene una sola ventana.
+
+PRIVADO POR DEFECTO
+• Un bloqueador integrado de anuncios, rastreadores y avisos de cookies. Sus listas van dentro de la app: no se descarga nada para bloquear.
+• HTTPS primero: Lucium pide la dirección segura de un sitio antes que la otra.
+• Los parámetros de seguimiento (utm_, fbclid, gclid…) se quitan de las direcciones que abres.
+• Los sitios pueden leer la señal Global Privacy Control, que les pide que no te rastreen.
+• Las pestañas privadas no conservan historial ni datos de sitios una vez cerradas todas.
+• El historial se queda en tu dispositivo: desactívalo o bórralo cuando quieras.
+• Borra los datos de navegación o los de un solo sitio.
+
+DESCARGAS, COMPARTIR, PDF
+Los archivos que descargas van a la app Archivos, en la carpeta Downloads de Lucium, y una descarga interrumpida puede reanudarse cuando el sitio lo permite. Comparte una página o guárdala entera en PDF.
+
+UN BLOQUEO QUE RECONOCE TU CARA O TU DEDO
+Bloquea un espacio, o toda la app, con Face ID, Touch ID o tu código. Un espacio bloqueado mantiene sus pestañas ocultas y dormidas hasta que lo desbloqueas.
+
+SIN CUENTA Y SIN TELEMETRÍA
+Lucium no tiene cuenta, analíticas ni informes de fallos propios. No envía tus espacios, pestañas ni favoritos a ninguna parte, salvo que decidas sincronizarlos con tu Mac. Es software libre y su código es público.
+
+SINCRONIZACIÓN CON TU MAC, SI LA QUIERES
+Desactivada por defecto. Una vez vinculado con Lucium en tu Mac, tus espacios, carpetas, favoritos y pestañas fijadas se mantienen al día, en ambos sentidos, por tu red local o una VPN que tú gestionas: sin servidor de Lucium y sin cuenta. Las contraseñas, las cookies y el historial no se envían nunca.
+
+CONVIENE SABER
+Lucium usa WebKit, el motor web de iOS. Las extensiones de otros navegadores no son compatibles y los vídeos protegidos por DRM pueden no reproducirse. En YouTube, Lucium aplica reglas propias contra los anuncios, pero el sitio cambia a menudo y el bloqueo allí es parcial.

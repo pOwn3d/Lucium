@@ -1,15 +1,20 @@
 import Foundation
 
-/// A text in the two languages of the application, as `scripts/ios-filter-lists.mjs` writes it (the same mentions the Mac's settings print).
+/// A text in the languages of the application, as `scripts/ios-filter-lists.mjs` writes it (the same mentions the Mac's settings print).
 public struct LocalizedText: Codable, Equatable, Sendable {
     public let en: String
     public let fr: String
+    /// Absent from a registry written before the Spanish mentions.
+    public let es: String?
 
-    public init(en: String, fr: String) { self.en = en; self.fr = fr }
+    public init(en: String, fr: String, es: String? = nil) { self.en = en; self.fr = fr; self.es = es }
 
     /// The text for a language code (`"fr"`, `"fr-CA"`…); English for any other.
     public func text(forLanguageCode code: String?) -> String {
-        (code ?? "").lowercased().hasPrefix("fr") ? fr : en
+        let language = (code ?? "").lowercased()
+        if language.hasPrefix("fr") { return fr }
+        if language.hasPrefix("es") { return es ?? en }
+        return en
     }
 }
 
@@ -86,6 +91,9 @@ public struct FilterListRegistry: Codable, Equatable, Sendable {
         /// The registry is not complete: what is missing, in sentences (the build step refuses to write such a registry; this is the second look).
         case incomplete([String])
     }
+
+    /// The date of the oldest copy among the lists: what the person is told the blocker dates from. Nil when no list carries a date that reads.
+    public var copyDate: Date? { lists.compactMap(\.fetchedDate).min() }
 
     /// Reads a registry and refuses one that does not say where every list comes from.
     public static func decode(_ data: Data) throws -> FilterListRegistry {

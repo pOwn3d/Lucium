@@ -221,6 +221,29 @@ describe('DebuggerGuard events', () => {
     expect(evaluate({ contextId: 8 })).toBe('Not allowed')
   })
 
+  it('holds back the isolated worlds it did not ask for: the one of the preloads of the application has the origin of the page', () => {
+    const guard = new DebuggerGuard(ID)
+    const isolated = (id: number, name: string) => ({ context: { id, origin: 'https://shop.example', name, uniqueId: `u${id}`, auxData: { type: 'isolated' } } })
+    expect(guard.event('Runtime.executionContextCreated', isolated(4, 'Electron Isolated Context'))).toBe(false)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 4 }, 'https://shop.example/')).toBe('Not allowed')
+    expect(guard.command('Page.createIsolatedWorld', { frameId: 'f', worldName: 'Electron Isolated Context' }, 'https://shop.example/')).toBe('Not allowed')
+    expect(guard.command('Page.createIsolatedWorld', { frameId: 'f', worldName: 'mine' }, 'https://shop.example/')).toBeNull()
+    expect(guard.event('Runtime.executionContextCreated', isolated(5, 'mine'))).toBe(true)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 5 }, 'https://shop.example/')).toBeNull()
+  })
+
+  it.each([
+    ['Page.createIsolatedWorld', { frameId: 'f' }],
+    ['Page.createIsolatedWorld', { frameId: 'f', worldName: '' }],
+    ['Page.addScriptToEvaluateOnNewDocument', { source: '1', worldName: '' }]
+  ])('takes no unnamed world as its own after %s without a name', (method, params) => {
+    const guard = new DebuggerGuard(ID)
+    expect(guard.command(method, params, 'https://shop.example/')).toBeNull()
+    const unnamed = { context: { id: 6, origin: 'https://shop.example', name: '', uniqueId: 'u6', auxData: { type: 'isolated' } } }
+    expect(guard.event('Runtime.executionContextCreated', unnamed)).toBe(false)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 6 }, 'https://shop.example/')).toBe('Not allowed')
+  })
+
   it('does not let a context of another extension become nameable', () => {
     const guard = new DebuggerGuard(ID)
     guard.event('Runtime.executionContextCreated', created(3, `chrome-extension://${OTHER}`))

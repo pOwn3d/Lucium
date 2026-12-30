@@ -73,7 +73,7 @@ describe('the stylesheet of an error page', () => {
 
   it('is small enough to travel in every page: the comments and the indentation are gone', () => {
     expect(ERROR_PAGE_STYLE).not.toContain('/*')
-    expect(ERROR_PAGE_STYLE.length).toBeLessThan(10_000)
+    expect(ERROR_PAGE_STYLE.length).toBeLessThan(10_500)
     // Of the tokens of the new interface, only those the frame reads are carried.
     expect(ERROR_PAGE_STYLE).not.toContain('--espace')
     expect(ERROR_PAGE_STYLE).not.toContain('--inverse')

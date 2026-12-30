@@ -32,6 +32,7 @@ import {
   parseUnlockRequest,
   redactForLock,
   redactSnapshotForLock,
+  reminderNotificationBody,
   retryDelayMs,
   runtimeOfTabs
 } from './lock'
@@ -166,19 +167,20 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
   })
 
   it('accepts a phrase of at least the minimum, counted in characters', () => {
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MIN))).toBeNull()
-    expect(lockPhraseProblem('日本語日本語日本')).toBeNull()
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX))).toBeNull()
-    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/phrase/i)
+    expect(lockPhraseProblem('river lamp stone'.slice(0, LOCK_PHRASE_MIN))).toBeNull()
+    expect(lockPhraseProblem('日本語中文漢字한국어ไทย')).toBeNull()
+    expect(lockPhraseProblem('river lamp '.padEnd(LOCK_PHRASE_MAX, 'stone and water '))).toBeNull()
+    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/code/i)
   })
 
   it('counts what the user typed, not the units of its encoding: four emoji or four accented letters are four characters', () => {
     // Each of these is eight UTF-16 units but four characters once composed: counted by `.length` they would pass the minimum.
-    const short = frenchSpaces(`La phrase du verrou doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
+    const short = frenchSpaces(`Le code de verrouillage doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
     expect(lockPhraseProblem('🔒🔑🔐🔏')).toBe(short)
     expect(lockPhraseProblem('e\u0301'.repeat(4))).toBe(short)
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('La phrase du verrou est trop longue.'))
-    expect(lockPhraseProblem(42)).toBe(frenchSpaces('La phrase du verrou est invalide.'))
+    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('Le code de verrouillage est trop long.'))
+    expect(lockPhraseProblem(42)).toBe(frenchSpaces('Le code de verrouillage n’est pas valide.'))
+    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courant/)
   })
 })
 
@@ -338,6 +340,9 @@ describe('lockRefuses', () => {
     // The other panels that name a space change nothing of its look: they are the lock's other rules' to refuse.
     expect(editsLockedSpace({ panel: 'spacemenu', spaceId: 'work' }, ['work'])).toBe(false)
     expect(editsLockedSpace({ panel: 'spaces' }, ['work'])).toBe(false)
+    // Opened to delete one, it does.
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'work' }, ['work'])).toBe(true)
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'home' }, ['work'])).toBe(false)
   })
 
   it('makes « Appliquer ce thème à tous les espaces » leave the locked spaces as they are', () => {
@@ -346,10 +351,10 @@ describe('lockRefuses', () => {
     expect(sparingLockedSpaces(action, [])).toBe(action)
   })
 
-  it('makes « Vider l’archive » spare the locked spaces, whatever the sender asked to keep', () => {
+  it('makes « Vider l’archive » spare the locked spaces on top of those already spared', () => {
     expect(sparingLockedSpaces({ type: 'archive/clear' }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['work'] })
-    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['work'] })
-    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, [])).toEqual({ type: 'archive/clear' })
+    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home', 'work'] }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['home', 'work'] })
+    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, [])).toEqual({ type: 'archive/clear', keepSpaces: ['home'] })
     const other = { type: 'today/clear' }
     expect(sparingLockedSpaces(other, ['work'])).toBe(other)
   })
@@ -556,6 +561,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
       peek: { url: 'https://peek.example/', title: 'Aperçu', canGoBack: false, canGoForward: false, loading: false },
       scrollSyncedSplits: ['s1', 'gone'],
       sidePanel: { extensionId: 'ext', name: 'Panneau secret' },
+      passwordOffer: 'tab-1',
       webPanel: { id: 'wp', title: 'Panneau web', url: 'https://panneau.example/' },
       toast: { id: 1, message: 'Téléchargement terminé : releve-bancaire.pdf', durationMs: 3000 },
       platform: 'darwin',
@@ -574,6 +580,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
     const state = redactForLock(sample(), { appLocked: true, lockedSpaces: ['work'] })
     const shown = redactSnapshotForLock(full(state), { appLocked: true })
     expect(shown.downloads).toEqual([])
+    expect(shown.passwordOffer).toBeUndefined()
     expect(shown.extensions).toEqual([])
     expect(shown.toast).toBeNull()
     expect(shown.find).toBeNull()
@@ -624,5 +631,31 @@ describe('profileClearRefusal', () => {
     expect(profileClearRefusal(state(), ['work'], 'default')).toBeNull()
     expect(profileClearRefusal(state(), ['work'], 'ancien')).toBeNull()
     expect(profileClearRefusal(state(), [], 'travail')).toBeNull()
+  })
+})
+
+describe('the tab reminders of a locked space', () => {
+  const reminder = (id: string, spaceId: string) => ({ id, spaceId, url: `https://${id}.example/`, title: `Titre ${id}`, dueAt: 2, createdAt: 1 })
+  const withReminders = (): SidebarState => ({ ...sample(), tabReminders: [reminder('r-home', 'home'), reminder('r-work', 'work')] })
+
+  it('are not shown, neither with their space locked nor with the application locked', () => {
+    expect(redactForLock(withReminders(), { appLocked: false, lockedSpaces: ['work'] }).tabReminders.map((r) => r.id)).toEqual(['r-home'])
+    expect(redactForLock(withReminders(), { appLocked: true, lockedSpaces: [] }).tabReminders).toEqual([])
+    expect(hiddenIds(withReminders(), { appLocked: false, lockedSpaces: ['work'] }).has('r-work')).toBe(true)
+  })
+
+  it('cannot be opened nor cancelled while their space is locked', () => {
+    const state = withReminders()
+    for (const type of ['reminder/open', 'reminder/cancel']) {
+      expect(lockRefuses({ type, id: 'r-work' }, ['work'], 'home', state)).toBe(true)
+      expect(lockRefuses({ type, id: 'r-home' }, ['work'], 'home', state)).toBe(false)
+    }
+  })
+
+  it('fall due without their title', () => {
+    const work = reminder('r-work', 'work')
+    expect(reminderNotificationBody(work, { appLocked: false, lockedSpaces: [] })).toBe('Titre r-work')
+    expect(reminderNotificationBody(work, { appLocked: false, lockedSpaces: ['work'] })).toBe('')
+    expect(reminderNotificationBody(work, { appLocked: true, lockedSpaces: [] })).toBe('')
   })
 })

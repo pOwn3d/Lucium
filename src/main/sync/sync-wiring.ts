@@ -11,14 +11,11 @@ import { BaseStore } from './bases'
 import { MacFolderSync } from './mac-folder'
 import { MarkStore } from './mark-store'
 import { SafeClock } from './safe-clock'
+import { MAC_FOLDER_MARKS, SYNC_FILES } from './sync-files'
 import { SyncService, type SessionPorts, type SyncServiceDeps } from './sync-service'
 import { SyncStore } from './sync-store'
 
-/** `sync.json`, `sync-identity.json`, `sync-marks.json` and the `sync-base-<id>.json` of each device, next to `state.json` and never part of it: no export, no backup and no copy of the session carries them. */
-export const SYNC_FILES = { config: 'sync.json', identity: 'sync-identity.json', marks: 'sync-marks.json' } as const
-
-/** The book of marks of the folder shared by the Macs (mac-folder.ts): its own, next to the one of the iPhone. */
-export const MAC_FOLDER_MARKS = 'mac-folder-marks.json'
+export { MAC_FOLDER_MARKS, SYNC_FILES }
 
 /** What the person reads on the iPhone: the host name of the Mac without its `.local`, 80 characters at most. */
 export function deviceNameOf(name: string): string {
@@ -58,6 +55,8 @@ export interface MacFolderWiringOptions {
   store: SyncStore
   host: SessionHost
   subscribe: (listener: () => void) => () => void
+  /** The state of this run is not one to exchange (state-guard.ts): nothing is read or written. */
+  stateHeld?: boolean
 }
 
 /**
@@ -70,6 +69,7 @@ export function createMacFolderSync(options: MacFolderWiringOptions): MacFolderS
     box: electronSecretBox(),
     host: options.host,
     subscribe: options.subscribe,
+    ...(options.stateHeld === true ? { stateHeld: true } : {}),
     marks: new MarkStore(join(options.userData, MAC_FOLDER_MARKS)),
     bases: new BaseStore(options.userData),
     deviceName: () => deviceNameOf(hostname()),

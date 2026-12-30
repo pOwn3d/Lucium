@@ -2,10 +2,10 @@
 // cookies belong to a site, what a saved selection means); the main process applies them (shell/site-data.ts, engine).
 // Nothing here imports from the rest of the app, so settings (model.ts) and the IPC types (ipc.ts) can depend on it.
 
-/** What can be erased for a site. The first six live in the browser profile; the last two are tab and history state. */
+/** What can be erased for a site. The first six live in the browser profile; the others are tab, history and settings state (`siteSettings`: site-own-settings.ts). */
 import { t, tp, type PluralBase } from './i18n'
 
-export const SITE_DATA_TYPES = ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage', 'history'] as const
+export const SITE_DATA_TYPES = ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage', 'history', 'siteSettings'] as const
 export type SiteDataType = (typeof SITE_DATA_TYPES)[number]
 
 /** The types the engine erases in the profile's session (sessionStorage lives in the pages, history in our own store). */
@@ -44,7 +44,8 @@ export const SITE_DATA_LABELS: Record<SiteDataType, { label: string; hint: strin
   serviceWorkers: { get label() { return t('site-data.service-workers') }, get hint() { return t('site-data.scripts-qui-gardent-le-site-en-tache-de-fond') } },
   cacheStorage: { get label() { return t('site-data.cache-storage') }, get hint() { return t('site-data.fichiers-hors-connexion-des-applications-web') } },
   sessionStorage: { label: 'sessionStorage', get hint() { return t('site-data.onglets-ouverts-sur-ce-site') } },
-  history: { get label() { return t('site-data.historique-du-site') }, get hint() { return t('site-data.pages-de-ce-site-dans-l-historique') } }
+  history: { get label() { return t('site-data.historique-du-site') }, get hint() { return t('site-data.pages-de-ce-site-dans-l-historique') } },
+  siteSettings: { get label() { return t('site-data.reglages-du-site') }, get hint() { return t('site-data.zoom-autorisations-lecture-langue-bannieres-blocage') } }
 }
 
 /** The name of a line of the results: a type of the panel, or the licences of protected video. */
@@ -53,6 +54,9 @@ export const siteDataResultLabel = (type: SiteDataResultType): string =>
 
 /** What is ticked the first time, as in the extension this comes from: every type but the history, which is the user's record rather than the site's data. */
 export const DEFAULT_SITE_DATA_TYPES: readonly SiteDataType[] = SITE_DATA_TYPES.filter((type) => type !== 'history')
+
+/** What a run nobody confirmed on the sheet may take (the shortcut, a menu, a tab that closes, the quit): all that was ticked, but the settings of the site. */
+export const withoutSheetOnly = (types: readonly SiteDataType[]): SiteDataType[] => types.filter((type) => type !== 'siteSettings')
 
 // ---------- hosts ----------
 
@@ -217,6 +221,7 @@ export function describeSiteDataResult(result: SiteDataResult): string {
     cookies: 'site-data.count-cookies',
     history: 'site-data.count-pages-oubliees',
     sessionStorage: 'site-data.count-entrees',
+    siteSettings: 'site-data.count-reglages',
     [SUBDOMAINS]: 'site-data.count-sous-domaines-avec-des-donnees'
   }
   const key = counted[result.type]
@@ -341,14 +346,14 @@ export const allSitesCleared = (sites: readonly SiteDataSiteResult[]): boolean =
 /**
  * The run the shortcut and the menus start for a page: its site, with the choices the panel remembered. Null when the page has no
  * site (a start page, the settings, a file) or when nothing is left to erase: a private window keeps no history, so that type is
- * not run there. A page served over http stores its data under its http origin: that origin goes too, as the panel ticks
+ * not run there. The settings of the site are never part of it: they cannot be brought back, and only the sheet shows that they go. A page served over http stores its data under its http origin: that origin goes too, as the panel ticks
  * « Inclure HTTP » for it.
  */
 export function quickClearRequest(pageUrl: string, prefs: SiteDataPrefs, options: { private: boolean }): SiteDataBatchRequest | null {
   if (!/^https?:\/\//i.test(pageUrl) || !URL.canParse(pageUrl)) return null
   const url = new URL(pageUrl)
   const site = parseSiteHost(url.host)
-  const types = prefs.siteDataTypes.filter((type) => !(options.private && type === 'history'))
+  const types = withoutSheetOnly(prefs.siteDataTypes).filter((type) => !(options.private && type === 'history'))
   if (!site || types.length === 0) return null
   return { hosts: [site.host], types, subdomains: prefs.siteDataSubdomains && site.kind === 'domain', http: prefs.siteDataHttp || url.protocol === 'http:', reload: prefs.siteDataReload, detached: false }
 }
@@ -370,6 +375,7 @@ export function describeSiteDataNotice(sites: readonly SiteDataSiteResult[], opt
   const failed = failedSites(sites)
   const title = failed.length === 0 ? t('site-data.donnees-effacees') : t('site-data.effacement-incomplet')
   if (options.private) return { title, body: t('menu.private-window-name') }
-  if (failed.length === 0) return { title, body: sites.length === 1 ? sites[0]!.host : tp('site-data.count-sites-hosts', sites.length, { hosts: hostList(sites.map((s) => s.host)) }) }
+  // Never the name of what was erased: the system keeps its notices, and the erasure was to forget that site. A failure names it: it is to be tried again.
+  if (failed.length === 0) return { title, body: tp('site-data.count-sites', sites.length) }
   return { title, body: t('site-data.echec-pour-hosts', { hosts: hostList(failed.map((s) => s.host)) }) }
 }

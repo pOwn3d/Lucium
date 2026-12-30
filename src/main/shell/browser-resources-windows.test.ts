@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
+import { t } from '@shared/i18n'
 import { onlyTabsOf } from '@shared/window-tabs'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
@@ -91,6 +92,7 @@ describe('« Annuler » after closing a tab from the task manager', () => {
         namesLockedTarget: () => false,
         blankTabs: { applyFromInterface: (_action: unknown, apply: () => void) => apply() },
         dispatch: (action: Parameters<typeof store.dispatch>[0]) => store.dispatch(action),
+        closeByUser: (action: Parameters<typeof store.dispatch>[0]) => store.dispatch(action),
         notePlace: (id: string): void => void actions.notePlace!.call(browser.self, id),
         restoreInPlace: (id: string): void => void actions.restoreInPlace!.call(browser.self, id),
         dispatchFromInterface: (action: unknown): void => void actions.dispatchFromInterface!.call(browser.self, action)
@@ -151,10 +153,10 @@ describe('« Annuler » after closing a tab from the task manager', () => {
 describe('the pages with input not sent, asked about at the quit', () => {
   const holding = (unsentInput: boolean) => ({ probeForSleep: async () => ({ pictureInPicture: false, unsentInput }) })
   const tabs = [tab('a'), tab('b'), tab('c'), tab('hidden', { private: true })]
-  const sites = (pages: Array<[string, unknown]>) => methods.unsentSites!.call(fakeBrowser({ store: { get: () => ({ tabs }) }, group: new Set(), pages: new Map(pages) }).self) as Promise<string[]> | null
+  const sites = (pages: Array<[string, unknown]>) => methods.unsentSites!.call(fakeBrowser({ store: { get: () => ({ tabs }) }, group: new Set(), frozen: new Set(), pages: new Map(pages) }).self) as Promise<string[]> | null
   const inGroup = (pages: Array<[string, unknown]>) => {
     const group = new Set<unknown>()
-    const browser = fakeBrowser({ store: { get: () => ({ tabs }) }, group, pages: new Map(pages) })
+    const browser = fakeBrowser({ store: { get: () => ({ tabs }) }, group, frozen: new Set(), pages: new Map(pages) })
     group.add(browser.self)
     return methods.unsentSites!.call(browser.self) as Promise<string[]> | null
   }
@@ -164,6 +166,54 @@ describe('the pages with input not sent, asked about at the quit', () => {
     const broken = { probeForSleep: async () => Promise.reject(new Error('gone')) }
     expect(await inGroup([['a', holding(true)], ['b', holding(false)], ['c', broken], ['hidden', holding(true)]])).toEqual(['a.example'])
     vi.restoreAllMocks()
+  })
+
+  it('asks, when a window closes, from one page on and only the pages the user touched; its own private tabs are named in it, and told without their site by the main window', async () => {
+    const group = new Set<unknown>()
+    const page = (unsentInput: boolean, touched?: boolean) => ({ ...holding(unsentInput), ...(touched === undefined ? {} : { touched: () => touched }) })
+    const make = (pages: Array<[string, unknown]>) => fakeBrowser({ store: { get: () => ({ tabs }) }, group, frozen: new Set(), pages: new Map(pages) }).self
+    const main = make([['a', page(true, true)], ['b', page(true, false)], ['hidden', page(true, true)]])
+    const other = make([['c', page(true)]])
+    group.add(main).add(other)
+    const asked = (self: unknown, closing: string) => methods.unsentSites!.call(self, closing) as Promise<string[]> | null
+    expect(await asked(main, 'window')).toEqual(['a.example', 'hidden.example'])
+    expect(await asked(main, 'group')).toEqual(['a.example', t('leave.private-page'), 'c.example'])
+    expect(asked(make([['b', page(true, false)]]), 'window')).toBeNull()
+  })
+
+  // A tab frozen by hand keeps what was typed in it, and a frozen page answers nothing: its window closed without a question.
+  it('runs a frozen page the user touched again before asking it, and holds one that stays silent to have input', async () => {
+    const make = (closing: string | undefined, frozenPage: { typed: boolean; thaws?: boolean; touched?: boolean }) => {
+      const frozen = new Set(['a'])
+      let runs = false
+      const thawPage = vi.fn(async (id: string) => {
+        frozen.delete(id)
+        runs = frozenPage.thaws !== false
+      })
+      const publish = vi.fn()
+      const page = { touched: () => frozenPage.touched !== false, probeForSleep: async () => (runs ? { pictureInPicture: false, unsentInput: frozenPage.typed } : null) }
+      const group = new Set<unknown>()
+      const browser = fakeBrowser({ store: { get: () => ({ tabs }) }, group, frozen, thawPage, publish, pages: new Map<string, unknown>([['a', page], ['b', { ...holding(false), touched: () => true }]]) })
+      group.add(browser.self)
+      return { thawPage, publish, sites: methods.unsentSites!.call(browser.self, closing) as Promise<string[]> }
+    }
+    for (const closing of ['window', 'group', undefined]) {
+      const typed = make(closing, { typed: true })
+      expect(await typed.sites).toEqual(['a.example'])
+      expect(typed.thawPage).toHaveBeenCalledExactlyOnceWith('a')
+      expect(typed.publish).toHaveBeenCalledOnce()
+      expect(await make(closing, { typed: false }).sites).toEqual([])
+      expect(await make(closing, { typed: true, thaws: false }).sites).toEqual(['a.example'])
+    }
+    // Nobody typed in it: the quit leaves it frozen, and does not count it.
+    const untouched = make(undefined, { typed: false, touched: false })
+    expect(await untouched.sites).toEqual([])
+    expect(untouched.thawPage).not.toHaveBeenCalled()
+  })
+
+  it('does not hold an awake page that cannot answer to have input', async () => {
+    const silent = { probeForSleep: async () => null, touched: () => true }
+    expect(await inGroup([['a', silent], ['b', holding(true)]])).toEqual(['b.example'])
   })
 
   it('is null when fewer than two pages are open', () => {

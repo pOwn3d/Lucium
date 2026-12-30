@@ -61,7 +61,7 @@ export const PRESETS: Readonly<Record<PresetId, Preset>> = {
     questions: ['bloqueur', 'site-casse', 'pistage'],
     options: [
       { id: 'standard', label: 'presets.protection-standard', effect: 'presets.protection-standard-effet', points: ['presets.protection-point-pubs'], answers: { bloqueur: 'pubs', 'site-casse': 'site-par-site', pistage: 'rien' } },
-      { id: 'renforcee', label: 'presets.protection-renforcee', effect: 'presets.protection-renforcee-effet', advised: true, points: ['presets.protection-point-pubs', 'presets.protection-point-bandeaux', 'presets.protection-point-adresses', 'presets.protection-point-gpc'], answers: { bloqueur: 'cookies', 'site-casse': 'site-par-site', pistage: 'adresses' } },
+      { id: 'renforcee', label: 'presets.protection-renforcee', effect: 'presets.protection-renforcee-effet', advised: true, points: ['presets.protection-point-pubs', 'presets.protection-point-bandeaux', 'presets.protection-point-cookies-tiers', 'presets.protection-point-adresses', 'presets.protection-point-gpc'], answers: { bloqueur: 'cookies', 'site-casse': 'site-par-site', pistage: 'adresses' } },
       { id: 'stricte', label: 'presets.protection-stricte', effect: 'presets.protection-stricte-effet', points: ['presets.protection-point-tout-renforcee', 'presets.protection-point-strict', 'presets.protection-point-empreinte', 'presets.protection-point-casse'], answers: { bloqueur: 'cookies', 'site-casse': 'plus-fort', pistage: 'empreinte' } }
     ],
     customEffect: 'presets.protection-personnalise',

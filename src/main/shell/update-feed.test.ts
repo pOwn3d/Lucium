@@ -150,12 +150,12 @@ describe('the background look at the built-in address', () => {
     expect(message).toBe(`Lucium 0.1.1 est disponible (${formatSize(1000)}).`)
     expect([action.label, action.second.label]).toEqual(['Installer', 'Plus tard'])
     expect(duration).toBe(UPDATE_NOTICE_MS)
-    expect(t.settings().updateNotices).toEqual({ version: '0.1.1', shown: 1 })
+    expect(t.settings().updateNotices).toMatchObject({ version: '0.1.1', shown: 1 })
     // « Installer » goes the way of the menu: the download, said in the sidebar; the showing is not counted as passed over.
     action.run()
     expect(squirrel.calls).toEqual(['setFeedURL', 'checkForUpdates'])
     expect(t.showToast).toHaveBeenLastCalledWith(expect.stringMatching(/^Téléchargement de Lucium 0\.1\.1/), undefined, expect.any(Number))
-    expect(t.settings().updateNotices).toEqual({ version: '0.1.1', shown: 0 })
+    expect(t.settings().updateNotices).toMatchObject({ version: '0.1.1', shown: 0 })
   })
 
   it('from the sources, is never read in the background: without a feed given by hand, it asks nobody', async () => {
@@ -182,7 +182,7 @@ describe('the background look at the built-in address', () => {
     expect((await t.updater.check())?.kind).toBe('failed')
     expect(electron.showMessageBox).not.toHaveBeenCalled()
     expect(t.showToast).not.toHaveBeenCalled()
-    expect(t.settings().updateNotices).toEqual({ version: '', shown: 0 })
+    expect(t.settings().updateNotices).toMatchObject({ version: '', shown: 0 })
     expect((await t.updater.check())?.kind).toBe('available')
     expect(t.showToast).toHaveBeenCalledOnce()
   })
@@ -206,7 +206,7 @@ describe('the background look at the built-in address', () => {
     const t = background({ updateFeedUrl: '' }, 'none')
     expect((await t.updater.check())?.kind).toBe('available')
     expect(t.showToast).not.toHaveBeenCalled()
-    expect(t.settings().updateNotices).toEqual({ version: '', shown: 0 })
+    expect(t.settings().updateNotices).toMatchObject({ version: '', shown: 0 })
   })
 })
 

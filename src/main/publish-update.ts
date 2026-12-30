@@ -1006,6 +1006,18 @@ export function feedWithWithdrawn(text: string, versions: readonly string[], red
 /** The key of the release file that names the fix of an exploited flaw (shared/update-check.ts, `securityFixVersion`). */
 const SECURITY_KEY = 'security'
 
+/** The key that names the last version, up to the one published, whose notes carry a « Security » section (shared/update-check.ts, `bringsSecurityFixes`). */
+const SECURITY_NOTES_KEY = 'securityNotes'
+
+/** That version, read in CHANGELOG.md (newest section first), or null. */
+export function lastSecurityNotes(changelog: string, version: string): string | null {
+  for (const section of changelog.split(/^(?=## \[)/m)) {
+    const named = /^## \[(\d+(?:\.\d+){0,3})\]/.exec(section)?.[1]
+    if (named !== undefined && compareDotted(named, version) <= 0 && /^### Security\b/m.test(section)) return named
+  }
+  return null
+}
+
 /** The value of `--security-version` that takes the key off the feed. */
 const NO_SECURITY = 'none'
 
@@ -1023,10 +1035,10 @@ export function securityOfFeed(text: string): string | null {
 }
 
 /** The feed `text` with `version` as its `security` key, everything else kept, written as scripts/make-update-feed.mjs writes a feed. */
-export function feedWithSecurity(text: string, version: string): string {
+export function feedWithSecurity(text: string, version: string, key: string = SECURITY_KEY): string {
   const feed: unknown = JSON.parse(text)
   if (!isRecord(feed)) throw new Error('the feed is not an object')
-  return `${JSON.stringify({ ...feed, [SECURITY_KEY]: version }, null, 2)}\n`
+  return `${JSON.stringify({ ...feed, [key]: version }, null, 2)}\n`
 }
 
 /** The date as Squirrel parses it and as update-feed-file.ts writes it: "2026-11-06T09:00:00Z", with no fraction of a second. */
@@ -1578,13 +1590,30 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       if (!tag.signatureVerified) say(`  --  Git could not verify the signature of ${tagName} (git tag -v): unsigned, or no key to check it with on this Mac. Kept in the journal`)
     }
 
+    // 2b'. A Windows or Linux file is not signed: its attestation, which GitHub writes in the CI run of the tag, is what says that run built it. Asked of GitHub
+    // (`gh`, a network call), so not in a dry run.
+    if (target && tag) {
+      const workflow = target.id.startsWith('win32') ? 'windows.yml' : 'linux.yml'
+      const attested: Command = { program: 'gh', args: ['attestation', 'verify', input.archive, '--repo', 'pOwn3d/Lucium', '--source-ref', `refs/tags/${tag.name}`, '--signer-workflow', `pOwn3d/Lucium/.github/workflows/${workflow}`], timeoutMs: 5 * MINUTE }
+      begin('Check the attestation of the installer', [attested], false)
+      if (input.dryRun) say('  (dry run: not run)')
+      else {
+        const verified = deps.run(attested)
+        if (verified.status !== 0) fail(`the attestation of ${input.archive} is not verified for ${tag.name} (${workflow}): ${failureOf(verified)}. A file that does not pass is not published`)
+        ok(`attested by ${workflow} on ${tag.name}`)
+      }
+    }
+
     // 2c. The changelogs say when: a version published under « Unreleased » keeps that heading for good. And they say all of it: no note of the
     // commit that is published still waits in changelog.d/.
     const notesLeft: Command = { program: 'git', args: ['-C', input.root, 'ls-tree', '-r', '-z', '--name-only', commit, '--', 'changelog.d'], timeoutMs: MINUTE }
     begin('Check the changelogs', [notesLeft], false)
+    let changelog = ''
     for (const name of ['CHANGELOG.md', 'CHANGELOG.fr.md']) {
-      const headingProblem = gate.changelogHeadingProblem(readOrFail(join(input.root, name), 'the changelog'), input.version, name)
+      const text = readOrFail(join(input.root, name), 'the changelog')
+      const headingProblem = gate.changelogHeadingProblem(text, input.version, name)
       if (headingProblem) fail(headingProblem)
+      if (name === 'CHANGELOG.md') changelog = text
     }
     ok(`CHANGELOG.md and CHANGELOG.fr.md carry the date of ${input.version}`)
     const listed = deps.run(notesLeft)
@@ -1592,6 +1621,15 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     const leftProblem = gate.unassembledProblem(listed.stdout)
     if (leftProblem) fail(leftProblem)
     ok('no release note is left in changelog.d/ at that commit')
+
+    // 2c bis. The lists of Safe browsing of that commit are those of this version: the settings say each version renews them.
+    const listsOfCommit: Command = { program: 'git', args: ['-C', input.root, 'show', `${commit}:resources/safe-browsing/SOURCES.json`], timeoutMs: MINUTE }
+    begin('Check the lists of Safe browsing', [listsOfCommit], false)
+    const lists = deps.run(listsOfCommit)
+    if (lists.status !== 0) fail(`cannot ask Git for the lists of Safe browsing of the commit ${commit}: ${failureOf(lists)}`)
+    const listsProblem = gate.staleSafeListsProblem(lists.stdout, changelog, input.version)
+    if (listsProblem) fail(listsProblem)
+    ok(`the lists of Safe browsing were made for ${input.version}`)
 
     // 2d. The engine suites passed on that commit, or the maintainer wrote why the publication goes without them.
     begin('Check the engine suites', [], false)
@@ -1696,8 +1734,10 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     let carried: string[] = []
     // The fix of an exploited flaw the feed names: the one asked for now, or the one the feed in place already names (step 3b), the higher of the two.
     let security = input.securityVersion === undefined || input.securityVersion === NO_SECURITY ? null : input.securityVersion
+    const notes = lastSecurityNotes(changelog, input.version)
     const finalFeed = (): string => {
-      const listed = carried.length > 0 ? feedWithWithdrawn(made.stdout, carried) : made.stdout
+      const withdrawals = carried.length > 0 ? feedWithWithdrawn(made.stdout, carried) : made.stdout
+      const listed = notes === null ? withdrawals : feedWithSecurity(withdrawals, notes, SECURITY_NOTES_KEY)
       return security === null ? listed : feedWithSecurity(listed, security)
     }
 

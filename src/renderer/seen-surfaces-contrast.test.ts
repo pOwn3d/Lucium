@@ -350,9 +350,9 @@ const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
   { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
   { name: 'button of the layout bar', ink: () => color(s.splitBar, '.sb-btn'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
   // The mini window is measured as it is with no preference of the system on (its variant for « Increase contrast » only makes the inks stronger).
-  { name: 'address of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-host'), min: AA_TEXT, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
-  { name: 'glyphs of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-glyph'), min: AA_CONTROL, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
-  { name: 'title of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-fg'), min: AA_TEXT, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') }
+  { name: 'address of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-host'), min: AA_TEXT, wash: () => declared(s.little, '.la', '--la-field') },
+  { name: 'glyphs of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-glyph'), min: AA_CONTROL, wash: () => declared(s.little, '.la', '--la-field') },
+  { name: 'title of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-fg'), min: AA_TEXT, wash: () => declared(s.little, '.la', '--la-field') }
 ]
 
 /** The colours a person gives a space: the ten named ones as the sheet « Nouvel espace » makes them, each alone, the ends of the pad, and the default. */
@@ -432,7 +432,7 @@ describe('what is written on the background of a space, whatever colour the spac
     expect(bar.length).toBeGreaterThan(0)
     for (const line of bar) expect(line).toMatch(/^layout bar of a split view/)
 
-    const mini = spaceFailures({ ...sheets, little: swap(littleCss, '--la-host: var(--text-on-tile-2); }', '--la-host: var(--fixed-9a98a4); }') })
+    const mini = spaceFailures({ ...sheets, little: swap(littleCss, '--la-host: var(--text-on-tile-2); }', '--la-host: var(--ligne-forte); }') })
     expect(mini.length).toBeGreaterThan(0)
     for (const line of mini) expect(line).toMatch(/^address of the mini window/)
   })
@@ -451,11 +451,11 @@ describe('what is written on the background of a space, whatever colour the spac
 
   it('marks the mini window that draws the gradient of a space, in the window itself', () => {
     // The class says it, on the root of the window; the style beside it carries the inks of the space (and, since the redesign, the colour scheme).
-    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toMatch(/<div className=\{\['la', appearance === 'light' && 'light', full && 'themed'\]\.filter\(Boolean\)\.join\(' '\)\} style=\{\{? ?(\.\.\.)?vars\b/)
+    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toMatch(/<div className=\{full \? 'la themed' : 'la'\} style=\{\{? ?(\.\.\.)?vars\b/)
   })
 
   it('gives the mini window the inks of the space only when it draws the gradient of one', () => {
-    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--fixed-a8a6b2\)/)
+    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--texte-2\)/)
     expect(declared(outsideMedia(littleCss), '.la.themed', '--la-host')).toBe('var(--text-on-tile-2)')
     // With « Increase contrast » the address and the glyphs are the text of the space itself.
     expect(declared(littleCss, '.la.themed', '--la-host')).toBe('var(--text-on-space)')

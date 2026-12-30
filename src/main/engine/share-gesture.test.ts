@@ -15,7 +15,7 @@ function engineWithPage() {
   const ledger = new GestureLedger()
   const page = Object.assign(Object.create(ElectronPage.prototype) as object, { shareGesture: ledger })
   const wc = { id: 41 }
-  const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, { pageByContents: new Map([[wc.id, 'tab-1']]), pages: new Map([['tab-1', page]]) })
+  const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, { pageByContents: new Map([[wc.id, 'tab-1']]), pages: new Map([['tab-1', page]]), popups: { takeShareGesture: () => false } })
   const mayShare = (contents: unknown): boolean => (engine as unknown as { mayShareScreen(wc: unknown): boolean }).mayShareScreen(contents)
   return { wc, mayShare, click: () => ledger.note(Date.now()) }
 }

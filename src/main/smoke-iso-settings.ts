@@ -318,7 +318,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('« À propos et mises à jour » starts with the automatic updates', byHand ? await evaluate<boolean>(about, `document.querySelector('.settings-content .pref-section .pref-row')?.getAttribute('data-role') === 'updates-by-hand'`) : (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
     // One line under the switch, the whole text (the request, what the server sees) behind « En savoir plus ».
     // Off macOS the switch is off by default and its line says only that; what it does each day is behind the « i » (settings-structure.test.ts).
-    const autoUpdateRow = onMac(/chaque jour.* \| .*une fois par jour/, /^Éteint par défaut\. \| .*chaque jour.*une fois par jour/)
+    const autoUpdateRow = onMac(/chaque jour.* \| Chaque jour, .*sans cookie ni identifiant/, /^Éteint par défaut\. \| .*chaque jour.*une fois par jour/)
     switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(autoUpdateRow) !== null)
     switchCheck('the “automatic update” switch changes the setting', !byHand && (await flips(about, 'Rechercher les mises à jour automatiquement', autoKey)))
     const tabs = await openPane('tabs')
@@ -418,7 +418,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const pill = await rectIn(wc, '.shortcut-row .shortcut-key')
     check('a row shows its shortcut in a pill that stays inside the row', !!row && !!pill && pill.width > 0 && inside(pill, row), JSON.stringify({ row, pill }))
     check('an unset shortcut reads “Aucun”', await evaluate<boolean>(wc, `[...document.querySelectorAll('.shortcut-key')].some((k) => k.textContent === 'Aucun')`))
-    check('the column beside it has “Raccourcis personnalisés” and the reset button, the essentials are beside the two tabs', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.input-tabs .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
+    check('the column beside it has “Raccourcis personnalisés” and the reset button, the essentials are beside the two tabs', (await textOf(wc, '.shortcuts-layout .shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.input-tabs .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
 
     // Recording a shortcut with the real keys. The search field of the list, not the one of the window.
     const search = '.shortcuts-search input[type=search]'
@@ -504,9 +504,9 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
     wc = await openPane('protection')
     const titles = await groupTitles(wc)
-    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Autorisations des sites', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
+    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Sites et mots de passe', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
     wc = await openPane('protection', 'permissions')
-    check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '#permissions'), 3000)) && (await textOf(wc, '#pane-heading')) === 'Autorisations mémorisées')
+    check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '[data-subpage="permissions"]'), 3000)) && (await textOf(wc, '#pane-heading')) === t('settings.autorisations-memorisees'))
   })
 
   // ======================= Profiles =======================
@@ -519,7 +519,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const details = await evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details .pref-section h3 .pref-title')].map((t) => t.textContent.trim())`)
     check('the settings of the profile picked, then its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Réglages du profil « Profil par défaut »'), 'Données de ce profil']), details.join('|'))
     const labels = (await labelsOf(wc, '.profile-details')).join('|')
-    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
+    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets d’Aujourd’hui inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
     const where = order.map((t) => labels.indexOf(t))
     check('the rows are there in this order: search engine, suggestions, archiving, downloads, clearing', where.every((p, i) => p >= 0 && (i === 0 || p > where[i - 1]!)), labels.slice(0, 400))
 
@@ -538,8 +538,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('…and the engine menu says “Personnalisé”', (await evaluate<string | null>(wc, dropDownValueOf('.profile-details [role="combobox"][aria-label="Moteur de recherche"]'))) === '__custom__')
     await pressKey(wc, 'Escape')
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
-    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
-    check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets d’Aujourd’hui inactifs"]', '24')
+    check('“Archiver les onglets d’Aujourd’hui inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
     const notice = '.profile-details .pref-message[role="status"]'
     check('and says what it does', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'), 3000)), await textOf(wc, notice))
     patch({ autoArchiveHours: 12 })
@@ -771,7 +771,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
       }
       return found
     }
-    item('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')?.click()
+    item('Page', 'Outils', 'Gestionnaire de tâches')?.click()
     const taskWindow = () => ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Gestionnaire de tâches')
     check('the task manager opens in a window of its own', await waitFor(() => !!taskWindow(), 5000))
     const wc = taskWindow()!.webContents
@@ -781,7 +781,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // The Settings window is no longer a fixed dark grey: it follows the appearance with the tokens, and the task manager takes the same background (--s-bg).
     check('it has the background of the Settings window (the --s-bg token, light or dark like the system)', await evaluate<boolean>(wc, `(() => { const probe = document.createElement('div'); probe.style.background = 'var(--s-bg)'; document.body.append(probe); const wanted = getComputedStyle(probe).backgroundColor; probe.remove(); return wanted !== '' && wanted !== 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('.task-manager')).backgroundColor === wanted })()`))
     check('its columns are the task, the space, the type, the memory, the processor (in % of the whole processor) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼\\s]+$/, ''))`)) === JSON.stringify([t('taskmanager.tache'), t('taskmanager.espace'), t('taskmanager.type'), t('taskmanager.memoire'), t('taskmanager.processeur'), t('taskmanager.id-du-processus')]))
-    const rows = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr td:last-child')].map((c) => c.textContent)`)
+    const rows = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr td:last-child')].map((c) => c.textContent).filter((id) => id !== '—')`)
     await clickOn(wc, '.task-sort', t('taskmanager.id-du-processus'))
     const ascending = (await rows()).map(Number)
     check('a click on a header sorts by it, ascending first', ascending.length > 1 && ascending.every((v, i) => i === 0 || v >= ascending[i - 1]!) && (await evaluate<string>(wc, `document.querySelector('th[aria-sort=ascending]')?.textContent ?? ''`)).includes(t('taskmanager.id-du-processus')), ascending.join())

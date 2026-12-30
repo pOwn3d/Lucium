@@ -24,6 +24,7 @@ import { t } from '@shared/i18n'
 import { blockedDisabledMessage, blockedExtension } from '@shared/extension-blocklist'
 import { LOG_START } from './electron-engine-base'
 import { ElectronEngineNetwork } from './electron-engine-network'
+import { platformOf } from '@shared/platform'
 
 export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   /** `chrome.permissions`: what each extension was granted in each profile of what its manifest lists as facultative (optional-grants.ts). */
@@ -397,7 +398,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     const already = this.loaded.get(key)
     if (already && already.version === extension.version) return already
     const sidePanelPath = (extension.manifest as { side_panel?: { default_path?: string } }).side_panel?.default_path
-    const commands = readCommands(extension.manifest)
+    const commands = readCommands(extension.manifest, platformOf(process.platform))
     // The manifest the access rules read: with what the person granted this extension in this profile, on its request.
     this.manifests.set(key, this.optionalGrants.effective(profileId, extension.id, extension.manifest as { permissions?: unknown; host_permissions?: unknown; omnibox?: unknown; background?: unknown }))
     const source = extension.path.startsWith(`${join(app.getPath('userData'), STORE_DIR)}${sep}`) ? 'store' : 'unpacked'

@@ -98,7 +98,7 @@ describe('the task manager in a narrow window', () => {
     const low = settingsCss.slice(settingsCss.indexOf('@media (max-height: 400px)'))
     expect(low).toMatch(/^@media \(max-height: 400px\)/)
     expect(low).toMatch(/\.task-title \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/)
-    expect(low).toMatch(/\.task-summary > div \{[^}]*display: flex/)
+    expect(low).toMatch(/\.task-summary > div:not\(\.lu-segmented\) \{[^}]*display: flex/)
     expect(low).toMatch(/\.task-filter \{[^}]*flex: 1 1 120px/)
     expect(wiringSource).toContain('{ width: 760, height: 480, minWidth: 720, minHeight: 300 }')
   })

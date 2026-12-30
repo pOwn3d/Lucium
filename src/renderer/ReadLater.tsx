@@ -41,7 +41,7 @@ const CLEARED = '\u0000every-page'
  * "Liste de lecture…": the pages kept with "Lire plus tard", newest first. A page is opened in a new tab (it stays in the list, as
  * in the Toolkit's list until the user deletes it); "Tout effacer" asks a second click before it empties the list. A page deleted, or the
  * list emptied, can be taken back for a few seconds as in the other lists: nothing else keeps a copy of this list. With the setting
- * "Classer « Lire plus tard » dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
+ * "Classer la liste de lecture dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
  */
 export function ReadLater() {
   const snapshot = useSnapshot()
@@ -71,7 +71,9 @@ export function ReadLater() {
   const saved = snapshot?.state.readLater
   // What is waiting to be deleted is already out of the list the person sees.
   const list = useMemo(() => (saved === undefined ? undefined : undo.hidden.has(CLEARED) ? [] : saved.filter((item) => !undo.hidden.has(item.id))), [saved, undo.hidden])
-  const folders = snapshot?.state.readLaterFolders
+  // A folder waiting to be deleted is out of the list too (its pages show as loose ones).
+  const savedFolders = snapshot?.state.readLaterFolders
+  const folders = useMemo(() => savedFolders?.filter((folder) => !undo.hidden.has(folder.id)), [savedFolders, undo.hidden])
   const useFolders = snapshot?.state.settings.useReadLaterFolders === true
   const shown = useMemo(() => filterReadLater(list ?? [], filter), [list, filter])
   const groups = useMemo(() => readLaterGroups(shown, useFolders ? (folders ?? []) : []), [shown, folders, useFolders])
@@ -284,7 +286,7 @@ export function ReadLater() {
           <Button variant="text" dataAction="rename-folder" ariaLabel={t('read-later.renommer-le-dossier', { name: folder.name })} onClick={beginRename}>
             {t('read-later.renommer')}
           </Button>
-          <Button variant="text-danger" dataAction="delete-folder" ariaLabel={t('read-later.supprimer-le-dossier-name', { name: folder.name })} onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}>
+          <Button variant="text-danger" dataAction="delete-folder" ariaLabel={t('read-later.supprimer-le-dossier-name', { name: folder.name })} onClick={() => undo.remove(folder.id, t('read-later.dossier-supprime', { name: folder.name }), () => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id }))}>
             {t('read-later.supprimer')}
           </Button>
         </div>
@@ -345,7 +347,7 @@ export function ReadLater() {
     <Sheet
       width={640}
       icon="book"
-      title={t('menu.lire-plus-tard')}
+      title={t('sidebar.bottom.reading-list')}
       count={filtering ? `${shown.length} / ${list.length}` : String(list.length)}
       tools={list.length > 0 ? <SearchField label={t('read-later.filtrer-la-liste')} value={filter} onChange={setFilter} autoFocus onEnter={() => shown[0] && open(shown[0].id)} /> : undefined}
       footStart={footStart}

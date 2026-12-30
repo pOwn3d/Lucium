@@ -6,7 +6,8 @@
 // A page that asks for the identifier first (the password comes on the next screen) gets the identifier alone, only when exactly one field
 // can be meant and nothing says it is a registration, a newsletter or a password recovery: in doubt, nothing is written.
 //
-// What it will not do, on purpose: fill a field the user cannot see, fill a registration or change-password form (`autocomplete=
+// What it will not do, on purpose: fill a field that is not drawn (hidden, faded, clipped away, a few pixels, before the start of the page; a field
+// covered by something else or far off the screen is not told apart here), fill a registration or change-password form (`autocomplete=
 // "new-password"`, or several password fields with no hint), fill a form that sends its fields to another origin than the page (by its
 // own `action` or by the `formaction` of one of its buttons), fill
 // anything in a frame, or fill a page whose origin is not the one it was asked for (rechecked here, in the page, besides the main process).
@@ -53,10 +54,20 @@ export function loginToolkit(win: Dom, doc: Dom) {
     return typeof value === 'string' ? value : ''
   }
   const tokens = (el: Dom): string[] => attribute(el, 'autocomplete').toLowerCase().split(/\s+/).filter(Boolean)
+  /** Seen through or cut away by the element or by what holds it: an opacity close to nothing, a `clip-path` or a `clip` that leaves no surface. */
+  const faded = (el: Dom): boolean => {
+    let opacity = 1
+    for (let node = el; node && typeof win.getComputedStyle === 'function'; node = node.parentElement || node.getRootNode?.().host) {
+      const style = win.getComputedStyle(node)
+      if (style.opacity) opacity *= Number(style.opacity)
+      if (/inset\(\s*(?:[5-9]\d|100)%|circle\(\s*0(?:px|%)?[\s)]/.test(style.clipPath || '') || /rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0/.test(style.clip || '')) return true
+    }
+    return opacity < 0.1
+  }
   const visible = (el: Dom): boolean => {
     if (!el.isConnected || el.type === 'hidden') return false
     const shown = typeof el.checkVisibility === 'function' ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.getClientRects().length > 0
-    if (!shown) return false
+    if (!shown || faded(el)) return false
     const box = el.getBoundingClientRect()
     // A field of a few pixels, or placed outside the page (negative coordinates of the document), is not one the user can use.
     return box.width >= 4 && box.height >= 4 && box.right + (win.scrollX || 0) > 0 && box.bottom + (win.scrollY || 0) > 0

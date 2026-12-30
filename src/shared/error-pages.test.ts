@@ -168,9 +168,9 @@ describe('the failure page', () => {
     expect(page).not.toContain('open-mini-window')
     expect(page).not.toContain('Plus d’options')
     expect(page).toContain('Si vous utilisez un VPN ou un proxy')
-    expect(page).toContain('La page se rechargera seule quand la connexion reviendra.')
+    expect(page).toContain('La page s’actualisera seule quand la connexion reviendra.')
     // A network that changed is not « no network »: nothing reloads by itself there, and the page does not say it does.
-    expect(renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_NETWORK_CHANGED', nonce: 'n' }).body).not.toContain('rechargera seule')
+    expect(renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_NETWORK_CHANGED', nonce: 'n' }).body).not.toContain('actualisera seule')
   })
 
   it('escapes what comes from the address: a hostile address cannot inject markup', () => {

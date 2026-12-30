@@ -4,6 +4,8 @@ import { MEDIA_BUBBLE } from '@shared/media-player'
 
 /** What the second line of a capsule adds to its height. */
 const DETAIL_HEIGHT = 16
+/** The widest a capsule is: a longer text goes on under itself. */
+const WIDTH_MAX = 340
 const heightOf = (request: TooltipRequest): number => TOOLTIP.height + (request.detail ? DETAIL_HEIGHT : 0)
 
 /**
@@ -17,11 +19,11 @@ const heightOf = (request: TooltipRequest): number => TOOLTIP.height + (request.
 export const TOOLTIP_PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><meta name="color-scheme" content="light dark"><style>
 :root { color-scheme: light dark; }
 html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 10px; padding: 0 8px; white-space: nowrap;
+#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; min-height: ${TOOLTIP.height}px; width: max-content; max-width: ${WIDTH_MAX}px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 10px; padding: 3px 8px; overflow-wrap: anywhere;
   border-radius: 6px; background: light-dark(#1f1e27, #3a3a46); border: 1px solid light-dark(transparent, rgb(255 255 255 / 0.12)); color: #f2f2f6; box-shadow: 0 2px 8px rgb(0 0 0 / 0.24); }
-#keys { display: flex; color: #b5b3c3; }
+#keys { display: flex; white-space: nowrap; color: #b5b3c3; }
 #keys:empty { display: none; }
-#tip.two { height: ${TOOLTIP.height + DETAIL_HEIGHT}px; }
+#tip.two { min-height: ${TOOLTIP.height + DETAIL_HEIGHT}px; }
 #detail { flex-basis: 100%; color: #b5b3c3; }
 #detail:empty { display: none; }
 /* Away from macOS the modifiers are words: they are joined as they are written there. */
@@ -35,7 +37,8 @@ window.setTip = (text, keys, scheme, detail = '') => {
   const holder = document.getElementById('keys')
   holder.className = keys.some((k) => k.length > 1) ? 'words' : ''
   holder.replaceChildren(...keys.map((k) => { const el = document.createElement('span'); el.className = 'key'; el.textContent = k; return el }))
-  return Math.ceil(document.getElementById('tip').getBoundingClientRect().width)
+  const box = document.getElementById('tip').getBoundingClientRect()
+  return { width: Math.ceil(box.width), height: Math.ceil(box.height) }
 }
 </script>`
 
@@ -48,20 +51,21 @@ export const TOOLTIP_IDLE_CLOSE_MS = 60_000
 
 type Box = { x: number; y: number; width: number; height: number }
 
-/** The top left corner of the window of the capsule, on the screen: `width` is the capsule's, `content` the window of the interface, `area` the screen. */
-export function placeTooltip(request: TooltipRequest, width: number, content: Box, area: Box): { x: number; y: number } {
+/** The top left corner of the window of the capsule, on the screen: `width` and `height` are the capsule's, `content` the window of the interface, `area` the screen. */
+export function placeTooltip(request: TooltipRequest, width: number, content: Box, area: Box, height: number = heightOf(request)): { x: number; y: number } {
   const total = width + TOOLTIP.shadow * 2
   const right = area.x + area.width
   const point = { x: content.x + Math.round(request.x), y: content.y + Math.round(request.y) }
   if (request.side === 'left' || request.side === 'right') {
     const x = request.side === 'right' ? point.x + TOOLTIP.offsetY : point.x - TOOLTIP.offsetY - width
-    return { x: Math.max(area.x, x - TOOLTIP.shadow), y: point.y - Math.round(heightOf(request) / 2) - TOOLTIP.shadow }
+    return { x: Math.max(area.x, x - TOOLTIP.shadow), y: point.y - Math.round(height / 2) - TOOLTIP.shadow }
   }
-  if (request.side === 'under') {
+  if (request.side === 'under' || request.side === 'above') {
     const x = Math.min(Math.max(area.x, point.x - Math.round(width / 2) - TOOLTIP.shadow), right - total)
+    if (request.side === 'above') return { x, y: point.y - TOOLTIP.offsetY - height - TOOLTIP.shadow }
     let y = point.y + TOOLTIP.offsetY
     // Under a control at the foot of the window it would fall off the window: it opens above the control instead.
-    if (request.top !== undefined && y + heightOf(request) > content.y + content.height) y = content.y + Math.round(request.top) - TOOLTIP.offsetY - heightOf(request)
+    if (request.top !== undefined && y + height > content.y + content.height) y = content.y + Math.round(request.top) - TOOLTIP.offsetY - height
     return { x, y: y - TOOLTIP.shadow }
   }
   // Right and below the pointer; against the right edge of the screen it opens to the left of the pointer instead.
@@ -123,13 +127,14 @@ export class TooltipWindow {
     const window = this.ensure()
     await this.loaded
     if (turn !== this.turn || window.isDestroyed()) return
-    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(scheme ?? '')}${request.detail ? `, ${JSON.stringify(request.detail)}` : ''})`)) as number
-    if (turn !== this.turn || window.isDestroyed() || !Number.isFinite(width)) return
+    const drawn = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(scheme ?? '')}${request.detail ? `, ${JSON.stringify(request.detail)}` : ''})`)) as { width: number; height: number }
+    if (turn !== this.turn || window.isDestroyed() || !Number.isFinite(drawn?.width) || !Number.isFinite(drawn.height)) return
+    const { width, height } = drawn
     const content = this.parent.getContentBounds()
     const total = width + TOOLTIP.shadow * 2
     const area = screen.getDisplayMatching(content).workArea
-    const spot = placeTooltip(request, width, content, area)
-    window.setBounds({ x: spot.x, y: spot.y, width: total, height: heightOf(request) + TOOLTIP.shadow * 2 })
+    const spot = placeTooltip(request, width, content, area, height)
+    window.setBounds({ x: spot.x, y: spot.y, width: total, height: height + TOOLTIP.shadow * 2 })
     window.showInactive()
   }
 

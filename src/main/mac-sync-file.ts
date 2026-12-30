@@ -94,7 +94,7 @@ export type MacSyncErrorKind =
 
 /** An error with a kind the interface turns into a sentence; its `message` never holds the passphrase, nor any content of the file. */
 export class MacSyncError extends Error {
-  constructor(readonly kind: MacSyncErrorKind, message: string) {
+  constructor(readonly kind: MacSyncErrorKind, message: string, readonly newer = false) {
     super(message)
     this.name = 'MacSyncError'
   }
@@ -256,7 +256,7 @@ interface Parsed {
 function parseEnvelope(value: unknown, limits: MacSyncLimits): Parsed {
   if (isEncryptedExport(value)) throw new MacSyncError('is-an-export', 'this is an export of the data, not the file of a Mac')
   if (!isRecord(value) || value['format'] !== MAC_SYNC_FORMAT) throw new MacSyncError('not-a-mac-file', 'not the file of a Mac')
-  if (value['version'] !== MAC_SYNC_VERSION) throw new MacSyncError('unsupported', 'unsupported version')
+  if (value['version'] !== MAC_SYNC_VERSION) throw new MacSyncError('unsupported', 'unsupported version', typeof value['version'] === 'number' && value['version'] > MAC_SYNC_VERSION)
   const kdf = value['kdf']
   const cipher = value['cipher']
   if (!isRecord(kdf) || !isRecord(cipher) || kdf['name'] !== 'scrypt' || cipher['name'] !== 'aes-256-gcm') throw new MacSyncError('unsupported', 'unsupported algorithms')

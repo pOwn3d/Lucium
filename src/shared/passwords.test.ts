@@ -236,6 +236,8 @@ describe('what the panel may ask', () => {
     expect(parsePasswordRequest({ kind: 'status' })).toEqual({ kind: 'status' })
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 'une phrase assez longue' })).toEqual({ kind: 'unlock', phrase: 'une phrase assez longue' })
     expect(parsePasswordRequest({ kind: 'fill', id })).toEqual({ kind: 'fill', id })
+    expect(parsePasswordRequest({ kind: 'unlock-previous', phrase: 'une phrase assez longue' })).toEqual({ kind: 'unlock-previous', phrase: 'une phrase assez longue' })
+    expect(parsePasswordRequest({ kind: 'set-aside' })).toEqual({ kind: 'set-aside' })
     expect(parsePasswordRequest({ kind: 'remove', id })).toEqual({ kind: 'remove', id })
     expect(parsePasswordRequest({ kind: 'capture', op: 'confirm', offer: 3 })).toEqual({ kind: 'capture', op: 'confirm', offer: 3 })
     // An answer names the offer it is for: without it, or with something that is not a number of an offer, it is no request.
@@ -256,6 +258,8 @@ describe('what the panel may ask', () => {
     expect(parsePasswordRequest({ kind: 'fill', id: id.toUpperCase() })).toBeNull()
     expect(parsePasswordRequest({ kind: 'fill', id, origin: 'https://evil.test' })).toBeNull()
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 5 })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'unlock-previous' })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'set-aside', path: '/tmp/x' })).toBeNull()
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 'x'.repeat(PASSWORD_LIMITS.phraseMax + 1) })).toBeNull()
     expect(parsePasswordRequest({ kind: 'capture', op: 'save-silently', offer: 1 })).toBeNull()
     expect(parsePasswordRequest({ kind: 'add', address: 'x', username: 'u' })).toBeNull()
@@ -289,14 +293,15 @@ describe('what the panel may ask', () => {
   it('says why a phrase is not one', () => {
     expect(phraseProblem('court')).toMatch(/au moins 12/)
     expect(phraseProblem('une phrase assez longue')).toBeNull()
-    expect(phraseProblem(12)).toMatch(/invalide/)
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax + 1))).toMatch(/trop longue/)
+    expect(phraseProblem('motdepasse123')).toMatch(/trop courant/)
+    expect(phraseProblem(12)).toMatch(/pas valide/)
+    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax + 1))).toMatch(/trop long/)
   })
 
   it('takes a phrase of exactly the shortest and the longest length, and not one character less or more', () => {
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMin))).toBeNull()
+    expect(phraseProblem('river lamp stone'.slice(0, PASSWORD_LIMITS.phraseMin))).toBeNull()
     expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMin - 1))).toMatch(/au moins 12/)
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax))).toBeNull()
+    expect(phraseProblem('river lamp '.padEnd(PASSWORD_LIMITS.phraseMax, 'stone and water '))).toBeNull()
     // The longest phrase that can be chosen can also be typed to unlock the vault, or to change it.
     const longest = 'x'.repeat(PASSWORD_LIMITS.phraseMax)
     expect(parsePasswordRequest({ kind: 'unlock', phrase: longest })).toEqual({ kind: 'unlock', phrase: longest })

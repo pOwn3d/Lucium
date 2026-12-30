@@ -82,7 +82,7 @@ describe('the question before a space is put aside', () => {
       setLanguage('en')
       const english = (count: number) => asideQuestion('Work', count).detail.split('; ')[0]
       expect([0, 1, 3].map(english)).toEqual(['It has no tabs', 'Its tab is closed and kept in a session of the same name', 'Its 3 tabs are closed and kept in a session of the same name'])
-      expect(asideQuestion('Work', 3).detail).toMatch(/\(Spaces › Reopen a Space Set Aside, “Manage Spaces” or File › Sessions…\)\. The pages reload when it reopens: /)
+      expect(asideQuestion('Work', 3).detail).toMatch(/\(Tabs › Spaces › Reopen a Space Set Aside, “Manage Spaces” or File › Sessions…\)\. The pages reload when it reopens: /)
     } finally {
       setLanguage('fr')
     }

@@ -15,6 +15,7 @@ import { reduceWorkViews } from './sidebar-work-views'
 import { pruneWorkViews } from './work-views'
 import { reduceSettings } from './sidebar-settings'
 import { reduceSync } from './sidebar-sync'
+import { replaceTab, withSplitPanes } from './sidebar-helpers'
 
 // Moved to modules of their own, still importable from here.
 export { USAGE_KEY_PREFIX } from './sidebar-helpers'
@@ -41,10 +42,22 @@ function sameData(a: unknown, b: unknown): boolean {
 export function reduce(state: SidebarState, action: Action, ctx: Ctx): SidebarState {
   const next = reduceCore(state, action, ctx)
   if (next === state) return state
-  const settled = pruneWorkViews(pruneFavoriteTabs(pruneFavoriteProfiles(pruneSplits(pruneOrigins(settleTree(state, next))))))
+  const settled = stampLeftTabs(state, pruneWorkViews(pruneFavoriteTabs(pruneFavoriteProfiles(pruneSplits(pruneOrigins(settleTree(state, next)))))), ctx.now)
   // An action that ended up changing nothing (a toggle of a folder that is gone, a name set to the one it has) is no new state: nothing is saved,
   // published to the windows or drawn for it.
   return sameData(state, settled) ? state : settled
+}
+
+/**
+ * A tab that stops being the selected one of its space (or a pane beside it) was in front of the user until now: `leftAt` says so, and the delay of
+ * the automatic archive runs from there, not from the day it was selected. Not `lastActiveAt`, which orders the tabs by use.
+ */
+function stampLeftTabs(before: SidebarState, after: SidebarState, now: number): SidebarState {
+  if (before.activeTabBySpace === after.activeTabBySpace && before.splits === after.splits) return after
+  const shown = (state: SidebarState) => withSplitPanes(state, Object.values(state.activeTabBySpace))
+  const still = shown(after)
+  const left = [...shown(before)].filter((id) => !still.has(id))
+  return left.reduce((state, id) => (state.tabs.some((t) => t.id === id) ? replaceTab(state, id, (t) => ({ ...t, leftAt: now })) : state), after)
 }
 
 function reduceCore(state: SidebarState, action: Action, ctx: Ctx): SidebarState {

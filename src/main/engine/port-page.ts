@@ -2,6 +2,7 @@
 // tools, its keys, its life), joined into `Page` with its media (port-media.ts) and its place in the windows (port-windows.ts). Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { PagePost } from '@shared/popup'
 import type { PrintJobOptions, PrintPaper } from '@shared/print-preview'
 import type { FormFieldHint } from '@shared/fake-fill'
 import type { FindOptions } from '@shared/ipc'
@@ -35,7 +36,8 @@ export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark' 
 
 /** Where the page goes, where it has been, how its last load ended, and what is searched or zoomed in it. */
 export interface PageNavigation {
-  loadURL(url: string): void
+  /** `post`: the form a page sent to a new tab, sent with the load (see shared/popup.ts `postReplayOf`). */
+  loadURL(url: string, post?: PagePost): void
   goBack(): void
   goForward(): void
   reload(): void
@@ -80,6 +82,8 @@ export interface PageNavigation {
   certificate(): Promise<CertificateReport>
   /** Whether one of our error pages is on screen or on its way (the site does not answer, a certificate is refused, the page crashed): what the page now shows is not a page of the site. */
   showsError(): boolean
+  /** The address of the document now in the main frame, which is not always the one kept for the tab; '' when the page is gone. */
+  documentUrl(): string
   /** Whether the renderer of the page is gone after a crash: its document, and anything typed in it, no longer exists. */
   crashed(): boolean
   find(text: string, options: FindOptions): void
@@ -302,9 +306,13 @@ export interface PageLifecycle {
   sharesScreen?(): boolean
   /**
    * Closes the page for a sleep, unless it asks to confirm leaving (its `beforeunload` cancels): then it stays as it is and the answer is false. True
-   * once it is closed. Without it, the caller destroys the page.
+   * once it is closed. Without it, the caller destroys the page. `keepShown`: the user closes the tab, so a page on screen stays there while it is asked.
    */
-  release?(): Promise<boolean>
+  release?(options?: { keepShown?: boolean }): Promise<boolean>
+  /** For a reload the user asked for: true when the page is the answer to a form, which a reload does not send again; the shell was told (`formKept`) and nothing is reloaded. */
+  tellFormKept?(): boolean
+  /** Whether the user clicked or typed in the document on show: Chromium never lets another one hold a close with its `beforeunload`. */
+  touched?(): boolean
   destroy(): void
 }
 

@@ -1,5 +1,4 @@
-// The requests of the page summary leave through Electron's net.fetch, never the bare fetch of Node, to Ollama on this Mac; to Ollama on a
-// computer of the local network they leave through a session that uses no proxy; and they leave to nothing else.
+// The requests of the page summary leave through Electron's net.fetch, never the bare fetch of Node, to Ollama on this computer, and to nothing else.
 // The real methods of the Browser run on a stand-in for the window, with the bare fetch of Node replaced by one that fails the test if it is called.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings } from '@shared/model'
@@ -8,15 +7,8 @@ import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 
 // Electron's net.fetch is where every request of the summary leaves from; browser.ts reaches Electron only when a method runs.
-// `direct` is the fetch of the session without a proxy (shell/ollama-fetch.ts), `setProxy` what that session is told before its first request.
-const electron = vi.hoisted(() => ({ fetch: vi.fn(), direct: vi.fn(), setProxy: vi.fn(async () => undefined), partitions: [] as string[] }))
-// What the resolver of the system answers for a `.local` name.
-const dns = vi.hoisted(() => ({ lookup: vi.fn() }))
-vi.mock('node:dns/promises', () => ({ lookup: dns.lookup }))
-vi.mock('electron', () => {
-  const session = { fromPartition: (name: string) => (electron.partitions.push(name), { setProxy: electron.setProxy, fetch: electron.direct }) }
-  return new Proxy({ net: { fetch: electron.fetch }, session } as Record<string, unknown>, { get: (target, name: string) => (name in target ? target[name] : {}) })
-})
+const electron = vi.hoisted(() => ({ fetch: vi.fn() }))
+vi.mock('electron', () => new Proxy({ net: { fetch: electron.fetch } } as Record<string, unknown>, { get: (target, name: string) => (name in target ? target[name] : {}) }))
 
 const { Browser } = await import('./browser')
 const methods = Browser.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
@@ -34,11 +26,6 @@ beforeEach(() => {
   electron.fetch.mockImplementation(async (url: string) => {
     if (url.endsWith('/api/tags')) return json({ models: [{ name: 'mistral' }] })
     return json({ response: 'Résumé local', eval_count: 3 })
-  })
-  electron.direct.mockReset()
-  electron.direct.mockImplementation(async (url: string) => {
-    if (url.endsWith('/api/tags')) return json({ models: [{ name: 'mistral' }] })
-    return json({ response: 'Résumé du réseau', eval_count: 3 })
   })
 })
 
@@ -99,60 +86,15 @@ describe('what Ollama receives', () => {
     expect(prompt).not.toContain('Article')
   })
 
-  // Guard: a public host or a name of the internet gets nothing, not even the question of its models: the page is not read, and the reason is said.
-  it('sends nothing to a public host or to a name that is not a .local one, whatever the settings hold', async () => {
-    for (const url of ['http://8.8.8.8:11434', 'https://ollama.exemple.fr', 'http://localhost.evil.com:11434', 'http://box.lan:11434']) {
+  // Guard: another computer gets nothing, not even the question of its models: the page is not read, and the reason is said.
+  it('sends nothing to another computer, of the local network or not, whatever the settings hold', async () => {
+    for (const url of ['http://8.8.8.8:11434', 'https://ollama.exemple.fr', 'http://localhost.evil.com:11434', 'http://box.lan:11434', 'http://192.168.1.20:11434', 'http://100.64.0.7:11434', 'http://mon-mac.local:11434']) {
       const stale = { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url, remoteConfirmed: url }
       expect(await methods['summarizeTab']!.call(windowWith({ ollamaConfig: stale }), 'tab-1', 'normal'), url).toEqual({ ok: false, error: t('summary.adresse-non-locale', { settingsPath: settingsPath('summary') }) })
     }
     expect(readText).not.toHaveBeenCalled()
     expect(electron.fetch).not.toHaveBeenCalled()
-    expect(electron.direct).not.toHaveBeenCalled()
     expect(bareFetch).not.toHaveBeenCalled()
-  })
-
-  // With a proxy in the settings or in the system, net.fetch would hand a request for a private address to that proxy: the page text would
-  // reach a host the user did not name. The session of these requests is told to use none, before its first request.
-  it('reaches a computer of the local network without any proxy, without a cookie, and follows no redirect', async () => {
-    const network = 'http://192.168.1.20:11434'
-    const reply = await methods['summarizeTab']!.call(windowWith({ ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: network } }), 'tab-1', 'normal')
-    expect(reply).toMatchObject({ ok: true, summary: 'Résumé du réseau' })
-    expect(electron.direct.mock.calls.map(([url]) => url)).toEqual([`${network}/api/tags`, `${network}/api/generate`])
-    for (const [url, init] of electron.direct.mock.calls as Array<[string, RequestInit]>) {
-      expect(init.credentials, url).toBe('omit')
-      expect(init.redirect, url).toBe('error')
-    }
-    expect(electron.setProxy).toHaveBeenCalledWith({ mode: 'direct' })
-    expect(electron.setProxy.mock.invocationCallOrder[0]!).toBeLessThan(electron.direct.mock.invocationCallOrder[0]!)
-    expect(new Set(electron.partitions)).toEqual(new Set(['lucium-network-model']))
-    // Nothing by the application's own way out, which follows the proxy of the settings.
-    expect(electron.fetch).not.toHaveBeenCalled()
-    expect(bareFetch).not.toHaveBeenCalled()
-  })
-
-  // A `.local` name is whatever the resolver answers when the text leaves: each request goes to the private address the name led to, by the
-  // session without a proxy, and never to the name itself, which a second resolution could point elsewhere.
-  it('reaches a computer named by a .local name at the private address the name leads to, checked for each request', async () => {
-    dns.lookup.mockReset().mockImplementation(async () => [{ address: '192.168.1.77', family: 4 }])
-    const reply = await methods['summarizeTab']!.call(windowWith({ ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: 'http://mon-mac.local:11434' } }), 'tab-1', 'normal')
-    expect(reply).toMatchObject({ ok: true, summary: 'Résumé du réseau' })
-    expect(dns.lookup.mock.calls.map(([name]) => name)).toEqual(['mon-mac.local', 'mon-mac.local'])
-    expect(electron.direct.mock.calls.map(([url]) => url)).toEqual(['http://192.168.1.77:11434/api/tags', 'http://192.168.1.77:11434/api/generate'])
-    expect(electron.fetch).not.toHaveBeenCalled()
-    expect(bareFetch).not.toHaveBeenCalled()
-  })
-
-  // Guard: a `.local` name that leads to a public address gets nothing, and the tab of the summary says why (not "check that Ollama runs").
-  it('sends nothing to a .local name that leads to a public address, and says so', async () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    dns.lookup.mockReset().mockImplementation(async () => [{ address: '203.0.113.9', family: 4 }])
-    const reply = await methods['summarizeTab']!.call(windowWith({ ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: 'http://mon-mac.local:11434' } }), 'tab-1', 'normal')
-    expect(reply).toEqual({ ok: false, error: t('summary.nom-sans-adresse-privee', { host: 'mon-mac.local' }) })
-    expect(electron.direct).not.toHaveBeenCalled()
-    expect(electron.fetch).not.toHaveBeenCalled()
-    expect(bareFetch).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining('mon-mac.local'))
-    logged.mockRestore()
   })
 
   // The ceiling of tokens is sent (it once was not), within its bounds, and under the one of the length asked for.

@@ -23,6 +23,15 @@ describe('quarantineDownload', () => {
     expect(run).toHaveBeenCalledWith('/usr/bin/xattr', ['-w', 'com.apple.quarantine', `0083;5;Lucium;${UUID.toUpperCase()}`, '/Users/x/Downloads/a b; rm -rf ~.dmg'])
   })
 
+  it('writes the origin of a Linux download, host only, and nothing of a private one', async () => {
+    const run = vi.fn(async () => undefined)
+    await quarantineDownload('/home/x/a.bin', { platform: 'linux', run, source: { url: 'https://u:p@files.example/a?t=1', private: false } })
+    expect(run).toHaveBeenCalledExactlyOnceWith('setfattr', ['-n', 'user.xdg.origin.url', '-v', 'https://files.example/', '/home/x/a.bin'])
+    run.mockClear()
+    await quarantineDownload('/home/x/a.bin', { platform: 'linux', run, source: { url: 'https://files.example/a', private: true } })
+    expect(run).not.toHaveBeenCalled()
+  })
+
   it('does nothing, and runs nothing, on the other systems', async () => {
     const run = vi.fn(async () => undefined)
     await expect(quarantineDownload('/home/x/a.bin', { platform: 'linux', run })).resolves.toEqual({ ok: true })

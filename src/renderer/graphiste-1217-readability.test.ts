@@ -16,6 +16,7 @@ import rolesCss from './roles.css?raw'
 import settingsCss from './settings.css?raw'
 import sidebarCss from './sidebar.css?raw'
 import themeEditorCss from './theme-editor.css?raw'
+import sidebarSource from './Sidebar.tsx?raw'
 import tokensCss from './tokens.css?raw'
 import uiCss from './ui/ui.css?raw'
 import uiTokensCss from './ui/ui-tokens.css?raw'
@@ -58,16 +59,9 @@ describe('1.2 the foot of the Settings', () => {
 })
 
 describe('1.3 the bubbles of the buttons of the foot', () => {
-  it('stand above the row of the name of the space (6 px above it), and never on it', () => {
-    const row = Number(/height: (\d+)px/.exec(rule(sidebarCss, '.sidebar .footer-space'))![1])
-    const gap = Number(/gap: (\d+)px/.exec(rule(sidebarCss, '.sidebar .footer'))![1])
-    expect(rule(sidebarCss, '.sidebar .footer')).toContain('--tip-lift: ' + (row + gap + 6) + 'px')
-    expect(rule(sidebarCss, '.sidebar .footer:not(:has(.footer-space))')).toContain('--tip-lift: 6px')
-    expect(rule(sidebarCss, '.sidebar .footer [data-tip]::after')).toContain('bottom: calc(100% + var(--tip-lift))')
-  })
-
-  it('are no wider than the sidebar less 8 px on each side', () => {
-    expect(rule(sidebarCss, '.sidebar .footer [data-tip]::after')).toContain('max-width: calc(var(--sidebar-width, 280px) - 16px)')
+  it('stand above the row of the name of the space, and never on it: the foot asks for them over itself (tip-delegate.ts)', () => {
+    expect(sidebarSource).toMatch(/<div className="footer-tools" data-tip-above=""/)
+    expect(sidebarCss).not.toContain('[data-tip]')
   })
 })
 

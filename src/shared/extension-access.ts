@@ -5,6 +5,7 @@
 // src/main/engine/ece-router.ts applies these rules to the library's handlers and events.
 
 import { MANIFEST_LIST_MAX, hostPatternsOf, isHostEntry, normalizeTabUrl } from './chrome-compat'
+import { NAMESPACE_PERMISSION } from './extension-namespaces'
 import { chromeAddressOf, isInternalScheme } from './internal-page'
 import { isRecord } from './record'
 
@@ -32,9 +33,11 @@ export interface GlobLimits {
   maxPattern: number
   maxText: number
   maxSteps: number
+  /** What a match that was given up answers. False unless the caller is refusing something: an exclusion that cannot be judged excludes. */
+  beyond?: boolean
 }
 
-const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSteps: 200_000 }
+export const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSteps: 200_000 }
 
 /**
  * `*` matches any run of characters, everything else is literal (the way the extension platform matches a title pattern, and how the extension
@@ -43,14 +46,15 @@ const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSte
  * needs more steps than allowed, does not match.
  */
 export function globMatch(pattern: string, text: string, limits: GlobLimits = DEFAULT_GLOB_LIMITS): boolean {
-  if (pattern.length > limits.maxPattern || text.length > limits.maxText) return false
+  const beyond = limits.beyond === true
+  if (pattern.length > limits.maxPattern || text.length > limits.maxText) return beyond
   let p = 0
   let t = 0
   let star = -1
   let mark = 0
   let steps = 0
   while (t < text.length) {
-    if (++steps > limits.maxSteps) return false
+    if (++steps > limits.maxSteps) return beyond
     if (p < pattern.length && pattern[p] === '*') {
       star = p++
       mark = t
@@ -302,17 +306,7 @@ const PERMISSION_OF_HANDLER: Record<string, string> = {
   'notifications.update': 'notifications'
 }
 
-/** The top-level `chrome.*` namespaces the library defines for everyone and the extension platform only for an extension that declared the permission. */
-export const NAMESPACE_PERMISSION: Readonly<Record<string, string>> = {
-  cookies: 'cookies',
-  webNavigation: 'webNavigation',
-  contextMenus: 'contextMenus',
-  notifications: 'notifications',
-  topSites: 'topSites',
-  privacy: 'privacy',
-  webRequest: 'webRequest',
-  downloads: 'downloads'
-}
+export { NAMESPACE_PERMISSION }
 
 /** What the library's handlers are told about the world: the address of a tab. */
 export interface CallEnv {

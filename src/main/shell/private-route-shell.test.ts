@@ -25,7 +25,7 @@ function leaderWith(settings: Partial<Settings> = {}) {
   // A context that takes whatever the window configures it with.
   const scope = (name: string) => new Proxy({ name, dispose: vi.fn(async () => undefined) } as Record<string, unknown>, { get: (target, prop) => (prop in target ? target[prop as string] : prop === 'then' ? undefined : () => undefined) })
   const engine = { openEphemeral: vi.fn((_window: string, profile: string) => scope(profile)) }
-  const own: Record<string, unknown> = { store: { get: () => state }, engine, privateScopes: new Map(), scopeGuards: new Map(), group: new Set() }
+  const own: Record<string, unknown> = { store: { get: () => state }, engine, privateScopes: new Map(), scopeGuards: new Map(), group: new Set(), downloads: [] }
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
   return { fake, own, engine, state }
@@ -39,6 +39,16 @@ describe('the private tabs of the normal windows', () => {
     expect(work).not.toBe(mine)
     expect(shell['privateContext']!.call(fake.self, 'work')).toBe(work)
     expect(engine.openEphemeral.mock.calls).toEqual([['main', 'default'], ['main', 'work']])
+  })
+
+  it('refuse web notifications without asking, and ask for the rest', () => {
+    const policies: Array<{ lookup(origin: string, permission: string): string | undefined }> = []
+    const scope = new Proxy({} as Record<string, unknown>, { get: (_t, prop) => (prop === 'setPermissionPolicy' ? (policy: (typeof policies)[number]) => policies.push(policy) : prop === 'then' ? undefined : () => undefined) })
+    const { fake } = leaderWith()
+    Object.assign(fake.self, { engine: { openEphemeral: () => scope } })
+    shell['privateContext']!.call(fake.self, 'default')
+    expect(policies[0]!.lookup('https://a.example', 'notifications')).toBe('deny')
+    expect(policies[0]!.lookup('https://a.example', 'geolocation')).toBeUndefined()
   })
 
   it('are all erased with the last private tab', () => {

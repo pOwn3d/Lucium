@@ -11,6 +11,7 @@ import { api, useSnapshot } from './api'
 import { useWindowScheme } from './card-scheme'
 import { Messages } from './ui/Messages'
 import { lockDocumentDrops } from './surface'
+import './roles.css'
 import './forced-colors.css'
 import './messages.css'
 

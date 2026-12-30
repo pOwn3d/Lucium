@@ -43,4 +43,13 @@ export const ExtensionsFaviconIcon: FC<{ className?: string }> = ({ className = 
   </svg>
 )
 
+/** The icon of the help page, a question mark in a circle: drawn like the two above. */
+export const HelpFaviconIcon: FC<{ className?: string }> = ({ className = '' }) => (
+  <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true" focusable="false">
+    <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1" />
+    <path d="M6 6.2a2 2 0 1 1 2.8 1.8C8.2 8.3 8 8.7 8 9.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <circle cx="8" cy="11.8" r="0.9" fill="currentColor" />
+  </svg>
+)
+
 export default FaviconIcon

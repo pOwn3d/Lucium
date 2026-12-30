@@ -118,8 +118,8 @@ describe('listSources', () => {
     const list = service().listSources()
     const named = (id: string) => list.find((s) => s.id === id)!
     expect(['chrome', 'safari', 'firefox', 'arc'].map((id) => named(id).name)).toEqual(['Google Chrome', 'Safari', 'Firefox', 'Arc'])
-    expect(named('chrome').blurb).toBe('Nous pouvons importer vos signets et votre historique depuis Google Chrome.')
-    expect(named('arc').blurb).toMatch(/^Nous pouvons importer vos espaces, .* depuis Arc\.$/)
+    expect(named('chrome').blurb).toBe('Lucium peut importer vos signets et votre historique depuis Google Chrome.')
+    expect(named('arc').blurb).toMatch(/^Lucium peut importer vos espaces, .* depuis Arc\.$/)
     expect([named('html').name, named('other').name]).toEqual(['Fichier de signets (HTML)', 'Autre navigateur'])
   })
 
@@ -129,7 +129,7 @@ describe('listSources', () => {
       // No folder of applications: no browser is named by the code, each one has the label of its format.
       const bare = service({ applications: [] }).listSources()
       expect(bare.map((s) => s.name)).toEqual(['Navigateur basé sur Chromium', 'Navigateur de macOS', 'Navigateur basé sur Gecko', 'Navigateur à barre latérale', 'Navigateur basé sur Chromium (2)', 'Fichier de signets (HTML)', 'Autre navigateur'])
-      expect(bare[0]!.blurb).toBe('Nous pouvons importer vos signets et votre historique depuis Navigateur basé sur Chromium.')
+      expect(bare[0]!.blurb).toBe('Lucium peut importer vos signets et votre historique depuis Navigateur basé sur Chromium.')
       // With the applications, only the one that is not installed keeps the label.
       expect(service().listSources().find((s) => s.id === 'brave')!.name).toBe('Navigateur basé sur Chromium')
     } finally {
@@ -777,5 +777,12 @@ describe('importing from Zen', () => {
     expect(box.expected).toEqual(['zen-sessions.jsonlz4 ou places.sqlite'])
     box.file = join(home, 'autre.json')
     expect((await svc.run({ ...request(), pick: true })).message).toContain('n’est pas un fichier que cet import sait lire')
+  })
+})
+
+describe('the preview of an import that fills the history', () => {
+  it('says how many old pages will leave it', async () => {
+    const preview = await service({ historyRoom: () => 0 }).preview({ source: 'chrome', categories: ['history'] })
+    expect(preview.details?.join(' ')).toMatch(/sortir/)
   })
 })

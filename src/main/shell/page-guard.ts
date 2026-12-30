@@ -82,7 +82,7 @@ export class PageGuard {
     const settings = this.deps.settings()
     const scriptlets = settings.blockScriptlets && blockerIsOn(settings)
     // The YouTube player rules need the guard on, with the ads switch alone (see blocker.scriptletCalls).
-    const guardOn = scriptlets || settings.reduceFingerprint || adsBlockingOn(settings) || cookieBannersMayAct(settings)
+    const guardOn = scriptlets || settings.reduceFingerprint || settings.sendGpc || adsBlockingOn(settings) || cookieBannersMayAct(settings)
     if (guardOn !== this.guardOn) {
       this.guardOn = guardOn
       this.deps.engine.setPageGuard(guardOn ? (request) => this.planFor(request.pageUrl, request.pageId ?? null) : null)
@@ -125,7 +125,7 @@ export class PageGuard {
     // scriptletCalls keeps the lists' scriptlets behind blockScriptlets, and gives the YouTube player rules on their own (ads switch, YouTube page).
     const scriptlets = this.deps.blocker().scriptletCalls(pageUrl, settings)
     const banner = cookieBannersMayAct(settings) ? this.deps.blocker().bannerTask(pageUrl, settings, pageId) : null
-    return { scriptlets, fingerprint: fingerprintConfigFor(settings, pageUrl, (url) => this.deps.seeds.seedFor(url)), ...(banner ? { banner } : {}) }
+    return { scriptlets, fingerprint: fingerprintConfigFor(settings, pageUrl, (url) => this.deps.seeds.seedFor(url)), ...(banner ? { banner } : {}), ...(settings.sendGpc ? { gpc: true as const } : {}) }
   }
 
   /** Gives one page the WebRTC policy its address calls for. A page never touched while the protection is off is never touched at all. */

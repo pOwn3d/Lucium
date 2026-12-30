@@ -17,6 +17,7 @@ const electron = vi.hoisted(() => {
 vi.mock('electron', () => electron.module as Record<string, unknown>)
 
 const { Browser } = await import('./browser')
+const { tabHistory } = await import('../tab-history-store')
 const { setSessionBackups } = await import('./backups')
 type Method = (this: unknown, ...args: unknown[]) => unknown
 const method = (name: string): Method => (Browser.prototype as unknown as Record<string, Method>)[name]!
@@ -63,6 +64,15 @@ describe('forgetClosedPages', () => {
     const dispatch = vi.fn()
     method('forgetClosedPages').call(shell({ isPrivate: () => false, dispatch, leader: { slept } }), 'work', { host: 'bank.example', subdomains: false })
     expect(slept.forgetPages).toHaveBeenCalledWith({ profileId: 'work', site: { host: 'bank.example', subdomains: false } })
+  })
+
+  it('forgets the hosts held to strict transport security, which record the visits too: all of the profile, or the site and its « www. »', () => {
+    const engine = { forgetStrictHosts: vi.fn(async () => undefined) }
+    const self = shell({ isPrivate: () => false, dispatch: vi.fn(), engine })
+    method('forgetClosedPages').call(self, 'work')
+    expect(engine.forgetStrictHosts).toHaveBeenLastCalledWith('work', undefined)
+    method('forgetClosedPages').call(self, 'work', { host: 'bank.example:8443', subdomains: false })
+    expect(engine.forgetStrictHosts).toHaveBeenLastCalledWith('work', ['bank.example', 'www.bank.example'])
   })
 
   it('touches nothing from a private window, which keeps neither an archive nor copies', () => {
@@ -222,6 +232,16 @@ describe('the history panel names the profile it lists', () => {
     expect(logs.work.putBack).not.toHaveBeenCalled()
     logs.default.putBack.mockReturnValue(false)
     expect(method('putBackHistory').call(self, 'https://a.example/', 'default')).toBe(false)
+  })
+
+  it('takes the page out of the Back / Forward lists kept on the disk too, and lets an undone removal be written again', () => {
+    const { self } = window()
+    const forget = vi.spyOn(tabHistory(), 'forgetUrls')
+    const recall = vi.spyOn(tabHistory(), 'recallUrl')
+    method('forgetHistory').call(self, 'https://a.example/', 'default', true)
+    expect(forget).toHaveBeenCalledWith('default', ['https://a.example/'])
+    method('putBackHistory').call(self, 'https://a.example/', 'default')
+    expect(recall).toHaveBeenCalledWith('default', 'https://a.example/')
   })
 
   describe('and the ranking of the command bar follows', () => {
@@ -392,5 +412,56 @@ describe('the history panel names the profile it lists', () => {
     expect(logs.default.search).not.toHaveBeenCalled()
     expect(method('searchHistory').call(self, '', 10, 'work')).toEqual(['work page'])
     expect(method('searchHistory').call(self, '', 10)).toEqual(['work page'])
+  })
+})
+
+describe('the copies of the icons of sites, on the disk, are a record of visits too', () => {
+  const window = (own: Record<string, unknown> = {}) => {
+    const engine = { forgetStrictHosts: vi.fn(async () => undefined), forgetSiteIcons: vi.fn(async (_profileId: string, _before?: number) => undefined) }
+    const state = createInitialState({ now: 0, newId: () => 'x' })
+    const log = { between: () => [], removeBetween: () => 0, remove: () => true, removeKept: () => true }
+    const self = shell({ isPrivate: () => false, dispatch: vi.fn(), showToast: vi.fn(), store: { get: () => state }, history: { of: () => log }, engine, ...own })
+    // The method under test calls the real one of the class, not the inert stand-in.
+    ;(self as Record<string, unknown>)['forgetSiteIcons'] = (...args: unknown[]) => method('forgetSiteIcons').call(self, ...args)
+    return { engine, self }
+  }
+
+  it('go with the history of the profile, and with that of one site', () => {
+    const { self, engine } = window()
+    method('forgetClosedPages').call(self, 'work')
+    expect(engine.forgetSiteIcons).toHaveBeenLastCalledWith('work', undefined)
+    method('forgetClosedPages').call(self, 'default', { host: 'bank.example', subdomains: false })
+    expect(engine.forgetSiteIcons).toHaveBeenLastCalledWith('default', undefined)
+  })
+
+  it('go with one page forgotten and with a span of the history, even one that holds no page', () => {
+    const { self, engine } = window()
+    method('forgetHistory').call(self, 'https://bank.example/', 'default')
+    method('forgetHistoryRange').call(self, 'hour', 'default')
+    expect(engine.forgetSiteIcons.mock.calls).toEqual([['default', undefined], ['default', undefined]])
+  })
+
+  it('go with the automatic purge, which leaves those saved since its limit', () => {
+    const { self, engine } = window()
+    const settings = { ...createInitialState({ now: 0, newId: () => 'x' }).settings, historyKeepDays: 7 }
+    const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings }
+    ;(self as unknown as { store: unknown }).store = { get: () => state }
+    method('purgeHistory').call(self, 30 * 86_400_000)
+    expect(engine.forgetSiteIcons).toHaveBeenCalledWith('default', 23 * 86_400_000)
+  })
+
+  it('that cannot be erased is logged and said to the person', async () => {
+    const showToast = vi.fn()
+    const { self, engine } = window({ showToast })
+    engine.forgetSiteIcons.mockRejectedValue(new Error('disk gone'))
+    method('forgetClosedPages').call(self, 'work')
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledTimes(1))
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('icons'), expect.any(Error))
+  })
+
+  it('touches nothing from a private window, which has no copy', () => {
+    const { self, engine } = window({ isPrivate: () => true })
+    method('forgetSiteIcons').call(self, 'default')
+    expect(engine.forgetSiteIcons).not.toHaveBeenCalled()
   })
 })

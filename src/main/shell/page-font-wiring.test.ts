@@ -15,7 +15,7 @@ function cssOf(settings: Partial<Settings>, tab: { url: string; private?: boolea
   const base = createInitialState({ now: 0, newId: () => 'x' })
   const boosts = tweakFont ? [cleanBoost({ id: 'b1', host: 'site.example', fontFamily: tweakFont }, () => 'b1')!] : []
   const state = { ...base, tabs: [{ id: 't1', title: 'T', ...tab }] as SidebarState['tabs'], boosts, settings: { ...defaultSettings(), boostsEnabled: true, ...settings } }
-  const page = { applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn() }
+  const page = { documentUrl: () => tab.url, applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn() }
   const fake: ReturnType<typeof fakeBrowser> = fakeBrowser({
     store: { get: () => state },
     pages: new Map([['t1', page]]),

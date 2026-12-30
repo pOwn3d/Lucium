@@ -44,7 +44,7 @@ function fakeSession(persistent: boolean) {
 }
 
 /** The web contents of a tab: no window of its own here, so a question sent to a sheet of the system finds none and is refused. */
-const tabContents = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined }
+const tabContents = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, on: () => undefined }
 
 /** An engine with the real permission handler and none of what the constructor builds; the page of the tab is known under `pageId`. */
 function engineWithPage(pageId: string): Record<string, unknown> {

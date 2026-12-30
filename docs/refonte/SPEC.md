@@ -158,12 +158,13 @@ Chaque composant décrit son anatomie, ses tailles, ses états et son accessibil
 | Variante | Hauteur | Rembourrage | Fond | Texte |
 |---|---|---|---|---|
 | Principal | 28 px | 0 12 px | `--accent` | `--sur-accent`, 13/600 |
-| Secondaire | 28 px | 0 12 px | `--surface-2` + contour 1 px `--ligne` | `--texte`, 13/500 |
+| Secondaire | 28 px | 0 12 px | `--surface-2` + contour 1 px `--ligne` | `--texte`, 13/400 |
 | Danger (principal destructif) | 28 px | 0 12 px | `--danger` | `--sur-danger`, 13/600 |
 | Texte | 24 px | 0 6 px | aucun | `--texte-2` (ou `--danger`), 13/400 |
 | Icône | 24 ou 26 px carré | — | aucun | icône 16 px `--texte-2` |
 | Grand (écran de verrouillage, état vide) | 32 px | 0 14 px | comme principal | |
 
+- Les quatre premières variantes ont les mêmes jetons dans les trois familles de classes (`.lu-btn`, `.button`, `.tk-btn`) ; aucune autre feuille ne les repeint (`src/renderer/button-styles.test.ts`). `.link-button` est le lien d'une phrase : `--accent-text`, 12 px, souligné au survol.
 - **Un seul bouton principal par surface.** Il est à droite, nommé par son action (« Renommer », « Supprimer l'espace »). Jamais « OK », sauf dans un dialogue écrit par une page web.
 - « Annuler » est à gauche du principal. Échap déclenche toujours « Annuler » (ou « Fermer »).
 - Pas de touche dessinée dans un bouton (« ESC », « ↵ »). Les raccourcis apparaissent dans l'info-bulle.
@@ -304,7 +305,7 @@ Rangée 1, l'espace :
 - À droite : un point par espace (8 px, couleur `--espace-glyphe` de chaque espace), cible 14 × 28 px ; le point actif est une capsule de 18 × 8 en `--espace-plein`. Au-delà de **6 espaces**, les points sont remplacés par un compteur « 1 / 10 » qui ouvre la même liste.
 - Balayage à deux doigts, ⌃1…9 et ⌥⌘←/→ inchangés.
 
-Rangée 2, les outils : Archives · Historique · Bibliothèque · Téléchargements (boutons 26 px), un espace flexible, puis **Nouvel espace** (`space-new`, carré en pointillés, distinct du `+` d'onglet).
+Rangée 2, les outils : Bibliothèque (menu : Archive, Historique, Liste de lecture, Fichiers ; quatre boutons jusqu'à la 1.1.30) · Téléchargements (boutons 26 px), un espace flexible, puis **Nouvel espace** (`space-new`, carré en pointillés, distinct du `+` d'onglet).
 
 ### 5.6 Téléchargements, quatre états de l'icône
 | État | Icône | Couleur | Libellé VoiceOver |
@@ -339,6 +340,7 @@ Boutons 28 px, rayon 7, écart 4 px. Chaque bouton a une info-bulle.
 - `lock` 16 px (ou `warning` en `--danger` pour une connexion non sûre), puis le **domaine en 13/600 `--texte`**, puis le chemin en 13/400 `--texte-3`, coupé avec « … ».
 - Repère de zoom « 125 % » à droite dans le champ quand la page n'est pas à 100 % (bouton, remet à 100 %).
 - Clic : ouvre la barre de commandes sur l'adresse.
+- À droite dans le champ, boutons de 24 px : la clé (`key`, en `--accent`, trois minutes après une saisie de mot de passe, sur l'onglet de la saisie), l'étoile (favori : vide en `--texte-2`, pleine en `--accent` ; elle se masque dans « Personnaliser la barre d'outils »), puis Copier. Absents pendant la saisie.
 - La ligne qui affiche l'adresse d'un lien survolé, fixée en bas de fenêtre, est supprimée (il ne s'agit pas de la bande des sites locaux, voir § 18.7). L'adresse d'un lien survolé s'affiche dans une bulle (§ 4.9, mais `--surface` + `--ombre`) en bas à gauche de la page, pendant le survol seulement.
 
 ### 6.3 Variantes
@@ -576,7 +578,7 @@ Aplat `--espace`. Le dégradé est retiré : avec deux couleurs, le contraste do
 ### 18.6 Autres écrans : jetons et composants, pas de redessin
 | Écran | Règle |
 |---|---|
-| Mini-fenêtre | barre 32 px `--surface`, boutons 24 px, rayon 10, `--ombre-grande` ; « Ouvrir dans la fenêtre » en bouton principal |
+| Mini-fenêtre | barre 32 px à la couleur de l'espace (`--fenetre` tant qu'aucun espace n'est connu), boutons 24 px ; choix de l'espace et plateau des téléchargements en `--surface`, `--ligne`, `--ombre` ; tout suit le thème clair ou sombre ; « Ouvrir dans la fenêtre » en bouton principal |
 | Coup d'œil | gabarit de feuille (§ 4.6) sur `--voile`, rayon 12, barre 36 px : domaine, « Ouvrir en onglet » (principal), Fermer ; Échap ferme |
 | Recherche dans la page (⌘F) | barre flottante en haut à droite de la page, `--surface` + `--ombre`, rayon 12 (`--r-grand`) ; champ § 4.2 28 px, compteur « 3 sur 12 » 12 `--texte-2`, boutons ↑ ↓ ×. Aucune correspondance : contour `--danger` + « Aucun résultat » (annoncé par VoiceOver) |
 | Vue d'ensemble des onglets | cartes rayon 10 sur `--fenetre`, titre 12/600 sous la vignette ; carte choisie : fond `--accent-doux` + contour 2 px `--accent` ; clavier : flèches + contour `--focus` |

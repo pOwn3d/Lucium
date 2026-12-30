@@ -104,3 +104,20 @@ describe('cancelling a body nobody wants any more', () => {
     expect(said(warn)).toContain(`could not cancel the body of ${file.url} (end of read): ${BOOM}`)
   })
 })
+
+describe('a body that goes silent', () => {
+  it('ends the transfer instead of waiting for ever', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const root = mkdtempSync(join(tmpdir(), 'lucium-transfer-'))
+    dirs.push(root)
+    const file: TransferFile = { name: 'model.bin', size: 10, sha256: 'a'.repeat(64), url: `https://${ATTACHMENTS_HOST}/x` }
+    await expect(
+      transferFile(file, join(root, 'model.bin'), {
+        fetch: async () => new Response(new ReadableStream({ start: () => undefined }), { status: 200 }),
+        signal: new AbortController().signal,
+        partialDir: join(root, '.partial'),
+        idleMs: 20
+      })
+    ).rejects.toThrow(/nothing received/)
+  })
+})

@@ -54,26 +54,18 @@ afterEach(() => {
 })
 
 describe('the footer of the sidebar', () => {
-  it('has a button for the list of "Lire plus tard" after the archive and before the downloads, named for a screen reader', () => {
+  it('leads to the reading list by « Bibliothèque », before the downloads, named for a screen reader and announced as a menu', () => {
     const markup = footer()
-    const archive = markup.indexOf('footer-archive')
-    const readLater = markup.indexOf('footer-readlater')
-    const downloads = markup.indexOf('footer-downloads')
-    expect(archive).toBeGreaterThan(0)
-    expect(readLater).toBeGreaterThan(archive)
-    expect(downloads).toBeGreaterThan(readLater)
-    expect(markup).toMatch(/<button class="footer-side footer-readlater" data-tip="Lire plus tard" aria-label="Lire plus tard">/)
-  })
-
-  it('says the shortcut of the list in the bubble of the button once the command has one', () => {
-    expect(footer({ keyBindings: { readLaterList: 'CmdOrCtrl+Shift+L' } })).toMatch(/class="footer-side footer-readlater" data-tip="Lire plus tard · [^"]+" aria-label="Lire plus tard · [^"]+"/)
+    const library = markup.indexOf('footer-library')
+    expect(library).toBeGreaterThan(0)
+    expect(markup.indexOf('footer-downloads')).toBeGreaterThan(library)
+    expect(markup).toMatch(/<button class="footer-side footer-library" data-tip="Bibliothèque" aria-label="Bibliothèque" aria-haspopup="menu">/)
   })
 
   it('does not have it in a private window, which keeps no list', () => {
     const markup = footer({ private: true })
-    expect(markup).toContain('footer-archive')
     expect(markup).toContain('footer-downloads')
-    expect(markup).not.toContain('footer-readlater')
+    expect(markup).not.toContain('footer-library')
   })
 })
 

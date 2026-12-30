@@ -1,6 +1,6 @@
 // The hosts that asked for strict transport security (HSTS): on those, a certificate that is not valid is never clicked through, as in the other
 // browsers. Electron's `certificate-error` event does not say whether Chromium holds the host as strict, so what can be known is kept here:
-//  - the top-level domains whose every name is in the preloaded list of Chromium (`.app`, `.dev`, `.bank`…), which never changes for a name;
+//  - the names Chromium preloads as strict, from the copy of its list Lucium carries (main/hsts-preload.ts);
 //  - the hosts a session saw send `Strict-Transport-Security` over a connection whose certificate was valid (`note`), for the time they asked:
 //    the hook of the answers of every session of pages tells them (`noteStrictTransportAnswer`, called by electron-engine-network.ts).
 // A session that keeps its data on disk (a profile, a container) keeps these hosts too, and reads them back at the next launch
@@ -9,15 +9,7 @@
 
 import { createHash } from 'node:crypto'
 import { isRecord } from '@shared/record'
-
-/**
- * Top-level domains preloaded as a whole (with their subdomains) in the HSTS list of Chromium: the registry requires HTTPS for every name. A subset
- * that is certain, not the list of Chromium: single names preloaded there (a bank, a mail service) are known only once they sent the header.
- */
-const PRELOADED_TLDS = new Set([
-  'android', 'app', 'bank', 'boo', 'channel', 'chrome', 'dad', 'day', 'dev', 'eat', 'esq', 'fly', 'foo', 'gle', 'gmail', 'google', 'hangout',
-  'ing', 'insurance', 'meet', 'meme', 'mov', 'new', 'nexus', 'page', 'phd', 'play', 'prof', 'rsvp', 'search', 'youtube', 'zip'
-])
+import { isPreloadedStrictHost } from '../hsts-preload'
 
 /** The longest time a header is believed (a year, the usual value): a bound for a header that asks for centuries. */
 const MAX_AGE_SECONDS = 366 * 24 * 60 * 60
@@ -54,17 +46,14 @@ export function parseStrictTransport(value: string): StrictTransportPolicy | nul
   return maxAge === null ? null : { maxAge, includeSubDomains }
 }
 
-/** A host name HSTS applies to: a name, never an IP address (RFC 6797, 8.3.4). */
+/** The form a host name is compared in: lower case, no final dot. */
+const normalizedHost = (hostname: string): string => hostname.toLowerCase().replace(/\.$/, '')
+
+/** A host name a header can make strict: a name, never an IP address (RFC 6797, 8.3.4). The preload list is not bound by this. */
 function hostOfPolicy(hostname: string): string {
-  const host = hostname.toLowerCase().replace(/\.$/, '')
+  const host = normalizedHost(hostname)
   if (!host || host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return ''
   return host
-}
-
-/** Whether every name under the last label of `hostname` is preloaded as strict in Chromium. */
-export function isPreloadedStrictHost(hostname: string): boolean {
-  const host = hostOfPolicy(hostname)
-  return host !== '' && PRELOADED_TLDS.has(host.slice(host.lastIndexOf('.') + 1))
 }
 
 interface Entry {
@@ -128,9 +117,10 @@ export class StrictTransportHosts {
 
   /** Whether a certificate error on `hostname` may not be clicked through in this session: the name is preloaded, or it (or a parent that covers its subdomains) asked for it. */
   isStrict(session: object, hostname: string): boolean {
+    // The list of Chromium comes first: it holds an IP address (1.0.0.1), which a header never could.
+    if (isPreloadedStrictHost(normalizedHost(hostname))) return true
     const host = hostOfPolicy(hostname)
     if (!host) return false
-    if (isPreloadedStrictHost(host)) return true
     const hosts = this.bySession.get(session)
     if (!hosts) return false
     const labels = host.split('.')
@@ -173,6 +163,14 @@ export class StrictTransportHosts {
       taken++
     }
     return taken
+  }
+
+  /** A site is erased: these names are no longer held. */
+  forgetNames(session: object, names: readonly string[]): void {
+    const hosts = this.bySession.get(session)
+    let gone = false
+    for (const name of names) if (hosts?.delete(keyOf(hostOfPolicy(name)))) gone = true
+    if (gone) this.changed(session)
   }
 
   /** The data of the session is erased: the hosts it held as strict go with it. */

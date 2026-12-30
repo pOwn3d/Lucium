@@ -1,4 +1,4 @@
-// Espaces › Exporter cet espace… / Importer un espace… (the menu bar and the space's menu come here): one space with its tabs, folders and archive passes to
+// Fichier › Importer et exporter › Exporter cet espace… / Importer un espace… (the menu bar and the space's menu come here): one space with its tabs, folders and archive passes to
 // another Mac as a file, sealed with a passphrase if the user wants. Nothing leaves the machine by itself: the user picks where the file is written and
 // which file is read. What the file holds and leaves out is shared/space-transfer.ts; the file itself is main/space-transfer-file.ts.
 

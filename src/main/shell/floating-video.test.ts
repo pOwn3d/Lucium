@@ -112,7 +112,7 @@ function fakeOwner(muted = false) {
   return owner
 }
 
-function setup(place?: ConstructorParameters<typeof FloatingVideo>[0]['place']) {
+function setup(place?: ConstructorParameters<typeof FloatingVideo>[0]['place'], platform: 'darwin' | 'win32' | 'linux' = 'darwin') {
   let listener: ((event: unknown, raw: unknown) => void) | null = null
   const ipc = {
     on: vi.fn((channel: string, handler: (event: unknown, raw: unknown) => void) => {
@@ -124,6 +124,7 @@ function setup(place?: ConstructorParameters<typeof FloatingVideo>[0]['place']) 
   const created: FakeWindow[] = []
   const bars: Array<{ webContents: FakeContents; setBounds: ReturnType<typeof vi.fn> }> = []
   const floating = new FloatingVideo({
+    platform,
     windows: windows as never,
     trusted,
     ipc: ipc as never,
@@ -541,6 +542,17 @@ describe('the end of a floating video', () => {
     await floating.float(owner, 't', fakePage() as never)
     bars[2]!.webContents.emit('before-input-event', { preventDefault: vi.fn() }, { type: 'keyDown', meta: true, key: 'w' })
     expect(owner.broughtBack).not.toHaveBeenCalled()
+  })
+
+  it('off macOS Ctrl+W closes the window, and the Windows key does not', async () => {
+    const { floating, bars } = setup(undefined, 'win32')
+    await floating.float(fakeOwner(), 't', fakePage() as never)
+    const meta = vi.fn()
+    bars[0]!.webContents.emit('before-input-event', { preventDefault: meta }, { type: 'keyDown', meta: true, key: 'w' })
+    expect(meta).not.toHaveBeenCalled()
+    const control = vi.fn()
+    bars[0]!.webContents.emit('before-input-event', { preventDefault: control }, { type: 'keyDown', control: true, key: 'w' })
+    expect(control).toHaveBeenCalled()
   })
 
   it('the close button and ⌘W: the video is paused and its tab shown, its window left where it is', async () => {

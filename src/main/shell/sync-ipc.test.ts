@@ -183,7 +183,8 @@ describe('the folder of the Macs, on the same channel', () => {
       setEnabled: record('setEnabled'),
       chooseFolder: async (choose: () => Promise<string | null>) => record('chooseFolder')(await choose()),
       setPassphrase: record('setPassphrase'),
-      forgetPassphrase: record('forgetPassphrase'),
+      forgetSecret: record('forgetSecret'),
+      setKeepPhrase: record('setKeepPhrase'),
       newIdentity: record('newIdentity'),
       readNow: async () => record('readNow')(),
       retry: async () => record('retry')(),
@@ -201,6 +202,7 @@ describe('the folder of the Macs, on the same channel', () => {
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null },
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' },
       { kind: 'folder-forget' },
+      { kind: 'folder-keep-phrase', on: true },
       { kind: 'folder-new-identity' },
       { kind: 'folder-read' }
     ] as const) expect(await handleSyncRequest(service, request, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW })
@@ -209,14 +211,26 @@ describe('the folder of the Macs, on the same channel', () => {
       ['chooseFolder', '/a/folder'],
       ['setPassphrase', 'a phrase long enough', { create: false }],
       ['setPassphrase', 'a phrase long enough', { create: true }],
-      ['forgetPassphrase'],
+      ['forgetSecret'],
       ['readNow'],
+      ['setKeepPhrase', true],
       ['newIdentity'],
       ['readNow'],
       ['retry']
     ])
     // Nothing of the folder reaches the service of the iPhone.
     expect(asked).toEqual([])
+  })
+
+  it('answers the settled conflicts to the two requests that show them, and says it when one cannot be undone any more', async () => {
+    const { service } = fakeService()
+    const LINES = [{ id: 'left' }]
+    const order: string[] = []
+    const { folder } = fakeFolder({ conflicts: () => LINES, restoreConflict: (id: string) => (order.push(id), id === 'known'), readNow: async () => void order.push('readNow') })
+    expect(await handleSyncRequest(service, { kind: 'folder-conflicts' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, conflicts: LINES })
+    expect(await handleSyncRequest(service, { kind: 'folder-conflict-restore', id: 'known' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, conflicts: LINES })
+    expect(order).toEqual(['known', 'readNow'])
+    expect(await handleSyncRequest(service, { kind: 'folder-conflict-restore', id: 'gone' }, folder)).toEqual({ ok: false, message: t('sync.folder-conflict-gone'), status: STATUS, folder: VIEW })
   })
 
   it('says a short phrase in the person’s words, and never writes the phrase in a log', async () => {

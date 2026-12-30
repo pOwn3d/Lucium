@@ -24,6 +24,7 @@ function pageOf(id: string, keyboard: { in: string | null }) {
     setZoom: vi.fn(),
     applyCss: vi.fn(),
     runScript: vi.fn(),
+    documentUrl: () => '',
     focus: vi.fn()
   }
 }
@@ -67,7 +68,7 @@ function splitWindow() {
     scannedPdfs: () => null,
     pressedOutsidePanel: outside
   })
-  ;(self as unknown as { group: Set<object> }).group = new Set([self])
+  Object.assign(self, { group: new Set([self]), leader: self, heldTabs: new Set() })
   const call = (name: string, ...args: unknown[]) => methods[name]!.call(self, ...args)
   /** ⌘+ (1), ⌘− (-1), ⌘0 (0) as the menu sends them; the zoom is applied once the page has said it is no viewer. */
   const press = async (step: -1 | 0 | 1) => {

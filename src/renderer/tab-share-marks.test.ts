@@ -31,7 +31,7 @@ const label = (): string => t('share-picker.onglet-partage-avec', { site: 'meet.
 const ui: SidebarUi = { selected: new Set(), dragging: new Set(), mark: null, developerHosts: [], containers: [], badges: true, clickRow: noop, menuRow: noop, dragStartRow: noop, dragStartFolder: noop, dragEnd: noop, clearSelection: noop, hoverStart: noop, hoverEnd: noop }
 const PLACES: Array<[string, (info: TabRuntime) => ReactElement]> = [
   ['the row of the tab', (info) => createElement(SidebarUiContext.Provider, { value: ui }, createElement(TabRow, { tab, active: false, inSplit: false, runtime: runtimeOf(info) }))],
-  ['the bar above the page', (info) => createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, badges: true })],
+  ['the bar above the page', (info) => createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false })],
   ['the bar of a pane', (info) => createElement(PaneBar, { tab, runtime: runtimeOf(info), focused: true, style: {}, onSelect: noop, onClose: noop, onExpand: noop })]
 ]
 

@@ -139,3 +139,10 @@ export const offersResume = (download: DownloadInfo, buttons: DownloadButtons): 
 export function resumeAllowed(settings: Pick<Settings, 'downloadPause' | 'downloadResume'>, download: Pick<DownloadInfo, 'recorded'> | undefined, isPrivate: boolean): boolean {
   return settings.downloadPause || (settings.downloadResume && !isPrivate && download?.recorded === true)
 }
+
+/** Whether a download in progress moved its count of bytes and nothing else. */
+export function onlyProgressMoved(before: DownloadInfo, after: DownloadInfo): boolean {
+  if (after.state !== 'progressing') return false
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof DownloadInfo>
+  return [...keys].every((key) => key === 'receivedBytes' || before[key] === after[key])
+}

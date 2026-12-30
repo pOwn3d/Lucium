@@ -36,12 +36,36 @@ export function describeReason(reason: unknown): string {
   return text.length > REASON_MAX_CHARS ? `${text.slice(0, REASON_MAX_CHARS)}…` : text
 }
 
+/**
+ * What the nets hand to the log: an error as an Error, so that the journal of the disk can read where it was thrown without reading a text
+ * (error-journal.ts), anything else as text. The Error is a copy of the message, the stack, the name and the code only: whatever else was hung on the
+ * original (a request, a token) would be printed with it, and reach the log of État de Lucium and its report. Never throws.
+ */
+function logged(reason: unknown): Error | string {
+  try {
+    if (reason instanceof Error) {
+      // The same built-in class, so that the head of the printed stack stays « TypeError: … ».
+      const Kind = [TypeError, RangeError, SyntaxError, ReferenceError].find((kind) => reason instanceof kind) ?? Error
+      const copy = new Kind()
+      for (const key of ['message', 'name', 'code', 'stack'] as const) {
+        const value = (reason as NodeJS.ErrnoException)[key]
+        // Not enumerable: the console then prints the stack alone.
+        if (value !== undefined) Object.defineProperty(copy, key, { value, configurable: true, writable: true, enumerable: false })
+      }
+      return copy
+    }
+  } catch {
+    // A revoked proxy, a getter that throws: `describeReason` says what it can of it.
+  }
+  return describeReason(reason)
+}
+
 /** Writes each unhandled rejection to the log and keeps going. Answers how many were seen so far (for the tests). */
 export function logUnhandledRejections(source: RejectionSource = process, log: (...args: unknown[]) => void = consoleError, uptime: () => number = () => process.uptime()): () => number {
   let seen = 0
   source.on('unhandledRejection', (reason) => {
     seen++
-    if (seen <= REJECTIONS_LOGGED_MAX) log(`[main] a promise was rejected and nothing handled it (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, describeReason(reason))
+    if (seen <= REJECTIONS_LOGGED_MAX) log(`[main] a promise was rejected and nothing handled it (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, logged(reason))
     else if (seen === REJECTIONS_LOGGED_MAX + 1) log(`[main] more than ${REJECTIONS_LOGGED_MAX} unhandled rejections: the next ones are not written`)
   })
   return () => seen
@@ -62,13 +86,13 @@ export function logUncaughtExceptions(source: ExceptionSource = process, log: (.
   let seen = 0
   source.on('uncaughtException', (error) => {
     seen++
-    if (seen <= EXCEPTIONS_LOGGED_MAX) log(`[main] an exception was not caught (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, describeReason(error))
+    if (seen <= EXCEPTIONS_LOGGED_MAX) log(`[main] an exception was not caught (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, logged(error))
     else if (seen === EXCEPTIONS_LOGGED_MAX + 1) log(`[main] more than ${EXCEPTIONS_LOGGED_MAX} uncaught exceptions: the next ones are not written`)
     if (seen !== 1 || !first) return
     try {
       first()
     } catch (failure) {
-      log('[main] the notice of an uncaught exception could not be shown:', describeReason(failure))
+      log('[main] the notice of an uncaught exception could not be shown:', logged(failure))
     }
   })
   return () => seen

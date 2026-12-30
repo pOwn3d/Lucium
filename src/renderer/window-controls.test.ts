@@ -11,6 +11,7 @@ import { sameToolbar, type ToolbarInputs } from '@shared/row-equality'
 import { createInitialState } from '@shared/sidebar'
 import appCss from './App.tsx?raw'
 import controlsCss from './window-controls.css?raw'
+import barCss from './window-menu-bar.css?raw'
 
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, menuAt: [] as unknown[] }))
 vi.mock('./api', () => ({
@@ -78,12 +79,13 @@ describe('whether the buttons of the system lie over the window', () => {
 const tab = (id: string, spaceId = 's'): TabItem => ({ id, spaceId, url: `https://${id}.example/`, title: id, pinned: false, createdAt: 1, lastActiveAt: 2 })
 const runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
 
-/** The window with one tab on screen (two in a split view), its settings changed by `settings`, on `platform`. */
+/** The window with one tab on screen (two in a split view), its settings changed by `settings`, on `platform`. Without the menu bar of Windows unless a test asks for it:
+ * most of this file is about the toolbar under the buttons. */
 function windowWith(settings: Partial<Settings> = {}, flags: { platform?: string; split?: boolean; docked?: boolean } = {}): string {
   const base = createInitialState({ now: 1, newId: () => 'id' })
   const spaceId = base.activeSpaceId
   const splits = flags.split ? [{ id: 'sp', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] } as unknown as SplitView] : []
-  const state = { ...base, tabs: [tab('a', spaceId), tab('b', spaceId)], splits, activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' }, settings: { ...base.settings, ...settings } }
+  const state = { ...base, tabs: [tab('a', spaceId), tab('b', spaceId)], splits, activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' }, settings: { ...base.settings, windowsMenuBar: false, ...settings } }
   holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: flags.platform ?? 'win32', ...(flags.docked ? { windowSidebar: { docked: true } } : {}) } as unknown as UiSnapshot
   return renderToStaticMarkup(createElement(App))
 }
@@ -138,7 +140,7 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
     for (const platform of ['darwin', 'linux', 'win32']) {
       vi.stubGlobal('navigator', overlayApi(false))
       // Linux with its menu bar kept (Settings): the bar stands for the button.
-      const kept = { showMenuBar: true }
+      const kept = { showMenuBar: true, windowsMenuBar: true }
       const markup = windowWith(kept, { platform })
       expect(count(markup, MENU), platform).toBe(0)
       expect(count(markup, 'tb-controls-room'), platform).toBe(0)
@@ -278,5 +280,34 @@ describe('the menu bar drawn in the window', () => {
     expect(count(linux, 'class="window-menu-bar"')).toBe(1)
     expect(linux).toContain('has-menu-bar')
     for (const platform of ['darwin', 'win32']) expect(windowWith({}, { platform }), platform).not.toContain('menu-bar')
+  })
+})
+
+describe('the menu bar of Windows, on the row of the buttons of the system', () => {
+  it('takes the first row: the toolbar under it keeps its whole width, and there is no ☰ and no bare strip', () => {
+    vi.stubGlobal('navigator', overlayApi(true))
+    const markup = windowWith({ windowsMenuBar: true })
+    expect(count(markup, 'class="window-menu-bar"')).toBe(1)
+    expect(markup).toContain('class="stage with-toolbar has-menu-bar"')
+    expect(count(markup, MENU)).toBe(0)
+    expect(count(markup, 'tb-controls-room')).toBe(0)
+    const hidden = windowWith({ windowsMenuBar: true, showToolbar: false })
+    expect(hidden).toContain('class="stage  has-menu-bar"')
+    expect(count(hidden, 'stage-strip')).toBe(0)
+    const split = windowWith({ windowsMenuBar: true, sidebarVisible: false }, { split: true })
+    expect([count(split, MENU), count(split, 'tb-controls-room')]).toEqual([0, 0])
+  })
+
+  it('is there on a new profile, whatever the switch of Linux says', () => {
+    expect(createInitialState({ now: 1, newId: () => 'id' }).settings.windowsMenuBar).toBe(true)
+  })
+
+  it('drags the window, centres its titles and stops short of the buttons', () => {
+    const css = barCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/:root\[data-controls='overlay'\] \.window-menu-bar \{ -webkit-app-region: drag; \}/)
+    expect(css).toMatch(/\.window-menu-bar button \{ -webkit-app-region: no-drag; \}/)
+    expect(css).toMatch(/\.window-menu-bar::before,\s*:root\[data-controls='overlay'\] \.window-menu-bar::after \{ content: ''; flex: 1 1 0; \}/)
+    expect(css).toMatch(/\.window-menu-bar::after \{ min-width: max\(0px, calc\(var\(--controls-w, 0px\) - var\(--card-gap-right, 0px\)\)\); \}/)
+    expect(css).toMatch(/\.window-menu-titles \{ flex: 0 1 auto; \}/)
   })
 })

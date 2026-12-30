@@ -3,7 +3,7 @@
 
 import { leavesToMiniWindow } from '@shared/call-window'
 import { isCardNotice } from '@shared/message-queue'
-import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
+import { Menu, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
@@ -25,7 +25,7 @@ import { visibleTabIds } from '@shared/window-selection'
 import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
 import { runtimeOfTabs } from '@shared/lock'
-import { withSleepingEntries } from '@shared/sleep'
+import { withHeldTabs, withSleepingEntries } from '@shared/sleep'
 import { roundedBounds, type RoundedRoom } from '@shared/rounded-window'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
@@ -42,7 +42,10 @@ import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
+import { focusedContents } from './focused-contents'
 import { scrollMemory } from '../scroll-memory-store'
+import { tabHistory } from '../tab-history-store'
+import { profileRecordsHistory } from '@shared/profiles'
 import { drawnMenus } from './drawn-menu'
 import { Channel } from '@shared/ipc-channels'
 import { showDrawnTemplate } from './drawn-context-menu'
@@ -71,6 +74,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.runtime = runtimeOfTabs(this.runtime, state)
     // A tab that has had no page yet (left asleep at the launch, opened behind) has that entry too: it reads as asleep everywhere, as a tab put to sleep does.
     this.runtime = withSleepingEntries(this.runtime, state.tabs)
+    this.forgetHeld()
+    this.runtime = withHeldTabs(this.runtime, this.leader.heldTabs)
     this.rebuildPagesOfChangedSession(state)
     this.reopened.forget(tabIds)
     // Only the leader holds the lists of the sleeping tabs, and its state names every tab of the group.
@@ -78,7 +83,13 @@ export abstract class BrowserLayout extends BrowserPages {
     // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
     if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
-    if (this.leader === this) scrollMemory().forget(tabIds)
+    // A private window leads a group of its own: its tabs say nothing of which normal tabs are still open.
+    if (this.leader === this && !this.isPrivate()) {
+      scrollMemory().forget(tabIds)
+      // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
+      tabHistory().prune(new Set(this.store.root().get().tabs.map((t) => t.id)), (profileId) => profileRecordsHistory(state.settings, profileId))
+      if (this.downloads.length > 0) this.keepDownloads()
+    }
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
     this.syncCycleWatch()
@@ -372,7 +383,7 @@ export abstract class BrowserLayout extends BrowserPages {
       sideInset: this.cardLeft(sidebarVisible, scaled(side, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(shownPanelWidth({ wanted: dock, windowWidth: width / k, sideWidth: side, margin }), k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: menuBarShown(currentPlatform().facts, settings), lightsOverPage: currentPlatform().facts.trafficLights && !sidebarVisible }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay && !menuBarShown(currentPlatform().facts, settings), split, menuBar: menuBarShown(currentPlatform().facts, settings), lightsOverPage: currentPlatform().facts.trafficLights && !sidebarVisible }), k),
       margin: scaled(margin, k),
       panelHeaderHeight: scaled(this.webPanel ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, k)
     })
@@ -598,6 +609,7 @@ export abstract class BrowserLayout extends BrowserPages {
       scale: this.k(),
       toolbar: state.settings.showToolbar && !overSidebar,
       split: !!active && !!splitFor(state, active.id),
+      menuBar: menuBarShown(platform.facts, state.settings),
       appearance: space ? resolveAppearance(space.theme, this.systemDark) : 'dark',
       privateBar: this.isPrivate()
     })
@@ -634,7 +646,7 @@ export abstract class BrowserLayout extends BrowserPages {
     return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
       ...(asked.menu === undefined ? {} : { index: asked.menu }),
       ...(asked.short ? { short: true } : {}),
-      contents: webContents.getFocusedWebContents(),
+      contents: focusedContents(),
       ...(closed ? { closed } : {}),
       // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
       // Opened from a title of the drawn bar with the keyboard: left without a choice (Escape), the interface takes it back, not the page.
@@ -705,7 +717,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const sidebarRight = this.placement().right
     // The lights keep their size but follow the header of the zoomed sidebar.
     const k = this.k()
-    const at = trafficLightsAt({ sidebarVisible, floating: !sidebarVisible && this.floatVisible, sidebarRight })
+    const at = trafficLightsAt({ sidebarVisible, floating: this.floatVisible && this.sidebarFloats(), sidebarRight })
     return { visible: at.visible, position: { x: scaled(at.position.x, k), y: scaled(at.position.y, k) } }
   }
 
@@ -777,7 +789,7 @@ export abstract class BrowserLayout extends BrowserPages {
     }
 
     // Showing the real sidebar ends the floating one: it must not come back by itself the next time the sidebar is hidden.
-    if (settings.sidebarVisible && this.floatVisible) {
+    if (this.floatVisible && !this.sidebarFloats()) {
       if (this.floatTimer) clearTimeout(this.floatTimer)
       this.floatTimer = null
       this.floatVisible = false
@@ -786,11 +798,11 @@ export abstract class BrowserLayout extends BrowserPages {
     this.syncTrafficLights()
     this.syncControlsOverlay()
     // The view of the floating sidebar lives while the sidebar is hidden, loaded before the pointer reaches the edge; it goes a few minutes after the sidebar is back.
-    this.floating.want(!settings.sidebarVisible)
+    this.floating.want(this.sidebarFloats())
     const floatingView = this.floating.current()
     // Bottom to top over the pages: the floating sidebar, then the layer of panels.
     const onTop: View[] = []
-    if (!settings.sidebarVisible && this.floatVisible && !fullscreenPage) {
+    if (this.floatVisible && !fullscreenPage) {
       const view = this.floating.ensure()
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()

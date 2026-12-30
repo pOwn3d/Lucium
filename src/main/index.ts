@@ -1,16 +1,20 @@
 import { existsSync, realpathSync } from 'node:fs'
+import { BROWSER_WINDOW_MIN } from '@shared/ui-scale'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 // First: how the catalogues of the interface are read, before any module can ask for a text.
 import './catalogues'
 import * as electronModule from 'electron'
-import { app, BrowserWindow, dialog, nativeTheme, powerMonitor, protocol, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, nativeTheme, powerMonitor, protocol, safeStorage, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { sweepStaleCopiesSoon } from './importers/sqlite'
 import { ElectronEngine } from './engine/electron-engine'
 import { setInternalPagesHome } from './engine/internal-pages'
 import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
-import { installErrorLog } from './error-log'
+import { applyProtectedVideos, followProtectedVideos, protectedVideosOff } from './engine/protected-videos'
+import { peekWindowManager } from './shell/window-manager-holder'
+import { errorJournal, JOURNAL_NAME } from './error-journal'
+import { errorLog, installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
@@ -22,16 +26,20 @@ import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
 import { containersNamedBeforeRestore, mayDeleteBackgroundMedia, readSessionCopies, sweepBackgroundMedia } from './shell/background-media-sweep'
 import { removeRetiredFiles } from './retired-files'
-import { followAppIcon, takeAppIconOffForUpdate } from './shell/app-icon'
+import { followAppIcon, loadIcon, takeAppIconOffForUpdate } from './shell/app-icon'
+import { recordKeyring } from './keyring-state'
 import { followAppearance } from './shell/appearance'
 import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
+import { panelWindowBackground } from '@shared/panel-window'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
+import { followWaitingVersion } from './shell/update-look'
 import { FeatureGates } from './shell/feature-gate'
 import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
 import { persistableState } from '@shared/sidebar'
 import { profileRecordsHistory } from '@shared/profiles'
+import { guardOwnSession } from './engine/session-hooks'
 import { SessionWriter, gateWindowMemory, readSession } from './shell/session'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { selectionOfSaved, sessionWindowCount } from '@shared/window-session'
@@ -52,8 +60,9 @@ import { createWindowManager, followDockClicks, openExtensionWindows } from './s
 import { installExternalLinks } from './shell/external-links-wiring'
 import { SpotlightClicks } from './shell/spotlight'
 import { installSpotlight } from './shell/spotlight-wiring'
-import { setKeyPlatform, t } from '@shared/i18n'
-import { platformOf } from '@shared/platform'
+import { applyLanguage, getLanguage, setKeyPlatform, t } from '@shared/i18n'
+import { downloadPageUrl } from '@shared/update-check'
+import { platformOf, autoInstallOn, autoUpdateOn } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
 import { followSpellChecking, holdSpellDictionaries } from './shell/page-commands'
@@ -67,19 +76,26 @@ import { reportPersistenceNotice } from './persistence-notices'
 import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
 import { initScrollMemory } from './scroll-memory-store'
+import { initTabHistory } from './tab-history-store'
+import { initDownloadHistory } from './download-history-store'
 import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
+import { ClockWatch, LAST_SEEN_EVERY_MS, LAST_SEEN_FILE, diskClockIo, setClockWatch } from './shell/clock-watch'
 import { shownState } from './shell/lock-state'
 import { offerableTabCount } from '@shared/session-restore'
 import { SessionBackups, gateBackups, setSessionBackups } from './shell/backups'
 import { configureUserScripts } from './userscripts'
 import { configureNotes } from './notes-store'
 import { BackupFiles } from './backup-store'
-import { logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
+import { noteSkippedCopy, tellSkippedCopy } from './profile-copy-skipped'
+import { liveTokenStore } from './shell/live-tokens-electron'
+import { followLiveTokens } from './shell/live-tokens'
+import { describeReason, logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
 import { setMacFolderSync, setSyncService } from './sync/registry'
+import { guardSyncMemory } from './sync/state-guard'
 import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
 import { SyncStore } from './sync/sync-store'
 import type { SessionHost } from './sync/apply-snapshot'
@@ -90,7 +106,7 @@ import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { KEEP_WINDOWS_MARKER, keepWindowsAsked, takeKeepWindows } from './shell/keep-windows-once'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, setSettingsRestart, SoftwareRestart } from './shell/software-rendering'
-import { noExtensionsFromArgv } from '@shared/launch-flags'
+import { noExtensionsFromArgv, tabsAsleepFromArgv } from '@shared/launch-flags'
 import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
 import { KeptCopies, setKeptCopies } from './kept-copies'
@@ -105,6 +121,8 @@ import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update
 import { currentUpdateSources } from './shell/update-source'
 import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
 import { refuseLaunch, refuseTamperedLaunch } from './launch-refusal'
+import { offerMoveToApplications, runsFromImage } from './shell/applications-folder'
+import { noteStart, noteStarted, offerRecovery, STARTED_AFTER_MS, STARTS_BEFORE_OFFER } from './shell/startup-guard'
 import { checkUnpackedFiles, tamperedMessage } from './unpacked-integrity'
 import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
 import { startDemo } from './shell/demo-answers'
@@ -116,6 +134,7 @@ import { settingsPath } from '@shared/settings-path'
 import { selectionOf } from '@shared/window-selection'
 import { TRAFFIC_LIGHTS } from '@shared/ipc'
 import { localFileUrl } from '@shared/local-documents'
+import { followAppCommands } from './shell/app-command'
 import { openedCommunityFile } from './shell/community-open'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
@@ -179,6 +198,13 @@ try {
   applyGpuChoice({ userDataDir: app.getPath('userData'), app })
 } catch (error) {
   console.error('[gpu] the choice of the graphics card could not be applied:', error)
+}
+
+// « Vidéos protégées » (engine/protected-videos.ts): off, the component updater of the DRM build is stopped, which only a switch set now does.
+try {
+  applyProtectedVideos({ userDataDir: app.getPath('userData'), app, drm: componentsOf(electronModule) !== null })
+} catch (error) {
+  console.error('[widevine] the choice about protected videos could not be applied:', error)
 }
 
 // Big files are fetched in several requests, except when downloads may be resumed after a restart: that needs each file written from its first
@@ -313,10 +339,13 @@ async function main(): Promise<void> {
   // Each piece of main() that owns something to close at the quit has its own `will-quit` handler (the order of the quit flow depends on it): more than the 10 that Node
   // tolerates, which logged a MaxListenersExceededWarning at every launch. These are not a leak (they are installed once), so the limit says how many are expected.
   app.setMaxListeners(WILL_QUIT_LISTENERS_MAX)
-  // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before).
-  installErrorLog()
+  // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before), and where each one came from,
+  // without its message, is kept on the disk for a report after a crash (error-journal.ts). Nothing of it while a private window is open.
+  errorJournal.open({ dir: app.getPath('userData'), root: __dirname, version: app.getVersion(), electron: process.versions.electron ?? '?', quiet: () => (peekWindowManager()?.privateWindows().length ?? 0) > 0 })
+  installErrorLog(errorLog, console, (args, caller) => errorJournal.add(args, caller))
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
+  recordKeyring(process.platform, () => safeStorage.getSelectedStorageBackend())
   // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
   const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
   setRenderingWatch(renderingWatch)
@@ -337,8 +366,8 @@ async function main(): Promise<void> {
   // Before the first window is made: its page keeps the application's own name.
   ElectronEngine.keepApplicationAgentInDefaultSession()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
-  // such module and nothing happens. A test run contacts nobody.
-  if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
+  // such module and nothing happens. A test run contacts nobody, and neither does a person who turned protected videos off.
+  if (!smoke && !demo && !protectedVideosOff()) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
   // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
@@ -346,17 +375,35 @@ async function main(): Promise<void> {
   if (smoke || demo) app.setPath('downloads', join(app.getPath('userData'), 'downloads'))
   
   const statePath = join(app.getPath('userData'), 'state.json')
+  tellSkippedCopy(app.getPath('userData'))
   // The version is given to both: the file says which version wrote it, and the first launch of another version keeps a copy of it before anything
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
+  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
+  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
+  // Before anything of this state is written or exchanged: a state that was not read must not be taken by another device for deletions.
+  const syncGuard = guardSyncMemory({ userData: app.getPath('userData'), store: syncStore, statePath, loaded: loadedState })
   // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
   followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
+  followProtectedVideos(app.getPath('userData'), sharedStore, (line) => console.error(line))
   void readGraphicsCards(app, process.platform, process.arch, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
   const lastRun = noteLaunch(app.getPath('userData'))
+  // When Lucium last ran, so that a clock set ahead does not archive or purge everything at once (shell/clock-watch.ts).
+  if (!smoke && !demo) {
+    const clockWatch = new ClockWatch(diskClockIo(join(app.getPath('userData'), LAST_SEEN_FILE)))
+    setClockWatch(clockWatch)
+    setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)
+    app.on('will-quit', () => clockWatch.note())
+  }
+  // Two starts that never reached a window: the built application asks before it loads anything (shell/startup-guard.ts).
+  const guarded = isBuiltApp() && !smoke && !demo
+  const unfinishedStarts = guarded ? noteStart(app.getPath('userData'), lastRun.abnormal) : 0
+  if (guarded && unfinishedStarts >= STARTS_BEFORE_OFFER) applyLanguage(sharedStore.get().settings, app.getLocale())
+  const recovery = await offerRecovery(unfinishedStarts, { ask: (options) => dialog.showMessageBox(options), copy: (text) => clipboard.writeText(text), dataFolder: app.getPath('userData'), downloadPage: downloadPageUrl(getLanguage()) })
   // What the state no longer names is deleted at this launch only when the state was read, was not written by a later version (which may name what
   // this one does not know), and no set-aside copy of it is kept beside it: otherwise what it named would be taken for unused. The same answer holds
   // for the background media here and the folders of deleted containers below.
@@ -368,7 +415,7 @@ async function main(): Promise<void> {
   const offlineCopies = new OfflineCopies(join(app.getPath('userData'), 'read-later-copies'))
   setOfflineCopies(offlineCopies)
   followReadLater(sharedStore, offlineCopies)
-  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted }, sharedStore.get())
+  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted, fresh: loadedState.fresh }, sharedStore.get())
   // The files of functions that no longer exist (the keys of the online providers of the summary).
   removeRetiredFiles(app.getPath('userData'))
   // The copies of another browser's history that an import cut short left in the temporary folder: up to a gigabyte each. Only those untouched
@@ -383,6 +430,12 @@ async function main(): Promise<void> {
   // Where each tab's page was scrolled to (Réglages › Onglets › Retrouver la position de défilement): a small file, read only when the function is on.
   const scrollPositions = initScrollMemory(join(app.getPath('userData'), 'scroll.json'))
   app.on('will-quit', () => scrollPositions.flush())
+  // The Back / Forward list of each tab, kept for after a relaunch (tab-history-store.ts).
+  const tabPages = initTabHistory(join(app.getPath('userData'), 'tab-history.json'))
+  app.on('will-quit', () => tabPages.flush())
+  // The finished downloads, kept for after a relaunch (download-history-store.ts).
+  const keptDownloads = initDownloadHistory(join(app.getPath('userData'), 'downloads.json'))
+  app.on('will-quit', () => keptDownloads.flush())
   const history = new HistoryBook(app.getPath('userData'), (profileId) => profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)
   // The full-text index of the pages visited (page-index.ts): written only while « Rechercher dans le contenu des pages » is on, and erased as soon as it goes off
   // (not at launch: a state that could not be read starts from the defaults, and must not take the index with it).
@@ -390,7 +443,8 @@ async function main(): Promise<void> {
   setPageIndex(pageIndex)
   followIndexSettings(sharedStore, pageIndex)
   const preload = join(__dirname, '../preload/index.js')
-  const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+  const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, devTools: !isBuiltApp() }
+  guardOwnSession(electronModule.session.defaultSession)
 
   // Settings › Onglets et fenêtres: the windows come back where they were. The first one is placed here, the others once the browser is running.
   const sessionPath = join(app.getPath('userData'), 'windows.json')
@@ -403,14 +457,15 @@ async function main(): Promise<void> {
     width: 1360,
     height: 860,
     ...(restoreWindows && session.main ? session.main : {}),
-    minWidth: 720,
-    minHeight: 480,
+    minWidth: BROWSER_WINDOW_MIN.width,
+    minHeight: BROWSER_WINDOW_MIN.height,
     show: false,
-    backgroundColor: '#17171c',
+    backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
     ...smokeWindowOptions(smoke),
     // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
     ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
     ...platform.browserWindowMenu(),
+    ...platform.windowIcon(() => loadIcon(sharedStore.get().settings.appIcon)),
     webPreferences
   })
   const overlay = new WebContentsView({ webPreferences })
@@ -434,7 +489,7 @@ async function main(): Promise<void> {
   }, passkeys.served)
   // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
   // first profile is made; nothing is written, so the next normal launch loads everything again.
-  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
+  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32') || recovery === 'without-extensions'
   if (withoutExtensions) engine.disableExtensionsForSession()
   // What a previous session left in the temporary folder of downloads (files opened without keeping, files that waited for a place) goes now, and again when the application quits.
   engine.sweepDownloadStaging()
@@ -498,21 +553,15 @@ async function main(): Promise<void> {
   app.on('will-quit', () => lock.stop())
   // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
   // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
-  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
-  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
   // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
-  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
+  followLiveTokens(sharedStore, liveTokenStore)
+  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked(), keepCopy: () => backups.backUp('before-restore').ok }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),
     store: syncStore,
-    // The exchange of the data (docs/synchronisation.md §8).
-    session: {
-      host: syncHost,
-      subscribe: (listener) => sharedStore.subscribe(() => listener()),
-      appVersion: app.getVersion(),
-      stateVersion: STATE_VERSION
-    }
+    // The exchange of the data (docs/synchronisation.md §8). Without it, a device that connects is told `internal` and no mark follows the state.
+    ...(syncGuard.run ? { session: { host: syncHost, subscribe: (listener: () => void) => sharedStore.subscribe(() => listener()), appVersion: app.getVersion(), stateVersion: STATE_VERSION } } : {})
   })
   setSyncService(sync)
   sync.start()
@@ -520,7 +569,7 @@ async function main(): Promise<void> {
   app.on('will-quit', () => void sync.dispose().catch((error: unknown) => console.error('[sync] the door could not be closed at the quit:', error)))
   // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
   // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
-  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()), stateHeld: !syncGuard.run })
   setMacFolderSync(macFolder)
   macFolder.start()
   lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
@@ -578,11 +627,17 @@ async function main(): Promise<void> {
       sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
       front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
     })
-    return allowed && front ? { win: front.win, browser: front.browser } : null
+    const restartLoses = (): boolean => windowManager.privateWindows().length > 0 || windowManager.list().some((w) => w.browser.snapshot().downloads.some((d) => d.state === 'progressing'))
+    return allowed && front ? { win: front.win, browser: front.browser, restartLoses } : null
   }
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
   // window, during a share of a window, or behind the lock (it waits for the next focus).
+  // The version that waits outlives the run: the mark on the sidebar's button and the About window say it until that version runs.
+  followWaitingVersion(store.get().settings.updateNotices.waiting, app.getVersion(), (waiting) => {
+    const { waiting: _before, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+    store.dispatch({ type: 'settings/update', patch: { updateNotices: waiting === null ? memory : { ...memory, waiting } } })
+  })
   if ((!smoke || measuring) && !demo)
     gateAutoUpdate(
       gates,
@@ -726,7 +781,11 @@ async function main(): Promise<void> {
     saveWindows: () => {
       if (sharedStore.get().settings.restoreWindows || keepWindowsAsked(keepWindowsMarker)) sessionWriter.flush()
     },
-    saveScrollPositions: () => scrollPositions.flush(),
+    saveScrollPositions: () => {
+      scrollPositions.flush()
+      tabPages.flush()
+      keptDownloads.flush()
+    },
     copyOnExit: () => void backups.backUp('quit'),
     markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,
@@ -754,6 +813,8 @@ async function main(): Promise<void> {
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
   // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
   // on macOS, the custom icon comes off the bundle.
+  // Downloads and installs with no click (Settings, off by default): read at each use, so that switching it off holds at once.
+  const installsWithoutClick = (): boolean => autoInstallOn(store.get().settings, process.platform)
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
     flush: () =>
@@ -766,19 +827,27 @@ async function main(): Promise<void> {
         log: (line) => console.warn(line)
       }),
     copy: copyProfile,
+    skipped: (reason) => noteSkippedCopy(app.getPath('userData'), reason),
     files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
     takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},
     log: (line) => console.warn(line)
   })
   setUpdateInstaller(
     process.platform === 'win32'
-      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
       : process.platform === 'linux'
         ? linuxInstall.packaging === 'appimage'
-          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
           : null
-        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
+        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate, installsWithoutClick)
   )
+  // Switched off: what Squirrel staged by itself is taken back at once (the installers of Windows and of the AppImage only run while the switch is on).
+  let installedWithoutClick = installsWithoutClick()
+  store.subscribe(() => {
+    const now = installsWithoutClick()
+    if (installedWithoutClick && !now) void updateInstaller()?.dropUnasked?.()
+    installedWithoutClick = now
+  })
   setDebAdviser(process.platform === 'linux' && (linuxInstall.packaging === 'deb' || linuxInstall.packaging === 'rpm') ? createDebAdviser(linuxInstall.packaging, sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
   if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
@@ -787,9 +856,13 @@ async function main(): Promise<void> {
   installUpdateQuitCheck({
     app,
     installer: installerAtQuit,
-    allowed: () => store.get().settings.autoUpdate,
+    allowed: () => autoUpdateOn(store.get().settings, process.platform),
     withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install),
-    remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } }),
+    // A version dropped here was withdrawn: it no longer waits.
+    remember: (dropped) => {
+      const { waiting, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+      store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...memory, ...(waiting !== undefined && waiting !== dropped ? { waiting } : {}), dropped } } })
+    },
     system: () => systemQuit.isActive(),
     confirm: () => {
       quitConfirmed = true
@@ -823,6 +896,16 @@ async function main(): Promise<void> {
       win.setIgnoreMouseEvents(true)
       win.showInactive()
     } else win.show()
+    if (guarded) setTimeout(() => noteStarted(app.getPath('userData')), STARTED_AFTER_MS)
+    if (guarded && process.platform === 'darwin' && runsFromImage(app.getPath('exe'))) {
+      void offerMoveToApplications({
+        ask: (options) => dialog.showMessageBox(win, options),
+        askNow: (options) => dialog.showMessageBoxSync(win, options),
+        move: (conflictHandler) => app.moveToApplicationsFolder({ conflictHandler }),
+        showError: (title, detail) => dialog.showErrorBox(title, detail),
+        log: (line, error) => console.error(line, error)
+      }).catch((error: unknown) => console.error('[applications] cannot offer the move to the Applications folder:', error))
+    }
     if (measuring) console.log(formatMarker({ kind: 'shown', uptimeMs: process.uptime() * 1000 }))
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
     // The state of a more recent version is told in a sheet of the layer of the panels (§ 14), shown once that layer has drawn its first page.
@@ -892,6 +975,10 @@ async function main(): Promise<void> {
   const extensionPaths = withoutExtensions ? [] : [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
   // Before the first page: it waits for these folders (shell/launch-extensions.ts).
   const loadLaunchFolders = holdForLaunchFolders(engine, extensionPaths, (paths) => browser.loadExtensions(paths, (path, error) => console.error(`[extensions] ${path} failed to load:`, error)))
+  // The pages on screen wait for the user after an abnormal exit (one of them may be what brought Lucium down), and when `--tabs-asleep` asks for it.
+  const tabsAsleep = tabsAsleepFromArgv(process.argv, process.platform === 'win32')
+  const holdsPages = tabsAsleep || (lastRun.abnormal && !smoke && !demo)
+  if (holdsPages) browser.holdShownTabs()
   browser.start()
 
   if (restoreWindows) {
@@ -900,18 +987,22 @@ async function main(): Promise<void> {
     windowManager.setName(MAIN_WINDOW_ID, session.mainName)
     browser.setWindowSidebar(session.mainSidebar)
     for (const saved of session.windows) {
-      windowManager.openWindow({ commandBar: false, restore: { bounds: saved.bounds, selection: selectionOfSaved(saved, store.get()), name: saved.name, ...(saved.sidebar ? { sidebar: saved.sidebar } : {}) } })
+      windowManager.openWindow({ commandBar: false, restore: { bounds: saved.bounds, selection: selectionOfSaved(saved, store.get()), name: saved.name, ...(saved.own ? { own: saved.own } : {}), ...(saved.sidebar ? { sidebar: saved.sidebar } : {}), ...(holdsPages ? { held: true as const } : {}) } })
     }
   }
   // Every window shows its tab now (each one's sync gave it its page): the tabs the user keeps alive wake behind, one per site never put to
   // sleep that no window shows (shared/sleep.ts, `tabsToWakeAtLaunch`), the tabs that reload themselves with their countdowns.
-  browser.wakeAtLaunch()
+  if (!tabsAsleep) browser.wakeAtLaunch()
 
   // The links other applications send, the commands by address, the links that wait for the unlocking and a second launch of the program
   // (shell/external-links-wiring.ts): the two functions are held here before the first link is opened.
   const links = installExternalLinks({ browser, store, sharedStore, lock, little, windowManager, focusMain, pendingExternalUrls })
   flushDeferredLinks = links.flushDeferredLinks
   openExternalUrl = links.openExternalUrl
+  // The side buttons of a mouse (Windows and Linux): the window clicked is the one in front.
+  const sideButtons = (window: BrowserWindow) => followAppCommands(window, (to) => windowManager.focused().browser.nav(to))
+  for (const open of BrowserWindow.getAllWindows()) sideButtons(open)
+  app.on('browser-window-created', (_event, created) => sideButtons(created))
   links.listen()
   openSpotlightClicks()
   // A click on the icon of the Dock brings the last window back, or the main window put away (shell/windows-wiring.ts).
@@ -944,6 +1035,9 @@ async function main(): Promise<void> {
 if (primaryInstance) {
   main().catch((error: unknown) => {
     console.error('[main] fatal:', error)
+    const text = describeReason(error)
+    // Launched from the Dock, the application would otherwise not open and say nothing. Not in a test, where nobody closes the box.
+    if (!smoke) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), JOURNAL_NAME), reason: text.slice(0, 300) }))
     app.exit(1)
   })
 }

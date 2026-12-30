@@ -241,10 +241,10 @@ export const CALL_COMMANDS: Readonly<Record<'close' | 'swallow' | 'pass', readon
   ],
   pass: [
     'lockNow', 'closeWindow',
-    'newTab', 'newWindow', 'reopenWindow', 'blankWindow', 'privateWindow', 'newPrivateTab', 'guestWindow', 'newLittleArc', 'restoreClosed', 'openLocation',
+    'newTab', 'newWindow', 'reopenWindow', 'blankWindow', 'privateWindow', 'newPrivateTab', 'guestWindow', 'newLittleArc', 'restoreClosed', 'openLocation', 'openFile',
     'newProfile', 'importData', 'sessions', 'saveSession',
     'savePage', 'savePdfSource', 'saveMarkdown', 'exportMarkdown', 'print', 'captureRegion', 'captureVisible', 'captureFull', 'capturePortrait', 'share',
-    'qrCode', 'jsonFormatter', 'watchPage', 'translatePage', 'translateText', 'readLaterList', 'passwords', 'fillPassword', 'bookmarkAdd', 'bookmarkList', 'openAsApp', 'notes', 'newNote',
+    'qrCode', 'jsonFormatter', 'watchPage', 'translatePage', 'translateText', 'readLaterList', 'passwords', 'fillPassword', 'favorite', 'bookmarkAdd', 'bookmarkList', 'openAsApp', 'notes', 'newNote',
     'copyUrl', 'copyUrlMarkdown', 'copyUrlQuote', 'find', 'findNext', 'findPrevious', 'findReplace', 'caretBrowsing', 'useSelectionToFind', 'jumpToSelection',
     'toggleSidebar', 'dockSidebar', 'toggleToolbar', 'toggleCompact', 'stop', 'zoomReset', 'zoomIn', 'zoomOut', 'readerMode', 'collapsePinned',
     'addSplit', 'separateSplit', 'expandSplit', 'scrollSync', 'batterySaver',

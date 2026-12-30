@@ -70,10 +70,10 @@ describe('what the card of a tab offers', () => {
     expect(commands(fixture(['pin'], { tabCard: false }).s, fixture(['pin']).b).entries).toBeNull()
   })
 
-  it('leaves out what does not apply: no sound to cut, no page to reload, nothing to archive on a pinned tab', () => {
-    const { s, b } = fixture(['mute', 'reload', 'archive'])
-    expect(commands(s, b, { livePageIds: () => [] }).ids).toEqual(['archive', 'close'])
-    expect(commands(run(s, { type: 'tab/pin', id: b }), b).ids).toEqual(['reload', 'close'])
+  it('leaves out what does not apply: no sound to cut, no page to reload', () => {
+    const { s, b } = fixture(['mute', 'reload', 'duplicate'])
+    expect(commands(s, b, { livePageIds: () => [] }).ids).toEqual(['duplicate', 'close'])
+    expect(commands(run(s, { type: 'tab/pin', id: b }), b).ids).toEqual(['reload', 'duplicate', 'close'])
   })
 
   it('offers to wake a sleeping tab and to thaw a frozen one in place of « Mettre en veille »', () => {

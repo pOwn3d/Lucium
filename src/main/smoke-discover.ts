@@ -63,7 +63,7 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     const help = Menu.getApplicationMenu()?.items.find((item) => item.role === 'help')
     const entry: MenuItem | undefined = help?.submenu?.items.find((item) => item.label === t('discover.titre'))
     check('menu: Aide has « Découvrir Lucium »', entry !== undefined, help?.submenu?.items.map((item) => item.label).join(' | '))
-    check('menu: it comes right after « Premiers pas »', help?.submenu?.items.findIndex((item) => item.label === t('discover.titre')) === 1)
+    check('menu: it is the first entry', help?.submenu?.items.findIndex((item) => item.label === t('discover.titre')) === 0)
     // A focus ring is only drawn in the application the keyboard goes to: it is brought forward before the panel is asked for (the panel then takes the focus itself).
     app.focus({ steal: true })
     win.focus()

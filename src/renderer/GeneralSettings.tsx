@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { uiScaleSteps } from '@shared/ui-scale'
-import { autoUpdateKey } from '@shared/platform'
+import { autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
 import { MIN_FONT_SIZES } from '@shared/min-font-size'
@@ -36,8 +36,11 @@ export function DefaultBrowserRow() {
       void api()
         .defaultBrowser()
         .then((value) => live && setIsDefault(value))
-        // The answer stays unknown and the button is not drawn: the log says why.
-        .catch((error: unknown) => console.warn('[settings] whether Lucium is the default browser could not be read:', error))
+        // The answer stays unknown: the row says so and offers the button anyway, and the log says why.
+        .catch((error: unknown) => {
+          console.warn('[settings] whether Lucium is the default browser could not be read:', error)
+          if (live) setIsDefault(null)
+        })
     ask()
     // Windows leaves the choice to its own Settings: ask again when the user comes back from there.
     window.addEventListener('focus', ask)
@@ -53,6 +56,7 @@ export function DefaultBrowserRow() {
       .setDefaultBrowser()
       .then((outcome) => {
         if (outcome === 'failed') setDefaultNote(t('general-settings.navigateur-par-defaut-echec'))
+        else if (outcome === 'failed-appimage') setDefaultNote(t('app.appimage-pas-navigateur-par-defaut'))
         else if (outcome === 'system-settings') setDefaultNote(t('general-settings.navigateur-par-defaut-parametres'))
         return api().defaultBrowser().then(setIsDefault)
       })
@@ -117,6 +121,18 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
           hint={t('settings.lucium-verifie-chaque-jour-s-il-existe-une')} more={t('settings.lucium-cherche-une-nouvelle-version-au')}
           checked={settings.autoUpdate}
           onChange={(autoUpdate) => update({ autoUpdate })}
+        />
+      )}
+      {/* Where Lucium installs the update itself: not the Store, not a package, not a copy with no update path. Off by default. */}
+      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && snapshot.updatesByStore !== true && (
+        <Check
+          sub
+          settingKey="autoInstallUpdates"
+          label={t('settings.installer-les-mises-a-jour-sans-clic')}
+          hint={t('settings.installer-les-mises-a-jour-sans-clic-aide')}
+          disabled={!autoUpdateOn(settings, snapshot.platform)}
+          checked={settings.autoInstallUpdates}
+          onChange={(autoInstallUpdates) => update({ autoInstallUpdates })}
         />
       )}
       {/* The choice exists only in a build that carries a test address: the setting picks between the two sealed addresses, never names one. */}

@@ -6,6 +6,7 @@
 import { MEDIA_LICENSES, SUBDOMAINS, cookieBelongsToSite, erasesMediaLicenses, parseSiteHost, siteOrigins, type EngineSiteDataType, type SiteDataResult } from '@shared/site-data'
 import { t } from '@shared/i18n'
 import { listStorageHosts, type StorageHosts } from './storage-hosts'
+import { strictTransportStore } from './strict-transport-store'
 import type { SiteDataEngineRequest } from './types'
 
 /** The part of an Electron `Session` this module uses. */
@@ -28,8 +29,9 @@ export interface SessionLike {
  * The origins of the extensions loaded in one profile, to keep out of a whole-profile erasure. The engine keys its loaded
  * extensions as `<profile>:<extension id>`: that key is not an origin, and a wrong exclusion protects nothing.
  */
-export function profileExtensionOrigins(loaded: ReadonlyMap<string, { id: string }>, profileId: string): string[] {
-  return [...loaded].filter(([key]) => key.startsWith(`${profileId}:`)).map(([, info]) => `chrome-extension://${info.id}`)
+export function profileExtensionOrigins(loaded: ReadonlyMap<string, { id: string }>, profileId: string, known: readonly string[] = []): string[] {
+  const running = [...loaded].filter(([key]) => key.startsWith(`${profileId}:`)).map(([, info]) => info.id)
+  return [...new Set([...running, ...known])].map((id) => `chrome-extension://${id}`)
 }
 
 /** Origins are the only filter the storage erasures accept: refuse an empty list (it could mean "everything") and anything that is not a web origin. */
@@ -166,6 +168,8 @@ export async function eraseSiteData(ses: SessionLike, request: SiteDataEngineReq
       results.push({ type, ok: false, error: errorText(error) })
     }
   }
+  // The record of hosts held to strict transport security lists the sites visited: the erased one leaves it, with its « www. » and known subdomains.
+  if (request.types.includes('cookies')) strictTransportStore.forgetNames(ses, [site.hostname, `www.${site.hostname}`, ...origins.map((origin) => new URL(origin).hostname)])
   if (erasesMediaLicenses(request.types)) results.push(await eraseMediaLicenses(ses, origins))
   if (subdomains) results.push(subdomains)
   return results

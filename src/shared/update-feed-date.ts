@@ -95,6 +95,22 @@ export function cleanFeedDates(raw: unknown): FeedDates {
   return kept
 }
 
+const CHANNEL_HOSTS: ReadonlySet<string> = new Set(['lucium.app', 'test.lucium.app'])
+
+/** Whether the download the feed names is on the site of another public channel than the address it was read at (publish-update.ts, `PUBLIC_CHANNELS`). */
+export function crossChannel(feed: Record<string, unknown>, address: string): boolean {
+  const releases = feed['releases']
+  if (!URL.canParse(address.trim()) || !Array.isArray(releases)) return false
+  const from = new URL(address.trim()).hostname
+  if (!CHANNEL_HOSTS.has(from)) return false
+  return releases.some((release) => {
+    const url = (release as { updateTo?: { url?: unknown } } | null)?.updateTo?.url
+    if (typeof url !== 'string' || !URL.canParse(url)) return false
+    const host = new URL(url).hostname
+    return host !== from && CHANNEL_HOSTS.has(host)
+  })
+}
+
 /** What the rule decided: the answer the rest of the check reads, the memory to keep, and — when the feed was refused — what to write to the log. */
 export interface FeedFreshness {
   answer: FeedAnswer
@@ -122,6 +138,8 @@ export function judgeFeedDate(answer: FeedAnswer, address: string, running: Feed
   const file = feed as Record<string, unknown>
   const identity = readFeedIdentity(file, running)
   if (!identity.ok) return unchanged
+  // The test channel and the stable one sign with the same key: a feed whose download is on the other channel's site is not this channel's.
+  if (crossChannel(file, address)) return { answer: { ok: false, reason: t('update-check.le-flux-de-mises-a-jour-n-est-pas-lisible') }, memory, changed: false, refusal: 'the feed served at this address is the one of the other channel' }
   const date = readFeedDate(file)
   if (date.kind !== 'date') {
     if (identity.legacy) return unchanged

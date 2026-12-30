@@ -115,20 +115,20 @@ describe('where the presets are drawn', () => {
 })
 
 describe('the notice of a choice', () => {
-  it('counts the rows the page keeps in « Plus de réglages »: two of four for the protection « Standard », GPC and the copied links', async () => {
+  it('counts the rows the page keeps in « Plus de réglages »: three of five for the protection « Standard », the third-party cookies, GPC and the copied links', async () => {
     const window = await open('#protection')
     const row = presetRow(window, 'protectionLevel')
     await click(row.querySelector('[role="radio"][data-option="standard"]')!)
     expect(written()).toEqual([PROTECTION_OF_EARLIER_PROFILES])
-    expect(notice(row)).toBe(frenchSpaces('4 réglages ont changé, dont 2 dans « Plus de réglages ».Annuler'))
+    expect(notice(row)).toBe(frenchSpaces('5 réglages ont changé, dont 3 dans « Plus de réglages ».Annuler'))
   })
 
   it('counts two of three for « Stricte »: the mode and the extended rules wait, the fingerprint is under the level', async () => {
     const window = await open('#protection')
     const row = presetRow(window, 'protectionLevel')
     await click(row.querySelector('[role="radio"][data-option="stricte"]')!)
-    expect(written()).toEqual([{ blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true }])
-    expect(notice(row)).toBe(frenchSpaces('3 réglages ont changé, dont 2 dans « Plus de réglages ».Annuler'))
+    expect(written()).toEqual([{ blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true, blockPings: true, trimReferer: true }])
+    expect(notice(row)).toBe(frenchSpaces('5 réglages ont changé, dont 4 dans « Plus de réglages ».Annuler'))
   })
 
   it('counts the one switch that waits in the fold, and not the row the preset stands for, which it shows itself', async () => {

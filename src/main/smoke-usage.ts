@@ -45,7 +45,7 @@ const NEW_COMMANDS: Array<[id: string, key: MessageKey]> = [
   ['reloadAll', 'menu.actualiser-tous-les-onglets-de-tous-les-espaces'],
   ['clearHistory', 'menu.effacer-l-historique-de-navigation'],
   ['importData', 'menu.importer-depuis-un-autre-navigateur'],
-  ['taskManager', 'menu.ouvrir-le-gestionnaire-de-taches'],
+  ['taskManager', 'menu.gestionnaire-de-taches'],
   ['addExtension', 'menu.ajouter-une-extension'],
   ['manageExtensions', 'menu.gerer-les-extensions'],
   ['nameWindow', 'menu.nommer-la-fenetre']
@@ -599,6 +599,9 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
     await section('interface size', async () => {
       // The width the checks below multiply: one process runs the whole chain, and a suite before this one may have left another.
       patch({ uiScale: 100, sidebarWidth: SIDEBAR_WIDTH_DEFAULT })
+      // The window too: under 900 CSS pixels (1350 points at 150 %) the sidebar is drawn at its narrowest, and `navigation` leaves 1280 behind.
+      const boundsBefore = win.getBounds()
+      win.setBounds({ ...boundsBefore, width: 1680, height: 888 })
       const page = await openTab('/size')
       browser.dispatch({ type: 'tab/select', id: page.id })
       await sleep(500)
@@ -625,7 +628,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
         const s = m.stage
         const err = v && s ? [v.x - s.x * k, v.y - s.y * k, v.width - s.width * k, v.height - s.height * k].map((n) => Math.round(n * 10) / 10) : null
         check(`size: ${percent} % the page card sits where the zoomed interface draws it (to within 2 or 3 points)`, !!err && err.every((n, i) => Math.abs(n) <= (i === 1 || i === 3 ? 3 : 2)), JSON.stringify({ err, view: v, stage: s }))
-        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - SIDEBAR_WIDTH_DEFAULT * k) <= 1 && Math.abs(v.x - Math.round(SIDEBAR_WIDTH_DEFAULT * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
+        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - SIDEBAR_WIDTH_DEFAULT * k) <= 1 && Math.abs(v.x - Math.round(SIDEBAR_WIDTH_DEFAULT * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x, window: win.getContentBounds().width }))
         const lights = browser.trafficLights().position
         check(`size: ${percent} % the traffic lights follow the header`, lights.x === Math.round(baseline.lights.x * k) && lights.y === Math.round(baseline.lights.y * k), JSON.stringify(lights))
         // The find panel: the layer is placed from the scaled constants, the panel inside it is zoomed with the surface.
@@ -676,6 +679,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       browser.dispatch({ type: 'settings/update', patch: { uiScale: 9999 } })
       check('size: a value out of range is brought to 200 %, and a value that is not a number to 100 %', settings().uiScale === 200 && ((): boolean => { browser.dispatch({ type: 'settings/update', patch: { uiScale: 'grand' as unknown as number } }); return settings().uiScale === 100 })())
       await waitFor(() => Math.abs(win.webContents.getZoomFactor() - 1) < 0.001)
+      win.setBounds(boundsBefore)
     })
   } finally {
     console.warn = realWarn

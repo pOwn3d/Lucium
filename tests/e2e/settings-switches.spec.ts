@@ -27,6 +27,7 @@ const INVERTED: Record<string, string> = {
 
 /** Switches that are greyed out with the settings of a new profile, and what they wait for. Any other switch found greyed out fails its test. */
 const GREYED_OUT: Record<string, string> = {
+  autoInstallUpdates: 'waits for the automatic look for updates, off by default on Windows and Linux (windowsAutoUpdate)',
   fingerprintStrict: 'waits for the protection against fingerprinting to be on',
   fingerprintGenericLocale: 'waits for the strict mode of the protection against fingerprinting (reduceFingerprint, fingerprintStrict)',
   roundedWindowFullscreen: 'waits for the window of a rounded size to be on (roundedWindow)',

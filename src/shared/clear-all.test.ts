@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLEAR_ALL_KEEP_MAX, CLEAR_ALL_STORAGE_TYPES, clearAllChoices, clearAllPrompt, identityActions, cleanClearAllKeep, keptOrigins, profilesToClear, spareKept } from './clear-all'
-import { setLanguage } from './i18n'
+import { setLanguage, t } from './i18n'
 import { frenchSpaces } from './french-typography'
 import { createInitialState, reduce, type Action } from './sidebar'
 import type { CookieEntry } from './cookies'
@@ -91,9 +91,21 @@ describe('the confirmation', () => {
     expect(identity.message).toBe(frenchSpaces('Nouvelle identité ?'))
     expect(identity.detail).toContain('se ferment')
     expect(identity.detail).not.toContain('s’actualisent')
-    // A new identity also removes the copies of the state that can no longer be read; « tout effacer » keeps them.
-    expect(identity.detail).toContain('illisibles')
-    expect(clearAllPrompt(single, 'default', 'everything').detail).not.toContain('illisibles')
+    // Both empty the archive and remove the copies of the state that can no longer be read, and say that nothing restores them.
+    for (const kind of ['everything', 'identity'] as const) {
+      const { detail } = clearAllPrompt(single, 'default', kind)
+      expect(detail).toContain('illisibles')
+      expect(detail).toContain('L’archive des onglets fermés est effacée')
+      expect(detail).toContain('ces copies ne pourront plus les restaurer')
+    }
+  })
+
+  it('says what becomes of the settings of the sites: they go with the only profile, they stay for the others', () => {
+    for (const kind of ['everything', 'identity'] as const) {
+      expect(clearAllPrompt(single, 'default', kind).detail).toContain(t('clear-all.reglages-des-sites-effaces'))
+      expect(clearAllPrompt(sparing(single, ['a.org']), 'default', kind).detail).toContain(t('clear-all.reglages-des-sites-effaces-sauf'))
+      expect(clearAllPrompt(several, 'travail', kind).detail).toContain(t('clear-all.ce-qui-reste'))
+    }
   })
 })
 

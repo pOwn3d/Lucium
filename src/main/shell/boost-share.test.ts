@@ -147,7 +147,7 @@ describe('importing a Tweak from a file', () => {
     expect(w.log.previews[0]!.detail).toContain('Elle sera installée désactivée')
     expect(w.log.dispatched.map((a) => a.type)).toEqual(['boost/import'])
     expect(w.state.boosts).toEqual([
-      { id: 'import-1', name: 'Avec script', host: 'example.com', enabled: false, css: BOOST.css, js: 'document.title = "x"', jsEnabled: false, zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT, fontFamily: 'inter', textCase: 'upper', invert: true }
+      { id: 'import-1', name: 'Avec script', host: 'example.com', enabled: false, css: BOOST.css, js: 'document.title = "x"', jsEnabled: false, foreignScript: true, zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT, fontFamily: 'inter', textCase: 'upper', invert: true }
     ])
     expect(w.log.toasts).toEqual([frenchSpaces('Retouche « Avec script » installée, désactivée : activez-la quand vous l’avez lue · JavaScript désactivé')])
   })

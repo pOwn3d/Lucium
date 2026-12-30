@@ -10,16 +10,21 @@
 // - §7 abuse 3: a file whose sequence is below the last one taken from that Mac is « an old version » and nothing of it is taken; a file under this Mac's own name with a
 //   sequence above the last one this Mac wrote is a clone (a copied profile that kept the identity): this Mac stops writing and says so. The identifier is sealed by the
 //   keychain (secret-box.ts): a profile copied to another Mac does not bring it, and that Mac reads and writes nothing until the person asks for a new identity.
-// - §5.6: the passphrase is in memory only (decision Q2), forgotten at the lock and at the quit; never in sync.json, a status, a log line or an error message. A Mac writes
+// - §5.6: the passphrase is in memory, forgotten at the lock and at the quit; never in a status, a log line or an error message. It reaches the disk only when the person turned
+//   « keep the phrase » on (OFF by default, decision of 28 December 2026): then it is sealed by the keychain (secret-box.ts) in sync.json, only once it opened the group, read back
+//   after a launch or an unlock, and dropped when the switch goes off, the person forgets the phrase or leaves the group. A Mac writes
 //   only once its phrase has opened a file of the group (one of another Mac, or its own), or when the person creates the group in an empty folder: a typo does not make a
 //   second group that hears nobody.
 // - The pairing code (docs/synchronisation.md §33.5, folder-code.ts), drawn by Lucium, and the phrase the person typed with it seal the group together (`folderSecret`); both are
-//   held like the passphrase in memory only: never in sync.json, a status, a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
+//   held like the passphrase: never in clear in sync.json, and never in a status, a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
 //   down the page, not a person who holds a copy of a file: that is the 128 bits' business).
 // - The scrypt of a file (≈ 0.3 s, 128 MiB) is paid only when its bytes changed since the last reading, one file at a time.
 // - Every change of the state goes through the patch of the synchronisation (`sync/apply`, the reducer), as for a session with the iPhone.
 
-import type { FolderFileReport, FolderFileState, FolderStatus, FolderView } from '@shared/sync-ipc'
+import { addToJournal, removeFromJournal, settleConflicts, type SettledConflict } from '@shared/sync-conflicts'
+import type { FolderConflict, FolderFileReport, FolderFileState, FolderStatus, FolderView } from '@shared/sync-ipc'
+import { removesOthers, withRestored } from '@shared/sync-restore'
+import type { SyncSnapshot } from '@shared/sync-snapshot'
 import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, opendirSync, openSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -36,6 +41,7 @@ import type { MarkBook } from './marks'
 import type { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
 import { commonCategories } from './session'
+import { buildPatch, patchIsEmpty } from './patch'
 import { snapshotOf, trackedViewOf, withheldSpaces } from './state-view'
 import type { SyncStore } from './sync-store'
 import { MarkTracker, TRACK_DELAY_MS } from './sync-tracker'
@@ -57,8 +63,8 @@ export const MAX_FOLDER_FAILURES = 3
 const ID_BYTES = 16
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-/** Why a request about the code is refused; the page says it in words (`sync.folder-code-error.<kind>`), none of which holds a code. */
-export type FolderCodeProblem = 'invalid' | 'locked' | 'not-empty' | 'held' | 'no-group'
+/** Why a request about the code, or about a conflict that cannot be undone any more, is refused; the page says it in words (`sync.folder-code-error.<kind>`), none of which holds a code. */
+export type FolderCodeProblem = 'invalid' | 'locked' | 'not-empty' | 'held' | 'no-group' | 'conflict-gone'
 export class FolderCodeError extends Error {
   constructor(readonly kind: FolderCodeProblem) {
     super(kind)
@@ -164,8 +170,8 @@ const realTimers: FolderTimers = {
 }
 
 export interface MacFolderPorts {
-  store: Pick<SyncStore, 'macFolder' | 'setMacFolderEnabled' | 'setMacFolderPath' | 'setMacFolderIdentity' | 'recordMacFolderWritten' | 'recordMacFolderSeen'>
-  /** Seals the identifier of this Mac for the folder (safeStorage on the Mac). */
+  store: Pick<SyncStore, 'macFolder' | 'setMacFolderEnabled' | 'setMacFolderKeepPhrase' | 'setMacFolderSecret' | 'setMacFolderPath' | 'setMacFolderIdentity' | 'recordMacFolderWritten' | 'recordMacFolderSeen'>
+  /** Seals the identifier of this Mac for the folder, and the phrase when the person asks to keep it (safeStorage on the Mac). */
   box: SecretBox
   /** The state of the normal windows; `apply` writes the patch of the synchronisation. */
   host: SessionHost
@@ -174,6 +180,8 @@ export interface MacFolderPorts {
   /** The book of marks of the folder (`mac-folder-marks.json`): its own, not the one of the iPhone. */
   marks: MarkStore
   bases: BaseStore
+  /** The state of this run is not one to exchange (state-guard.ts): nothing is read or written, and no mark follows it. */
+  stateHeld?: boolean
   deviceName: () => string
   now: () => number
   fs?: FolderFs
@@ -186,13 +194,31 @@ export interface MacFolderPorts {
   limits?: Partial<MacSyncLimits>
 }
 
+/** What is sealed to keep the group's secret: the code and its phrase, or the phrase of a group that has no code. */
+type HeldSecret = { code: string; phrase: string | null } | { code: null; passphrase: string }
+
+/** The secret a sealed text holds. Throws on anything else: what the keychain gives back is read like any other input. */
+function readHeldSecret(text: string): { passphrase: string; code: string | null; phrase: string | null } {
+  const held = JSON.parse(text) as Record<string, unknown>
+  const { code, phrase, passphrase } = held
+  if (typeof code === 'string' && readFolderCode(code) === code && (phrase === null || typeof phrase === 'string')) {
+    return { passphrase: folderSecret(code, phrase === null ? null : checkMacSyncPassphrase(phrase)), code, phrase }
+  }
+  if (code === null && typeof passphrase === 'string') return { passphrase: checkMacSyncPassphrase(passphrase), code: null, phrase: null }
+  throw new Error('the sealed secret is not one')
+}
+
 const sha = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
 
 /** A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it. */
 const failureCode = (error: unknown): string => (error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error))
 
 /** Why opening a file failed, as the state of the file. The error's message is never kept: it may name a path, and a state is what the page shows. */
-const stateOfError = (error: unknown): FolderFileState => (error instanceof MacSyncError && error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable')
+const stateOfError = (error: unknown): FolderFileState => {
+  if (!(error instanceof MacSyncError)) return 'unreadable'
+  if (error.newer) return 'newer'
+  return error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable'
+}
 
 export class MacFolderSync {
   private readonly fs: FolderFs
@@ -224,11 +250,23 @@ export class MacFolderSync {
   private running: Promise<FolderStatus> | null = null
   /** The identifier that cannot be opened was said in the log (once, not at every reading). */
   private unreadableSaid = false
+  /** The secret the keychain holds sealed, as it was before sealing: an unchanged one is not sealed again at every reading. */
+  private sealedText: string | null = null
+  /** A sealed secret that cannot be opened was said in the log (once, not at every reading). */
+  private secretSaid = false
   private again = false
   /** Readings that failed in a row (card 2019); a reading that goes through, another folder or phrase, or the switch starts again from zero. */
   private failures = 0
   private last: FolderStatus = emptyStatus('off', null)
-  private lastConflicts: FolderView['lastConflicts'] = null
+  /**
+   * The changes that crossed and were settled, with the value set aside (« Comparer », « Rétablir »). In memory only: they hold titles and addresses, and nothing more is
+   * written on this Mac for them.
+   */
+  private journal: SettledConflict[] = []
+  /** The name each other Mac gives itself, by the line of the journal it is in. */
+  private readonly conflictFrom = new Map<string, string>()
+  /** Per Mac, how many entities of the file it last wrote are dated too far ahead of this clock to be taken. Kept as long as the file is. */
+  private readonly ahead = new Map<string, number>()
   /** The files opened only to be named (`describe`), by the hash of their bytes. */
   private readonly listed = new Map<string, { hash: string; report: FolderFileReport }>()
 
@@ -245,21 +283,69 @@ export class MacFolderSync {
     return this.passphrase !== null
   }
 
+  /** Whether the switch is on; the keychain is not asked. */
+  isOn(): boolean {
+    return this.ports.store.macFolder().enabled
+  }
+
   /** What the page of the settings draws. */
   view(): FolderView {
     const config = this.ports.store.macFolder()
     // While the switch is off the keychain is not asked for anything.
     const identity = config.enabled && config.sealedId !== null ? this.identityOf() : null
+    const settled = this.conflicts()
     return {
       enabled: config.enabled,
       path: config.path,
       hasPassphrase: this.hasPassphrase(),
       hasCode: this.code !== null && this.passphrase !== null,
+      keepPhrase: config.keepPhrase,
+      phraseKept: config.sealedSecret !== null,
       codeLockedMs: this.ports.now() < this.codeLockedUntil ? this.codeLockedUntil - this.ports.now() : null,
       ownFile: identity?.kind === 'ok' ? folderFileName(identity.id) : null,
       status: this.status(),
-      lastConflicts: this.lastConflicts
+      lastConflicts: settled.length === 0 ? null : { count: settled.length, at: Math.max(...settled.map((one) => one.settledAt)) }
     }
+  }
+
+  /** The snapshot of this Mac as it is now, without the locked spaces, or null when this Mac has no identity to mark a change with. */
+  private snapshotNow(): { snapshot: SyncSnapshot; withheld: ReadonlySet<string> } | null {
+    const me = this.identity()
+    if (me === null) return null
+    const state = this.ports.host.state()
+    const book = this.bookOf(me)
+    book.update(trackedViewOf(state), this.ports.now())
+    const withheld = new Set(withheldSpaces(state, (spaceId) => this.ports.host.isSpaceLocked(spaceId)))
+    return { snapshot: snapshotOf(state, book, { categories: new Set(MAC_FILE_CATEGORIES), withheld, base: null }), withheld }
+  }
+
+  /** What can still be compared: a thing that is gone since, or in a space locked since, is not told. */
+  conflicts(): FolderConflict[] {
+    if (this.journal.length === 0 || !this.ports.store.macFolder().enabled || this.ports.host.isAppLocked()) return []
+    const now = this.snapshotNow()
+    if (now === null) return []
+    return this.journal
+      .filter((one) => (one.kind === 'order' ? now.snapshot.order[one.entityId] : now.snapshot.entities[one.kind]?.[one.entityId]) !== undefined)
+      .map((one) => ({ ...one, from: this.conflictFrom.get(one.id) ?? '', restore: one.restore !== null && removesOthers(one.restore) ? null : one.restore }))
+  }
+
+  /** « Rétablir cette version »: an ordinary change of this Mac, which the next file carries. False when it cannot be made any more; nothing is changed then. */
+  restoreConflict(id: string): boolean {
+    const change = this.conflicts().find((one) => one.id === id)?.restore
+    const now = change ? this.snapshotNow() : null
+    if (!change || now === null) return false
+    const wanted = withRestored(now.snapshot, change)
+    if (wanted === null) return false
+    const patch = buildPatch(now.snapshot, wanted, now.withheld)
+    if (!patchIsEmpty(patch)) this.ports.host.apply(patch)
+    this.journal = removeFromJournal(this.journal, id)
+    this.conflictFrom.delete(id)
+    return true
+  }
+
+  private forgetConflicts(): void {
+    this.journal = []
+    this.conflictFrom.clear()
   }
 
   // ---------- what the person does (the page of card 5) ----------
@@ -281,7 +367,7 @@ export class MacFolderSync {
     if (path === null) return false
     this.ports.store.setMacFolderPath(path)
     this.forgetFiles()
-    this.lastConflicts = null
+    this.forgetConflicts()
     this.proven = false
     if (this.started && this.ports.store.macFolder().enabled) this.trigger()
     return true
@@ -358,6 +444,8 @@ export class MacFolderSync {
     this.creating = false
     // `proven` stays: this Mac is a member, and its new file is what the others will open with the new code.
     this.forgetFiles()
+    // At once: a quit before the next reading must not bring the old code back.
+    this.keep()
     if (this.started && this.ports.store.macFolder().enabled) this.trigger()
     return code
   }
@@ -375,8 +463,26 @@ export class MacFolderSync {
     this.phrase = phrase
   }
 
-  /** Forgets the passphrase (the person asked, the application locked, Lucium quits). Nothing is read or written until it is given again. */
+  /** The switch « keep the phrase »: on, the secret that opened the group is sealed now or at the reading that proves it; off, the sealed one is dropped. */
+  setKeepPhrase(keep: boolean): void {
+    this.ports.store.setMacFolderKeepPhrase(keep)
+    this.sealedText = null
+    if (keep) this.keep()
+  }
+
+  /** The person asked to forget (or leaves the group): from memory and from the disk, and the switch goes off, so nothing is kept again without being asked. */
+  forgetSecret(): void {
+    this.setKeepPhrase(false)
+    this.forgetPassphrase()
+    this.forgetConflicts()
+  }
+
+  /**
+   * Forgets the passphrase from memory (the application locked, Lucium quits, or `forgetSecret`). Nothing is read or written until it is given again, or read back from the
+   * keychain when the person asked Lucium to keep it.
+   */
   forgetPassphrase(): void {
+    this.sealedText = null
     this.passphrase = null
     this.code = null
     this.phrase = null
@@ -400,7 +506,7 @@ export class MacFolderSync {
     if (this.ports.store.macFolder().enabled) this.run()
   }
 
-  /** The lock of the application: locked, the phrase is forgotten; unlocked, the folder is read (and says it needs the phrase again). */
+  /** The lock of the application: locked, the phrase is forgotten; unlocked, the folder is read (and asks for the phrase again, unless the keychain holds it). */
   lockChanged(locked: boolean): void {
     if (locked) {
       this.forgetPassphrase()
@@ -434,6 +540,7 @@ export class MacFolderSync {
 
   /** The marks follow the state while the switch is on (sync-tracker.ts): a field gets the mark of the gesture, not of the reading that carries it away. */
   private follow(): void {
+    if (this.ports.stateHeld === true) return
     const me = this.identity()
     if (me === null) return
     const book = this.bookOf(me)
@@ -519,12 +626,52 @@ export class MacFolderSync {
     return this.running
   }
 
+  // ---------- the secret the keychain keeps ----------
+
+  /** Seals the secret, only one that opened the group (a typo is never kept). A refusal of the keychain leaves nothing kept, which the page says. */
+  private keep(): void {
+    const config = this.ports.store.macFolder()
+    if (!config.keepPhrase || !this.proven || this.passphrase === null) return
+    const held: HeldSecret = this.code === null ? { code: null, passphrase: this.passphrase } : { code: this.code, phrase: this.phrase }
+    const text = JSON.stringify(held)
+    if (text === this.sealedText && config.sealedSecret !== null) return
+    let sealed: string | null = null
+    try {
+      if (this.ports.box.available()) sealed = this.ports.box.seal(Buffer.from(text, 'utf8')).toString('base64')
+    } catch (error) {
+      console.warn('[mac-folder] the keychain did not seal the phrase; it is not kept:', failureCode(error))
+    }
+    this.ports.store.setMacFolderSecret(sealed)
+    this.sealedText = sealed === null ? null : text
+  }
+
+  /** Reads the kept secret back into memory. One that does not open stays on disk (a keychain may refuse once) and the page asks for the phrase. */
+  private recall(): void {
+    const sealed = this.ports.store.macFolder().sealedSecret
+    if (sealed === null || !this.ports.box.available()) return
+    try {
+      const text = this.ports.box.open(Buffer.from(sealed, 'base64')).toString('utf8')
+      const held = readHeldSecret(text)
+      this.passphrase = held.passphrase
+      this.code = held.code
+      this.phrase = held.phrase
+      this.creating = false
+      this.sealedText = text
+      this.secretSaid = false
+    } catch (error) {
+      // The message of a parse would quote the secret: the kind of the error only.
+      if (!this.secretSaid) console.warn('[mac-folder] the phrase kept in the keychain cannot be read back:', failureCode(error))
+      this.secretSaid = true
+    }
+  }
+
   // ---------- the identity ----------
 
   private forgetFiles(): void {
     this.generation++
     this.failures = 0
     this.known.clear()
+    this.ahead.clear()
     this.listed.clear()
     this.ownBytesHash = null
     this.ownContentHash = null
@@ -589,7 +736,9 @@ export class MacFolderSync {
     const stop = (state: FolderStatus['state']): FolderStatus => (this.last = emptyStatus(state, now))
     // The switch, the folder, the phrase: nothing at all is touched on the disk before all three are there.
     if (!config.enabled) return stop('off')
+    if (this.ports.stateHeld === true) return (this.last = { ...emptyStatus('failed', now), code: 'state-held' })
     if (config.path === null) return stop('no-folder')
+    if (this.passphrase === null && config.keepPhrase && !this.ports.host.isAppLocked()) this.recall()
     const passphrase = this.passphrase
     if (passphrase === null) return stop('no-passphrase')
     if (this.ports.host.isAppLocked()) return stop('app-locked')
@@ -636,7 +785,10 @@ export class MacFolderSync {
     // Written only by a Mac whose phrase opened a file of the group, or that the person made the first of a group in a folder where there is none.
     const groupEmpty = others.length === 0 && own === null
     const wrote = this.stillAllowed(passphrase, generation) && (this.proven || (this.creating && groupEmpty)) ? await this.writeOwn(folder, me, passphrase, own, generation) : false
+    if (this.stillAllowed(passphrase, generation)) this.keep()
+    const clockAhead = others.reduce((sum, id) => sum + (this.ahead.get(id) ?? 0), 0)
     this.last = {
+      ...(clockAhead > 0 ? { clockAhead } : {}),
       state: this.proven || (this.creating && groupEmpty) ? 'ok' : 'not-joined',
       read: count('read'),
       unreadable: count('unreadable') + count('wrong-passphrase'),
@@ -710,11 +862,13 @@ export class MacFolderSync {
     const read = this.readOther(folder, id, maxBytes)
     if (!read.ok) {
       this.known.delete(id)
+      this.ahead.delete(id)
       return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }
     }
     const hash = sha(read.bytes)
     const known = this.known.get(id)
     if (known !== undefined && known.hash === hash) return { ...known.report }
+    this.ahead.delete(id)
     const { report, final } = await this.takeOne(me, id, read.bytes, passphrase, generation)
     // What is kept is the answer about these bytes. A file that was not taken for a reason of this Mac (the phrase forgotten meanwhile, the state or the base that could not
     // be written) is tried again at the next reading, without the file having to change.
@@ -744,6 +898,8 @@ export class MacFolderSync {
       return { report: { id, state: 'unreadable' }, final: true }
     }
     this.proven = true
+    // Already left out when the file was opened (inbound-filter): said all the same, or a change made on the other Mac just never shows.
+    this.ahead.set(id, file.refused.filter((one) => one.reason === 'future-mark').length)
     const said = { id, name: file.mac.name, sequence: file.sequence, writtenAt: file.writtenAt }
     const seen = this.ports.store.macFolder().seen[id]
     // §7 abuse 3: an older file put back (a copy of the folder, a version kept by a tool) would undo what the newer one said.
@@ -768,7 +924,10 @@ export class MacFolderSync {
         saveMarks: () => this.saveMarks(),
         bases: this.ports.bases,
         now: this.ports.now,
-        onRefused: (peer, refused) => console.warn(`[mac-folder] ${refused.length} entities of ${peer} were not taken (${[...new Set(refused.map((one) => one.reason))].join(', ')})`)
+        onRefused: (peer, refused) => {
+          this.ahead.set(peer, (this.ahead.get(peer) ?? 0) + refused.filter((one) => one.reason === 'future-mark').length)
+          console.warn(`[mac-folder] ${refused.length} entities of ${peer} were not taken (${[...new Set(refused.map((one) => one.reason))].join(', ')})`)
+        }
       }
     )
     if (!applied.ok) {
@@ -776,7 +935,11 @@ export class MacFolderSync {
       // `bad-message` is the file's own fault and stays so; the others (`locked`, `internal`: the base or the marks could not be written) are this Mac's, and may pass.
       return { report: { ...said, state: 'unreadable' }, final: applied.code === 'bad-message' }
     }
-    if (applied.conflicts.length > 0) this.lastConflicts = { count: applied.conflicts.length, at: now }
+    if (applied.conflicts.length > 0) {
+      const settled = settleConflicts({ conflicts: applied.conflicts, local, remote: applied.remote, merged: applied.merged, now, peer: 'mac' })
+      this.journal = addToJournal(this.journal, settled, now)
+      for (const one of settled) this.conflictFrom.set(one.id, file.mac.name)
+    }
     this.ports.store.recordMacFolderSeen(id, file.sequence)
     return { report: { ...said, state: 'read' }, final: true }
   }

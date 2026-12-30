@@ -7,9 +7,9 @@ import type { BlockingConfig, FilterListSpec } from '@shared/filter-lists'
 import { loadGhosteryBackend } from './ghostery-engine'
 import type { FetchLike } from './list-updater'
 import { BLOCKED_HOSTS_PER_PAGE_MAX } from '@shared/blocked-hosts'
-import { BlockingService, type BlockedRequest, type BlockingSettings } from './service'
+import { BlockingService, FIRST_LIST_RETRY_MS, type BlockedRequest, type BlockingSettings } from './service'
 import { expectMode } from '../windows.test-support'
-import { listText, startTestServer, type TestServer } from './test-server'
+import { listText, startTestServer, type TestServer } from './test-server.test-support'
 
 const ghosteryBackend = await loadGhosteryBackend()
 
@@ -1150,5 +1150,25 @@ describe('the ads and trackers switch (blockAds or its alias blockTrackers) and 
     service.filter(request(BANNER_REQUEST), settings({ blockAds: false, blockTrackers: true, blockCookieBanners: true }))
     expect(service.blockedCount('tab-1')).toBe(2)
     expect(service.sessionBlockedByKind()).toEqual({ ads: 1, banners: 1 })
+  })
+})
+
+describe('a list that was never installed', () => {
+  it('is asked for again soon, not at the hourly look', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const fetched = vi.fn<FetchLike>(async () => {
+        throw new Error('offline')
+      })
+      const service = make({ fetch: fetched })
+      await start(service)
+      const first = fetched.mock.calls.length
+      await vi.advanceTimersByTimeAsync(FIRST_LIST_RETRY_MS[0]!)
+      await service.settled()
+      expect(fetched.mock.calls.length).toBe(first * 2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

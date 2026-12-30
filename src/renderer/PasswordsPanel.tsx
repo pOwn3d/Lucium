@@ -77,6 +77,8 @@ export function PasswordsPanel() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [destroyPhrase, setDestroyPhrase] = useState('')
+  /** « Le coffre ne s'ouvre pas ? »: folded, shown, or asking to confirm the empty vault. */
+  const [stuck, setStuck] = useState<'no' | 'shown' | 'confirm'>('no')
   const [touchPhrase, setTouchPhrase] = useState('')
   // The one-time code on screen (one at a time), with the time it stops being the code, as a time of this page.
   const [shown, setShown] = useState<{ id: string; code: string; until: number } | null>(null)
@@ -253,6 +255,19 @@ export function PasswordsPanel() {
     if (reply?.ok) forget()
     else setPhrase('')
   }
+  const unlockPrevious = async () => {
+    const reply = await ask({ kind: 'unlock-previous', phrase })
+    if (reply?.ok) {
+      forget()
+      setStuck('no')
+    } else setPhrase('')
+  }
+  const startEmpty = async () => {
+    const reply = await ask({ kind: 'set-aside' })
+    if (!reply?.ok) return
+    forget()
+    setStuck('no')
+  }
   const add = async () => {
     const reply = await ask({ kind: 'add', address: draft.address, username: draft.username, password: draft.password })
     if (reply?.ok) {
@@ -417,6 +432,51 @@ export function PasswordsPanel() {
               {t('passwords-panel.deverrouiller')}
             </button>
           </div>
+        </div>
+      )}
+
+      {view.vault === 'locked' && (
+        <div className="passwords-form" role="group" aria-label={t('passwords-panel.coffre-bloque')}>
+          <div className="row">
+            <button type="button" className="button" aria-expanded={stuck !== 'no'} onClick={() => setStuck(stuck === 'no' ? 'shown' : 'no')}>
+              {t('passwords-panel.coffre-bloque')}
+            </button>
+          </div>
+          {stuck === 'shown' && (
+            <>
+              {view.previous && (
+                <>
+                  <p className="muted">{t('passwords-panel.copie-precedente-aide')}</p>
+                  <div className="row">
+                    <button type="button" className="button" disabled={busy || waiting || phrase === ''} onClick={() => void unlockPrevious()}>
+                      {t('passwords-panel.copie-precedente')}
+                    </button>
+                  </div>
+                </>
+              )}
+              <p className="muted">{t('passwords-panel.coffre-vide-aide')}</p>
+              <div className="row">
+                <button type="button" className="button" disabled={busy} onClick={() => setStuck('confirm')}>
+                  {t('passwords-panel.coffre-vide')}
+                </button>
+              </div>
+            </>
+          )}
+          {stuck === 'confirm' && (
+            <>
+              <p className="muted warning" role="alert">
+                {t(view.touchId.enabled ? 'passwords-panel.coffre-vide-confirmer-touch-id' : 'passwords-panel.coffre-vide-confirmer')}
+              </p>
+              <div className="row">
+                <button type="button" className="button" autoFocus onClick={() => setStuck('shown')}>
+                  {t('cmd.annuler')}
+                </button>
+                <button type="button" className="button passwords-danger" disabled={busy} onClick={() => void startEmpty()}>
+                  {t('passwords-panel.mettre-de-cote')}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -732,7 +792,7 @@ export function PasswordsPanel() {
               <input id="pw-destroy" className="field" type="password" autoComplete="off" aria-label={t('passwords-panel.phrase-du-coffre-pour-le-supprimer')} placeholder={t('passwords-panel.phrase-du-coffre')} value={destroyPhrase} onChange={(e) => setDestroyPhrase(e.target.value)} />
               <div className="row">
                 <button
-                  className="button passwords-danger"
+                  className="button danger"
                   disabled={busy || destroyPhrase === ''}
                   onClick={async () => {
                     const reply = await ask({ kind: 'destroy', phrase: destroyPhrase })

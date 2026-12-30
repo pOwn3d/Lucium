@@ -29,19 +29,31 @@ function reopenReminder(state: SidebarState, entry: TabReminder, background: boo
   return { type: 'tab/open', url: entry.url, ...(state.spaces.some((s) => s.id === entry.spaceId) ? { spaceId: entry.spaceId } : {}), ...(entry.container !== undefined && containerById(state.settings, entry.container) ? { container: entry.container } : {}), ...(background ? { background: true } : {}) }
 }
 
+/**
+ * The tabs of Today the automatic archive may take at `now`, by the state alone: left for longer than the delay of their profile, not on screen,
+ * not pinned, not kept awake and not reloading themselves. What only the page knows (text not sent, a sound, a call) is asked by the shell.
+ */
+export function staleTabIds(state: SidebarState, now: number, shownElsewhere?: unknown): string[] {
+  const hoursFor = (spaceId: string) => profileArchiveHours(state.settings, profileOfSpace(state, spaceId))
+  // A tab on screen is not idle, whatever its date says: the selected tab of each space, in this window and in the others, and the other panes of its split view.
+  const selected = withSplitPanes(state, [...Object.values(state.activeTabBySpace), ...shownElsewhereOf(shownElsewhere)])
+  return state.tabs
+    .filter((t) => {
+      const hours = hoursFor(t.spaceId)
+      // A private tab left idle is swept too, and closes for good (the archive never hears of it): the description of the delay, in the settings, says so.
+      return hours > 0 && !t.pinned && !t.keepAwake && !t.autoReload && isListedTab(t) && !selected.has(t.id) && Math.max(t.lastActiveAt, t.leftAt ?? 0) < now - hours * HOUR_MS
+    })
+    .map((t) => t.id)
+}
+
 /** The actions on the library: archive, read later, bookmarks, live folders, favourites, their icons and the sessions (archive/, readlater/, readlater-folder/, bookmark/, bookmarks/, livefolder/, favorite/, favicon/, session/); undefined for the others. */
 export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, again: Reducers): SidebarState | undefined {
   switch (action.type) {
     case 'archive/sweep': {
-      const hoursFor = (spaceId: string) => profileArchiveHours(state.settings, profileOfSpace(state, spaceId))
-      // A tab on screen is not idle, whatever its date says: the selected tab of each space, in this window and in the others, and the other panes of its split view.
-      const selected = withSplitPanes(state, [...Object.values(state.activeTabBySpace), ...shownElsewhereOf(action.shownElsewhere)])
-      const stale = state.tabs.filter((t) => {
-        const hours = hoursFor(t.spaceId)
-        // A private tab left idle is swept too, and closes for good (the archive never hears of it): the description of the delay, in the settings, says so.
-        return hours > 0 && !t.pinned && isListedTab(t) && !selected.has(t.id) && t.lastActiveAt < ctx.now - hours * HOUR_MS
-      })
-      return stale.length === 0 ? state : archiveTabs(state, stale.map((t) => t.id), 'auto', ctx)
+      // `only` is the pass of the shell, which asked the pages first (shell/browser-sleep.ts `archiveSweep`): it can only spare, never add.
+      const only = Array.isArray(action.only) ? new Set<unknown>(action.only) : null
+      const stale = staleTabIds(state, ctx.now, action.shownElsewhere).filter((id) => only === null || only.has(id))
+      return stale.length === 0 ? state : archiveTabs(state, stale, 'auto', ctx)
     }
     case 'archive/add': {
       if (!isNavigableUrl(action.url) || action.url.length > TAB_URL_MAX) return state
@@ -368,6 +380,11 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
     }
     case 'favorite/remove':
       return { ...state, favorites: state.favorites.filter((f) => f.id !== action.id) }
+    case 'favorite/restore':
+      // Nothing to give back when it is there already, or when it could not stand as a tile any more (its profile gone, the address not loadable).
+      if (state.favorites.some((f) => f.id === action.favorite.id || (f.profileId === action.favorite.profileId && f.url === action.favorite.url))) return state
+      if (!isLoadableUrl(action.favorite.url) || !state.spaces.some((s) => s.profileId === action.favorite.profileId)) return state
+      return { ...state, favorites: state.favorites.toSpliced(action.index, 0, action.favorite) }
     case 'favorite/open': {
       const favorite = state.favorites.find((f) => f.id === action.id)
       const spaceId = action.spaceId ?? state.activeSpaceId

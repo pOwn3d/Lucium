@@ -15,7 +15,7 @@ import { iconShapes } from './ui/Icon'
 const holder = vi.hoisted(() => ({ layout: undefined as unknown, sent: [] as unknown[], extra: {} as Record<string, unknown> }))
 vi.mock('./api', () => ({
   api: () => ({ showMenu: (menu: unknown) => void holder.sent.push({ menu }), openOverlay: (overlay: unknown) => void holder.sent.push({ overlay }), closeOverlay: () => undefined, nav: (command: string) => void holder.sent.push({ nav: command }), annotatePage: () => void holder.sent.push('annotate'), shareSite: () => void holder.sent.push('share'), dispatch: (action: unknown) => void holder.sent.push(action) }),
-  useSnapshot: () => ({ private: false, platform: 'darwin', runtime: { tabs: {} }, downloads: [], state: { activeSpaceId: 's', activeTabBySpace: {}, tabs: [], splits: [], settings: { toolbarLayout: holder.layout } }, ...holder.extra })
+  useSnapshot: () => ({ private: false, platform: 'darwin', runtime: { tabs: {} }, downloads: [], state: { spaces: [], favorites: [], activeSpaceId: 's', activeTabBySpace: {}, tabs: [], splits: [], settings: { toolbarLayout: holder.layout } }, ...holder.extra })
 }))
 vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: (text: string, keys?: string[], _look?: unknown, _side?: unknown, detail?: string) => (detail ? { 'data-tip': [text, detail, ...(keys ?? [])].join('|') } : {}) }))
 vi.mock('./ExtensionActions', () => ({ ExtensionActions: () => null, openExtensionsPopover: () => undefined }))
@@ -58,7 +58,7 @@ describe('the bar', () => {
   })
 
   it('leaves out the hidden buttons and keeps the arrows, the address and « Plus d’actions »', () => {
-    const root = bar({ order: defaultToolbarLayout().order, hidden: ['sidebar', 'reload', 'purge', 'link', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] })
+    const root = bar({ order: defaultToolbarLayout().order, hidden: ['sidebar', 'reload', 'purge', 'star', 'link', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] })
     expect(classes(root, '.tb-left')).toEqual(['Précédent', 'Suivant'])
     expect(classes(root, '.tb-right')).toEqual(['Plus d’actions'])
     expect(root.querySelector('.tb-url')).not.toBeNull()
@@ -89,7 +89,7 @@ describe('the bar', () => {
   })
 })
 
-describe('« Vider le cache et recharger » in the bar', () => {
+describe('« Vider le cache du site et actualiser » in the bar', () => {
   const purge = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.tb-purge')
   // Hidden as the bar comes (it is in « ⋯ »): these tests are about the button the person added.
   const PINNED: ToolbarLayout = { ...defaultToolbarLayout(), hidden: defaultToolbarLayout().hidden.filter((button) => button !== 'purge') }
@@ -98,9 +98,9 @@ describe('« Vider le cache et recharger » in the bar', () => {
     const root = bar(PINNED)
     const button = purge(root)!
     expect(button.previousElementSibling?.getAttribute('aria-label')).toBe('Actualiser')
-    expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
+    expect(button.getAttribute('aria-label')).toBe('Vider le cache du site et actualiser')
     expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe('Garde vos cookies et vos identifiants')
-    expect(button.dataset['tip']).toBe('Vider le cache et recharger|Garde vos cookies et vos identifiants')
+    expect(button.dataset['tip']).toBe('Vider le cache du site et actualiser|Garde vos cookies et vos identifiants')
     const paths = [...button.querySelectorAll('path')].map((path) => path.getAttribute('d'))
     expect(paths).toEqual(iconShapes('cache-clear').map(({ props }) => props.d))
     act(() => void button.click())
@@ -125,7 +125,7 @@ describe('« Vider le cache et recharger » in the bar', () => {
     act(() => void button.click())
     expect(holder.sent).toEqual([])
     mounted.rerender(draw({ cacheCleared: 5 }))
-    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('Cache de a.example vidé, rechargement.')
+    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('Cache de a.example vidé, actualisation.')
   })
 
   it('says nothing of an erasure found done when the bar is drawn', () => {
@@ -148,7 +148,7 @@ describe('the eight buttons of board TB02', () => {
   const press = (element: HTMLElement) => act(() => void element.click())
   const two = [tab, { ...tab, id: 'b' }]
   const why = (root: HTMLElement, id: string) => root.querySelector(`#tb-${id}-words`)?.textContent
-  const on = (translation?: object) => ({ annotateEnabled: true, runtime: { tabs: { a: { pageLanguage: 'en', ...(translation ? { translation } : {}) } } }, state: { activeSpaceId: 's', activeTabBySpace: {}, tabs: two, splits: [], settings: { toolbarLayout: ALL, translateLocal: true, translateTarget: 'fr' } } })
+  const on = (translation?: object) => ({ annotateEnabled: true, runtime: { tabs: { a: { pageLanguage: 'en', ...(translation ? { translation } : {}) } } }, state: { spaces: [], favorites: [], activeSpaceId: 's', activeTabBySpace: {}, tabs: two, splits: [], settings: { toolbarLayout: ALL, translateLocal: true, translateTarget: 'fr' } } })
 
   it('each runs the command of its menu entry', () => {
     const root = draw(on())
@@ -169,7 +169,7 @@ describe('the eight buttons of board TB02', () => {
     ['capture', 'lucium://settings', {}, 'toolbar.indisponible-sur-cette-page'],
     ['capture', 'https://a.example/a', { onPdf: true }, 'toolbar.indisponible-sur-un-pdf'],
     ['annotate', 'https://a.example/a', { onPdf: true }, 'toolbar.indisponible-sur-un-pdf'],
-    ['split', 'https://a.example/', { state: { activeSpaceId: 's', activeTabBySpace: {}, tabs: [tab], splits: [], settings: { toolbarLayout: ALL } } }, 'toolbar.une-seule-page'],
+    ['split', 'https://a.example/', { state: { spaces: [], favorites: [], activeSpaceId: 's', activeTabBySpace: {}, tabs: [tab], splits: [], settings: { toolbarLayout: ALL } } }, 'toolbar.une-seule-page'],
     ['reader', 'https://a.example/', { runtime: { tabs: { a: { noArticle: true } } } }, 'toolbar.pas-d-article'],
     ['reader', 'lucium://settings', {}, 'toolbar.indisponible-sur-cette-page'],
     ['floating', 'file:///tmp/a.html', {}, 'toolbar.indisponible-sur-cette-page'],
@@ -222,7 +222,7 @@ describe('the sheet', () => {
 
   it('keeps the buttons of a fixed place as boxes', () => {
     const boxes = [...sheet().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Copier l’adresse'])
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Ajouter aux favoris', 'Copier l’adresse'])
   })
 
   it('moves the chosen button with ⌥↓ and ⌥↑, says where it went, and keeps the focus on it', () => {

@@ -40,6 +40,14 @@ describe('the Settings window the interface may open', () => {
   })
 })
 
+describe('« Gérer les espaces » opened to delete a space', () => {
+  it('takes the id of a space that is there, and no other', () => {
+    expect(validOverlay({ panel: 'spaces' }, store)).toBe(true)
+    expect(validOverlay({ panel: 'spaces', remove: store.get().spaces[0]!.id }, store)).toBe(true)
+    for (const remove of ['gone', '', 42, null]) expect(validOverlay({ panel: 'spaces', remove }, store), String(remove)).toBe(false)
+  })
+})
+
 describe('the Extensions page the interface may open', () => {
   const id = 'abcdefghijklmnopabcdefghijklmnop'
 
@@ -269,7 +277,7 @@ describe('the notes panel the interface may open', () => {
     // What the toolbar's button sends from the window (the menu's own request) is let through while the notes are on, and only then.
     expect(validOverlay(NEW_NOTE_REQUEST, withNotes(true))).toBe(true)
     expect(validOverlay(NEW_NOTE_REQUEST, withNotes(false))).toBe(false)
-    // And what the toolbar's « Toutes les notes » sends (Outils › Notes' own request): the same channel, the same refusal while the notes are off.
+    // And what the toolbar's « Toutes les notes » sends (Page › Outils › Notes' own request): the same channel, the same refusal while the notes are off.
     expect(validOverlay(NOTES_LIST_REQUEST, withNotes(true))).toBe(true)
     expect(validOverlay(NOTES_LIST_REQUEST, withNotes(false))).toBe(false)
     expect(NOTES_LIST_REQUEST).toEqual({ panel: 'notes', scope: 'all' })
@@ -287,6 +295,17 @@ describe('the notes panel the interface may open', () => {
 
   it('refuses a new note asked in any other way than `true`', () => {
     for (const compose of [false, 'true', 1, null, {}]) expect(validOverlay({ panel: 'notes', compose }, withNotes(true)), String(compose)).toBe(false)
+  })
+})
+
+describe('the popover of the key of the address field', () => {
+  const anchor = { x: 700, y: 8, width: 24, height: 24 }
+  const withPasswords = (passwordManager: boolean) => ({ get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), passwordManager } }) })
+
+  it('opens hung from the key, only while the vault is on', () => {
+    expect(validOverlay({ panel: 'passwordoffer', anchor }, withPasswords(true))).toBe(true)
+    expect(validOverlay({ panel: 'passwordoffer', anchor }, withPasswords(false))).toBe(false)
+    expect(validOverlay({ panel: 'passwordoffer' }, withPasswords(true))).toBe(false)
   })
 })
 

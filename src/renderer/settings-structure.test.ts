@@ -71,7 +71,7 @@ function elementsOfCategory(pane: SettingsPage, snapshot: UiSnapshot, update: (p
 /** A snapshot holding what the panes read; `patch` changes the settings. */
 function snapshotWith(patch: Partial<Settings> = {}, extra: Partial<UiSnapshot> = {}): UiSnapshot {
   const state = createInitialState(ctx)
-  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], ...extra } as unknown as UiSnapshot
+  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], protectedVideos: {}, ...extra } as unknown as UiSnapshot
 }
 
 /** Every switch on: the rows that wait for one (the list of the pages watched, the proxy, the encrypted DNS) are drawn. */
@@ -243,7 +243,7 @@ describe('what the categories draw', () => {
 
   it('keeps the words of the rows: the labels the panes had are still on screen', () => {
     const all = SETTINGS_PAGES.map((pane) => markup(pane, variants()[1]!)).join('\n')
-    for (const label of ['Rechercher les mises à jour automatiquement', 'Mettre en veille les onglets inactifs', 'Bloquer les publicités et les traqueurs', 'Protection contre l’empreinte numérique', 'Épurer le nom des téléchargements', 'Afficher les aperçus au survol des onglets', 'Modifier les raccourcis clavier', 'Moteur de recherche', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation']) {
+    for (const label of ['Rechercher les mises à jour automatiquement', 'Mettre en veille les onglets inactifs', 'Bloquer les publicités et les traqueurs', 'Protection contre l’empreinte numérique', 'Épurer le nom des téléchargements', 'Afficher les aperçus au survol des onglets', 'Modifier les raccourcis clavier', 'Moteur de recherche', 'Archiver les onglets d’Aujourd’hui inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation']) {
       expect(all, label).toContain(label)
     }
   })
@@ -325,9 +325,9 @@ describe('what the categories draw', () => {
     // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
     expect(win).toContain(`<div class="pref-hint" id="`)
     expect(win).toContain('>Éteint par défaut.</div>')
-    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
-    expect(win).toContain('Lucium envoie une requête à lucium.app')
-    expect(win).toContain(frenchSpaces('Éteint par défaut : sans cette case, Lucium n’envoie aucune requête de lui-même.'))
+    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    expect(win).toContain('sans cookie ni identifiant')
+    expect(win).toContain('le serveur voit votre adresse IP et la version de Lucium')
     // The rest of the group is where it was.
     expect(win).toContain('data-setting="whatsNewSheet"')
     // Linux (an AppImage or a .deb: the snapshot does not say `updatesByHand`): the same own switch, off by default, with the words of Linux, never the macOS one.
@@ -337,10 +337,10 @@ describe('what the categories draw', () => {
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
     expect(lin).toContain('>Éteint par défaut.</div>')
-    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
-    expect(lin).toContain('fichier signé des versions de Linux')
-    expect(lin).not.toContain('versions de Windows')
-    expect(win).not.toContain('versions de Linux')
+    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    // Each says its own: what an AppImage does on Linux, the click on Windows.
+    expect(lin).toContain('Un AppImage se remplace après votre clic')
+    expect(win).not.toContain('AppImage')
     expect(lin).toContain('data-setting="whatsNewSheet"')
     // A Linux copy that is neither (a run from the sources): a sentence, no switch.
     const bare = markup('about', snapshotWith({}, { platform: 'linux', updatesByHand: true }))
@@ -750,15 +750,18 @@ describe('where the groups that the engine suites look for sit', () => {
     expect(card).toContain('Nouveautés')
   })
 
-  it('Vie privée et sécurité: « API matérielles du web » comes right after « Autorisations des sites »', () => {
+  it('Vie privée et sécurité: « Autorisations des sites » says what holds for every site, then the answers site by site, and the devices after them', () => {
     const titles = titlesOf('protection')
-    expect(titles[titles.indexOf('API matérielles du web') - 1]).toBe('Autorisations des sites')
+    const at = (title: string) => titles.indexOf(title)
+    expect(at('Pour tous les sites')).toBeGreaterThan(-1)
+    expect(at('Autorisations mémorisées')).toBe(at('Pour tous les sites') + 1)
+    expect(at('API matérielles du web')).toBeGreaterThan(at('Autorisations mémorisées'))
   })
 
   it('Téléchargements et fichiers: the switches of the downloads are in « Téléchargements et lecture » and « Ouverture des fichiers »; the pause, « Ouvrir sans l’enregistrer » and the PDF with the address in « Fonctions en option » › Fichiers', () => {
     const downloads = switchesOf('files', 'Téléchargements')
     const opening = switchesOf('files', 'Ouverture des fichiers')
-    for (const label of ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers')]) expect(downloads, label).toContain(label)
+    for (const label of ['Demander où enregistrer chaque fichier', 'Classer la liste de lecture dans des dossiers']) expect(downloads, label).toContain(label)
     expect(opening).toContain('Mémoriser l’application d’ouverture par type de fichier')
     const files = switchesOf('features', 'Fichiers')
     expect(files).toEqual(['Pause et reprise des téléchargements', 'Ouvrir sans l’enregistrer', 'Enregistrer en PDF avec l’adresse'])

@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
 import { DEFAULT_OLLAMA_CONFIG } from '@shared/ollama'
-import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
+import { pageToggleShortcut } from '@shared/page-annotate'
+import { platformOf } from '@shared/platform'
 import { t } from '@shared/i18n'
 import type { Settings, SidebarState } from '@shared/model'
 
@@ -77,24 +78,16 @@ describe('the entries « Résumer… » of the File menu', () => {
     expect(summaryShown(remote)).toEqual([false, false, false])
   })
 
-  // With Ollama on a computer of the local network the page text leaves the Mac: a private or a guest window has no entry for it.
-  it('are shown with Ollama on a computer of the local network, and hidden there in a private window', () => {
-    const network = { aiSummary: true, ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: 'http://192.168.1.40:11434' } }
-    expect(summaryShown(network)).toEqual([true, true, true])
-    expect(summaryShown(network, 'private-window')).toEqual([false, false, false])
-  })
-
-  // The menu of a normal window is one for all its tabs: with a private tab on screen and Ollama on another computer, the entries stay and
-  // are greyed out, instead of opening a tab that only says no (the summary itself still refuses, summary-private.test.ts).
-  it('are greyed out for a private tab on screen with Ollama on another computer, and for nothing else', () => {
-    const local = { aiSummary: true, ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true } }
+  // Another computer is refused, the local network included: no window has an entry that would send a page there.
+  it('are never shown for a computer of the local network', () => {
     for (const url of ['http://192.168.1.40:11434', 'http://mon-mac.local:11434', 'http://100.64.0.7:11434']) {
       const network = { aiSummary: true, ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true, url } }
-      expect(summaryShown(network, 'private-tab'), url).toEqual([true, true, true])
-      expect(summaryEnabled(network, 'private-tab'), url).toEqual([false, false, false])
-      expect(summaryEnabled(network), url).toEqual([true, true, true])
+      for (const where of ['normal', 'private-window', 'private-tab'] as const) expect(summaryShown(network, where), `${url} ${where}`).toEqual([false, false, false])
     }
-    // Ollama on this Mac keeps the text here: a private tab is summarized like any other.
+  })
+
+  it('can be chosen for a private tab on screen like for any other', () => {
+    const local = { aiSummary: true, ollamaConfig: { ...DEFAULT_OLLAMA_CONFIG, enabled: true } }
     expect(summaryEnabled(local, 'private-tab')).toEqual([true, true, true])
     expect(summaryEnabled(local)).toEqual([true, true, true])
   })
@@ -105,15 +98,17 @@ describe('the entries « Résumer… » of the File menu', () => {
 })
 
 describe('the entry « Annoter cette page »', () => {
+  // ⌥⌘M, with Shift added on Windows, where Ctrl+Alt is AltGr.
+  const toggle = pageToggleShortcut(platformOf(process.platform))
   const annotate = (patch: Partial<Settings>) => entries(patch).find((item) => item.label === t('menu.annoter-cette-page'))
 
   // Guard: by default ⌥⌘M is the menu's shortcut, heard only while Lucium is in front.
   it('binds ⌥⌘M itself by default', () => {
-    expect(annotate({})).toMatchObject({ accelerator: PAGE_TOGGLE_SHORTCUT, registerAccelerator: true })
+    expect(annotate({})).toMatchObject({ accelerator: toggle, registerAccelerator: true })
   })
 
   // Guard: with the system-wide shortcut on, the menu only shows it; binding it as well would start the annotation twice.
   it('only shows ⌥⌘M when the shortcut is held system-wide', () => {
-    expect(annotate({ annotateGlobalShortcut: true })).toMatchObject({ accelerator: PAGE_TOGGLE_SHORTCUT, registerAccelerator: false })
+    expect(annotate({ annotateGlobalShortcut: true })).toMatchObject({ accelerator: toggle, registerAccelerator: false })
   })
 })

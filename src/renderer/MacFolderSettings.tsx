@@ -1,16 +1,18 @@
 // Settings › Synchronisation, the part between the devices of one person (docs/synchronisation.md §19, §33): the switch, then the way in. The first device is two steps:
 // the folder and a phrase typed once (with a gauge), then the pairing code, big and copyable. The next one pastes the code and types the phrase. Then the state, the
 // devices read in the folder, and the way out. The folder itself lives in the main process (src/main/sync/mac-folder.ts): this part draws the view it is given and asks.
-// The phrase typed here goes with one request and is wiped from the page at once; it is not logged, stored or shown again. The pairing code (§33.5) is drawn by the main
+// The phrase typed here goes with one request and is wiped from the page at once; it is not logged or shown again, and the page keeps none of it (the main process seals it
+// in the keychain only when the person turns that switch on). The pairing code (§33.5) is drawn by the main
 // process: the page shows it only on the sheet of step 2, keeps it in this component's state and nowhere else (no storage, no address, no log), and wipes the field
 // where one is pasted as soon as it is sent. The files are sealed with the code and the phrase together: neither alone opens them.
 
 import { useEffect, useState } from 'react'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { FOLDER_PHRASE_LIMIT, isCodeText, type FolderFileReport, type FolderView, type SyncRequest } from '@shared/sync-ipc'
+import { FOLDER_PHRASE_LIMIT, isCodeText, type FolderConflict, type FolderFileReport, type FolderView, type SyncRequest } from '@shared/sync-ipc'
 import { passphraseState } from '@shared/ui-logic'
 import { api } from './api'
 import { Check, Group, Row } from './settings-parts'
+import { SyncConflictSheet } from './SyncConflictSheet'
 
 /** Sends one request; answers the code the reply carried (only the requests of the code get one), or null. */
 type Ask = (request: SyncRequest) => Promise<string | null>
@@ -43,6 +45,7 @@ const FILE_STATE: Record<FolderFileReport['state'], () => string> = {
   'not-downloaded': () => t('sync.folder-file-not-downloaded'),
   'old-version': () => t('sync.folder-file-old'),
   'wrong-passphrase': () => t('sync.folder-file-wrong-passphrase'),
+  newer: () => t('sync.folder-file-newer'),
   unreadable: () => t('sync.folder-file-unreadable'),
   listed: () => t('sync.folder-file-listed')
 }
@@ -295,7 +298,17 @@ function SyncedLists() {
   )
 }
 
-export function MacFolderSettings({ folder, ask, message = '' }: { folder: FolderView; ask: Ask; /** The sentence of the last refusal of a request of the folder. */ message?: string }) {
+export interface MacFolderSettingsProps {
+  folder: FolderView
+  ask: Ask
+  /** The sentence of the last refusal of a request of the folder. */
+  message?: string
+  /** The settled conflicts the person asked to see; none: the sheet is closed. */
+  conflicts?: readonly FolderConflict[]
+  onConflictsClosed?: () => void
+}
+
+export function MacFolderSettings({ folder, ask, message = '', conflicts = [], onConflictsClosed = () => undefined }: MacFolderSettingsProps) {
   const { enabled, status } = folder
   const stuck = status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
   // The code on the sheet of step 2: only while the person has not said « Terminé », and only while this device still holds it.
@@ -343,12 +356,14 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
               </Row>
             )}
             {!folder.hasCode && (
-              <Row label={t('sync.folder-passphrase')} hint={t('sync.folder-passphrase-held')}>
+              <Row label={t('sync.folder-passphrase')} hint={t(folder.phraseKept ? 'sync.folder-passphrase-kept' : 'sync.folder-passphrase-held')}>
                 <button type="button" className="button" onClick={() => void ask({ kind: 'folder-forget' })}>
                   {t('sync.folder-passphrase-forget')}
                 </button>
               </Row>
             )}
+            <Check label={t('sync.folder-keep-phrase')} hint={t('sync.folder-keep-phrase-hint')} checked={folder.keepPhrase} onChange={(on) => void ask({ kind: 'folder-keep-phrase', on })} />
+            {folder.keepPhrase && !folder.phraseKept && <Row label={<span className="sync-problem" role="alert">{t('sync.folder-keep-phrase-failed')}</span>} />}
             {message && <Row label={<span className="sync-problem" role="alert">{message}</span>} />}
             {(status.state === 'identity-unreadable' || status.state === 'clone') && (
               <Row label={t('sync.folder-new-identity')} hint={t('sync.folder-new-identity-hint')}>
@@ -357,7 +372,15 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
                 </button>
               </Row>
             )}
-            {folder.lastConflicts !== null && <Row label={<span role="status">{tp('sync.folder-conflicts', folder.lastConflicts.count, { date: when(folder.lastConflicts.at) })}</span>} />}
+            {(folder.status.clockAhead ?? 0) > 0 && <Row label={<span role="status">{tp('sync.folder-clock-ahead', folder.status.clockAhead ?? 0)}</span>} />}
+            {folder.lastConflicts !== null && (
+              <Row label={<span role="status">{tp('sync.folder-conflicts', folder.lastConflicts.count, { date: when(folder.lastConflicts.at) })}</span>}>
+                <button type="button" className="button" onClick={() => void ask({ kind: 'folder-conflicts' })}>
+                  {t('sync.folder-conflicts-show')}
+                </button>
+              </Row>
+            )}
+            {conflicts.length > 0 && <SyncConflictSheet entries={conflicts} peerName={(entry) => (entry as FolderConflict).from} onClose={onConflictsClosed} onRestore={(_change, id) => void ask({ kind: 'folder-conflict-restore', id })} />}
             <SyncedLists />
             <Row label={t('sync.folder-leave')} hint={t('sync.folder-leave-hint')}>
               <button type="button" className="button" onClick={() => void leave()}>

@@ -3,6 +3,7 @@
 // reads a file or touches a page. The secrets themselves live in the main process only (src/main/password-vault.ts): no type of this
 // file that reaches the interface carries a password.
 
+import { isTrivialPhrase } from './weak-phrase'
 import { generatorOptionsOf, type GeneratorOptions } from './password-generator'
 import { t } from './i18n'
 import type { PasswordHealth } from './password-health'
@@ -293,6 +294,10 @@ export type PasswordRequest =
   | { kind: 'status' }
   | { kind: 'create'; phrase: string }
   | { kind: 'unlock'; phrase: string }
+  /** Opens the vault as it was before its last change, when it no longer opens (password-vault.ts, `unlockPrevious`). */
+  | { kind: 'unlock-previous'; phrase: string }
+  /** Puts a vault that no longer opens aside, deleting nothing, so that a new one can be made. The panel asked for a confirmation first. */
+  | { kind: 'set-aside' }
   | { kind: 'lock' }
   | { kind: 'change-phrase'; current: string; next: string }
   | { kind: 'destroy'; phrase: string }
@@ -300,8 +305,7 @@ export type PasswordRequest =
   | { kind: 'remove'; id: string }
   | { kind: 'fill'; id: string }
   | { kind: 'fill-active' }
-  /** `never`: do not offer this site again (its host goes to the list of the settings), and forget the login. */
-  | { kind: 'capture'; op: 'confirm' | 'dismiss' | 'never'; offer: number }
+  | { kind: 'capture'; op: CaptureAnswer; offer: number }
   | { kind: 'generate'; options: GeneratorOptions }
   | { kind: 'import-csv' }
   | { kind: 'export'; phrase: string }
@@ -348,6 +352,13 @@ export interface PagePasswords {
   matching: string[]
 }
 
+/**
+ * The answers to a login on offer. `never`: do not offer this site again (its host goes to the list of the settings), and forget the login. `save` and
+ * `refuse`: the same as `confirm` and `never` in one gesture, from the notice or the key of the address field; a notice says the outcome.
+ */
+const CAPTURE_ANSWERS = ['confirm', 'dismiss', 'never', 'save', 'refuse'] as const
+export type CaptureAnswer = (typeof CAPTURE_ANSWERS)[number]
+
 /** A login seen on a page, waiting for the user's answer: never the password. */
 export interface CaptureView {
   kind: 'new' | 'update'
@@ -364,6 +375,8 @@ export interface CaptureView {
 export interface PasswordsView {
   enabled: boolean
   vault: 'none' | 'locked' | 'unlocked'
+  /** A locked vault has the copy of before its last change beside it. Absent otherwise. */
+  previous?: true
   entries: PasswordRow[]
   page: PagePasswords | null
   capture: CaptureView | null
@@ -401,6 +414,7 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'lock':
     case 'fill-active':
     case 'import-csv':
+    case 'set-aside':
     case 'unlock-touch-id':
     case 'touch-id-off':
     case 'contact-get':
@@ -408,6 +422,7 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
       return only() ? ({ kind: raw['kind'] } as PasswordRequest) : null
     case 'create':
     case 'unlock':
+    case 'unlock-previous':
     case 'destroy':
     case 'export':
     case 'import-export':
@@ -436,7 +451,7 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'totp-set':
       return only('id', 'secret') && idOf(raw['id']) && typeof raw['secret'] === 'string' && raw['secret'].length <= TOTP_LIMITS.inputMax ? { kind: 'totp-set', id: raw['id'], secret: raw['secret'] } : null
     case 'capture':
-      return only('op', 'offer') && (raw['op'] === 'confirm' || raw['op'] === 'dismiss' || raw['op'] === 'never') && Number.isSafeInteger(raw['offer']) && (raw['offer'] as number) > 0 ? { kind: 'capture', op: raw['op'], offer: raw['offer'] as number } : null
+      return only('op', 'offer') && CAPTURE_ANSWERS.includes(raw['op'] as CaptureAnswer) && Number.isSafeInteger(raw['offer']) && (raw['offer'] as number) > 0 ? { kind: 'capture', op: raw['op'] as CaptureAnswer, offer: raw['offer'] as number } : null
     case 'generate':
       return only('options') ? { kind: 'generate', options: generatorOptionsOf(raw['options']) } : null
     default:
@@ -449,5 +464,6 @@ export function phraseProblem(value: unknown): string | null {
   if (typeof value !== 'string') return t('passwords.la-phrase-est-invalide')
   if ([...value.normalize('NFKC')].length < PASSWORD_LIMITS.phraseMin) return t('passwords.la-phrase-doit-faire-au-moins-phrasemin', { phraseMin: PASSWORD_LIMITS.phraseMin })
   if (value.length > PASSWORD_LIMITS.phraseMax) return t('passwords.la-phrase-est-trop-longue')
+  if (isTrivialPhrase(value)) return t('passwords.la-phrase-est-trop-courante')
   return null
 }

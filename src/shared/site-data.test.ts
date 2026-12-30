@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, normalize, reduce } from './sidebar'
+import type { Settings } from './model'
 import {
   DEFAULT_SITE_DATA_TYPES,
   ENGINE_SITE_DATA_TYPES,
@@ -183,7 +184,7 @@ describe('cookieBelongsToSite', () => {
 describe('types', () => {
   it('splits what the engine erases from what the shell handles, and covers every type once', () => {
     expect(ENGINE_SITE_DATA_TYPES.every((t) => SITE_DATA_TYPES.includes(t))).toBe(true)
-    expect(SITE_DATA_TYPES.filter((t) => !isEngineSiteDataType(t))).toEqual(['sessionStorage', 'history'])
+    expect(SITE_DATA_TYPES.filter((t) => !isEngineSiteDataType(t))).toEqual(['sessionStorage', 'history', 'siteSettings'])
     expect(Object.keys(SITE_DATA_LABELS).sort()).toEqual([...SITE_DATA_TYPES].sort())
   })
 })
@@ -276,6 +277,18 @@ describe('saved selection, as the app reads it', () => {
     expect(settingsOf({ siteDataTypes: 'cookies', siteDataSubdomains: 'yes', siteDataReload: null, siteDataHttp: 1, siteDataAnimation: 'disco' })).toMatchObject({ siteDataTypes: [...DEFAULT_SITE_DATA_TYPES], siteDataSubdomains: false, siteDataReload: true, siteDataHttp: false, siteDataAnimation: 'spinner' })
     expect(settingsOf({ siteDataHttp: true, siteDataAnimation: 'none' })).toMatchObject({ siteDataHttp: true, siteDataAnimation: 'none' })
     expect(settingsOf({ siteDataTypes: ['history', 'bogus', 'cookies'], siteDataSubdomains: true, siteDataReload: false })).toMatchObject({ siteDataTypes: ['cookies', 'history'], siteDataSubdomains: true, siteDataReload: false })
+  })
+
+  it('remembers the sites erased only when asked: off in a new profile, on in one whose file does not say, and the list goes when it is switched off', () => {
+    const created = createInitialState(ctx)
+    expect(created.settings.siteDataKeepRecents).toBe(false)
+    const { siteDataKeepRecents: _absent, ...earlier } = { ...created.settings, siteDataRecents: ['a.example'] }
+    const existing = normalize({ ...created, settings: earlier as Settings })
+    expect(existing.settings).toMatchObject({ siteDataKeepRecents: true, siteDataRecents: ['a.example'] })
+    const off = reduce(existing, { type: 'settings/update', patch: { siteDataKeepRecents: false } }, ctx)
+    expect(off.settings).toMatchObject({ siteDataKeepRecents: false, siteDataRecents: [] })
+    // Nothing writes it back while it is off.
+    expect(reduce(off, { type: 'settings/update', patch: { siteDataRecents: ['b.example'] } }, ctx).settings.siteDataRecents).toEqual([])
   })
 
   it('repairs a selection the panel sends through settings/update', () => {
@@ -384,6 +397,11 @@ describe('quickClearRequest', () => {
     expect(quick('http://192.168.1.20:8080/x')?.hosts).toEqual(['192.168.1.20:8080'])
   })
 
+  it('never takes the settings of the site, which only the sheet shows as going', () => {
+    expect(quick('https://a.example/', { types: ['cookies', 'siteSettings'] })?.types).toEqual(['cookies'])
+    expect(quick('https://a.example/', { types: ['siteSettings'] })).toBeNull()
+  })
+
   it('includes the http origins for a page served over http, or when « Inclure HTTP » was ticked by hand, as the extension does', () => {
     expect(quick('http://localhost:3000/')?.http).toBe(true)
     expect(quick('https://example.com/')?.http).toBe(false)
@@ -412,12 +430,12 @@ describe('describeSiteDataNotice', () => {
   const site = (host: string, failed = false) => ({ host, results: [{ type: 'cookies' as const, ok: !failed, ...(failed ? { error: 'x' } : {}) }] })
 
   it('names the site that was cleared', () => {
-    expect(describeSiteDataNotice([site('example.com')], { private: false })).toEqual({ title: 'Données effacées', body: 'example.com' })
+    expect(describeSiteDataNotice([site('example.com')], { private: false })).toEqual({ title: 'Données effacées', body: '1 site' })
   })
 
   it('counts several sites and names the first ones', () => {
-    expect(describeSiteDataNotice([site('a.example'), site('b.example')], { private: false }).body).toBe(frenchSpaces('2 sites : a.example, b.example'))
-    expect(describeSiteDataNotice(['a', 'b', 'c', 'd', 'e'].map((h) => site(`${h}.example`)), { private: false }).body).toBe(frenchSpaces('5 sites : a.example, b.example, c.example et 2 autres'))
+    expect(describeSiteDataNotice([site('a.example'), site('b.example')], { private: false }).body).toBe('2 sites')
+    expect(describeSiteDataNotice(['a', 'b', 'c', 'd', 'e'].map((h) => site(`${h}.example`)), { private: false }).body).toBe('5 sites')
   })
 
   it('says it was incomplete and names the sites that failed, not the others', () => {

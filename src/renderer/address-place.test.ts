@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('the place of the address', () => {
   it('never shows the title of a page that has no host: it shows what the address says', () => {
-    for (const [url, shown] of [['about:blank', 'about:blank'], ['file:///Users/moi/page.html', 'page.html'], ['data:text/html,x', 'data:']] as const) {
+    for (const [url, shown] of [['about:blank', 'about:blank'], ['file:///Users/moi/page.html', t('url.fichier-name', { name: 'page.html' })], ['data:text/html,x', 'data:']] as const) {
       const address = addressOf(bar(tabOn(url, FORGED)))
       expect(address, url).not.toContain(FORGED)
       expect(address, url).toContain(`<span class="tb-host">${shown}</span>`)
@@ -57,6 +57,14 @@ describe('the place of the address', () => {
       expect(inPill, url).not.toContain(FORGED)
       expect(inPill, url).toContain(`>${shown}</button>`)
     }
+  })
+
+  // The chef's request (LUC-1118): the field has the whole room of the bar, with a path or with a host alone.
+  it('never bounds the width of the field, in the stylesheet', () => {
+    const sheet = readFileSync(new URL('./toolbar.css', import.meta.url), 'utf8')
+    const rules = sheet.match(/[^{}]*\.tb-address(?:-inner)?(?![-\w])[^{}]*\{[^}]*\}/g) ?? []
+    expect(rules.length).toBeGreaterThan(1)
+    for (const rule of rules) if (!/ \.tb-/.test(rule.split('{')[0]!)) expect(rule.split('{')[1]).not.toContain('max-width')
   })
 
   it('draws a long host in two parts, the registrable domain in the one that does not give way', () => {
@@ -82,16 +90,21 @@ describe('the place of the address', () => {
     expect(source).not.toMatch(/hostOf\(state\.url\) \|\| state\.title/)
   })
 
-  it('starts the field with the button of the site (the shield, or the warning of a page that is not secure), and ends it with the zoom and the copy button', () => {
+  // The chef's request (LUC-1133): the shield is the last thing of the field. The warning of a page that is not secure stays before the address.
+  it('ends the field with the shield, after the zoom and the copy button, and starts it with the warning of a page that is not secure', () => {
+    const SITE = 'class="tb-button tb-control"'
     const https = bar(tabOn('https://exemple.fr/'), false, '125 %')
     expect(https).not.toContain('tb-conn')
-    expect(https.indexOf('class="tb-button tb-control"')).toBeGreaterThan(https.indexOf('tb-address-inner'))
-    expect(https.indexOf('class="tb-button tb-control"')).toBeLessThan(https.indexOf('class="tb-url"'))
+    expect(https.split(SITE)).toHaveLength(2)
     // The zoom is in the field, before the copy button, and no more in the group of the buttons after the field.
     expect(https.indexOf('class="tb-zoom"')).toBeGreaterThan(https.indexOf('class="tb-url"'))
     expect(https.indexOf('class="tb-zoom"')).toBeLessThan(https.indexOf('class="tb-link"'))
-    expect(https.indexOf('class="tb-link"')).toBeLessThan(https.indexOf('class="tb-right"'))
-    expect(bar(tabOn('http://nas.local/'))).toContain('<span class="tb-conn warning" aria-hidden="true">')
+    expect(https.indexOf(SITE)).toBeGreaterThan(https.indexOf('class="tb-link"'))
+    expect(https.indexOf(SITE)).toBeLessThan(https.indexOf('class="tb-right"'))
+    const http = bar(tabOn('http://nas.local/'))
+    expect(http).toContain('<span class="tb-conn warning" aria-hidden="true">')
+    expect(http.split(SITE)).toHaveLength(2)
+    expect(http.indexOf(SITE)).toBeLessThan(http.indexOf('class="tb-url"'))
     for (const url of ['about:blank', 'file:///Users/moi/page.html', 'http://localhost:3000/']) expect(bar(tabOn(url)), url).not.toContain('tb-conn')
   })
 

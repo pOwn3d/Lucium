@@ -19,6 +19,8 @@ struct EdgeDrawerHost<Page: View>: View {
     private let page: Page
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
+    private var rightToLeft: Bool { layoutDirection == .rightToLeft }
     /// While a finger drags the sidebar: from which state it started, and how far it went.
     @State private var drag: Drag?
 
@@ -95,13 +97,13 @@ struct EdgeDrawerHost<Page: View>: View {
 
     /// What a drag from the left edge of the screen does: the sidebar follows the finger, and settles where `EdgeDrawer` says when it lifts.
     private var edgePan: DrawerPan {
-        DrawerPan(kind: .fromEdge, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
+        DrawerPan(kind: .fromEdge, rightToLeft: rightToLeft, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
     }
 
     /// A drag to the left on the sidebar or on the page dimmed behind it. It does not begin on a row of a list, which keeps its own swipe (pin,
     /// archive, close: the same gestures as in the sheet).
     private var closingPan: DrawerPan {
-        DrawerPan(kind: .closing, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
+        DrawerPan(kind: .closing, rightToLeft: rightToLeft, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
     }
 
     private func begin() { drag = Drag(wasOpen: model.drawerShown, translation: 0) }
@@ -134,6 +136,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     enum Kind { case fromEdge, closing }
 
     let kind: Kind
+    let rightToLeft: Bool
     let began: () -> Void
     /// How far the finger is from where it touched, to the right (negative to the left), in points.
     let changed: (Double) -> Void
@@ -141,14 +144,14 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     let ended: (Double, Double) -> Void
     let cancelled: () -> Void
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(kind: kind) }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(kind: kind, rightToLeft: rightToLeft) }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer: UIPanGestureRecognizer
         switch kind {
         case .fromEdge:
             let edge = UIScreenEdgePanGestureRecognizer()
-            edge.edges = .left
+            edge.edges = rightToLeft ? .right : .left
             recognizer = edge
         case .closing:
             recognizer = UIPanGestureRecognizer()
@@ -159,7 +162,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        let translation = Double(recognizer.translation(in: recognizer.view).x)
+        let translation = EdgeDrawer.inward(Double(recognizer.translation(in: recognizer.view).x), rightToLeft: rightToLeft)
         switch recognizer.state {
         case .began:
             began()
@@ -167,7 +170,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         case .changed:
             changed(translation)
         case .ended:
-            ended(translation, Double(recognizer.velocity(in: recognizer.view).x))
+            ended(translation, EdgeDrawer.inward(Double(recognizer.velocity(in: recognizer.view).x), rightToLeft: rightToLeft))
         case .cancelled, .failed:
             cancelled()
         default:
@@ -177,14 +180,15 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         let kind: Kind
-        init(kind: Kind) { self.kind = kind }
+        let rightToLeft: Bool
+        init(kind: Kind, rightToLeft: Bool) { self.kind = kind; self.rightToLeft = rightToLeft }
 
         /// A drag to close begins when it goes to the left, mostly sideways, and not on a row of a list (the row's own swipe is more specific); the drag
         /// from the edge always begins.
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard kind == .closing, let pan = recognizer as? UIPanGestureRecognizer, let view = pan.view else { return true }
             let velocity = pan.velocity(in: view)
-            guard velocity.x < 0, abs(velocity.x) > abs(velocity.y) else { return false }
+            guard EdgeDrawer.inward(velocity.x, rightToLeft: rightToLeft) < 0, abs(velocity.x) > abs(velocity.y) else { return false }
             let location = pan.location(in: view)
             let moved = pan.translation(in: view)
             var hit = view.hitTest(CGPoint(x: location.x - moved.x, y: location.y - moved.y), with: nil)

@@ -3,6 +3,7 @@
 // (`guidePlan`) and keeps the values that put them back (`undoPatch`). Pure: the Settings window draws it (renderer/GuideSettings.tsx) and writes
 // the patch through `settings/update`, where the reducer cleans it like any other change.
 
+import { autoUpdateKey } from './platform'
 import { systemOffers } from './settings-platform'
 import { LANGUAGE_NAMES, t, tp, type MessageKey } from './i18n'
 import type { OverlayRequest, SettingsPane } from './ipc'
@@ -66,7 +67,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     topic: 'guide.mises-a-jour-sujet',
     title: 'guide.mises-a-jour',
     answers: [
-      { id: 'auto', label: 'guide.mises-a-jour-auto', effect: 'guide.mises-a-jour-auto-effet', patch: { autoUpdate: true }, recommended: true },
+      { id: 'auto', label: 'guide.mises-a-jour-auto', effect: 'guide.mises-a-jour-auto-effet', patch: { autoUpdate: true, autoInstallUpdates: false }, recommended: true },
+      { id: 'sans-clic', label: 'guide.mises-a-jour-sans-clic', effect: 'guide.mises-a-jour-sans-clic-effet', patch: { autoUpdate: true, autoInstallUpdates: true } },
       { id: 'demande', label: 'guide.mises-a-jour-demande', effect: 'guide.mises-a-jour-demande-effet', patch: { autoUpdate: false } }
     ]
   },
@@ -297,9 +299,9 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     topic: 'guide.pistage-sujet',
     title: 'guide.pistage',
     answers: [
-      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false } },
-      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false }, recommended: true },
-      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true } }
+      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { blockThirdPartyCookies: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false, blockPings: false, trimReferer: false } },
+      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { blockThirdPartyCookies: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false, blockPings: false, trimReferer: false }, recommended: true },
+      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { blockThirdPartyCookies: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true, blockPings: true, trimReferer: true } }
     ]
   },
   {
@@ -475,6 +477,8 @@ const flag = (label: MessageKey, key: GuideKey): GuideRow => ({ label, keys: [ke
 /** One row per setting the questions write, keyed by that setting. */
 export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   autoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'autoUpdate'),
+  windowsAutoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'windowsAutoUpdate'),
+  autoInstallUpdates: flag('settings.installer-les-mises-a-jour-sans-clic', 'autoInstallUpdates'),
   whatsNewSheet: flag('features.nouveautes-apres-une-mise-a-jour', 'whatsNewSheet'),
   warnBeforeQuitting: flag('settings.avertir-avant-de-quitter', 'warnBeforeQuitting'),
   language: {
@@ -511,10 +515,13 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   blockMode: { label: 'blocking-settings.mode-de-blocage', keys: ['blockMode'], show: choice({ standard: () => t('blocking-settings.standard'), strict: () => t('blocking-settings.strict') }) },
   blockCosmetic: flag('blocking-settings.masquer-les-encarts-publicitaires-dans-les', 'blockCosmetic'),
   blockScriptlets: flag('guard-settings.scriptlets-et-regles-etendues-du-bloqueur', 'blockScriptlets'),
+  blockThirdPartyCookies: flag('privacy-settings.bloquer-les-cookies-tiers', 'blockThirdPartyCookies'),
   sendGpc: flag('privacy-settings.envoyer-le-signal-global-privacy-control', 'sendGpc'),
   stripTrackingParams: flag('privacy-settings.retirer-les-parametres-de-suivi-des-adresses', 'stripTrackingParams'),
   stripCopiedLinks: flag('privacy-extra-settings.retirer-les-parametres-de-suivi-des-liens-copies', 'stripCopiedLinks'),
   reduceFingerprint: flag('guard-settings.protection-contre-l-empreinte-numerique', 'reduceFingerprint'),
+  blockPings: flag('privacy-settings.bloquer-les-pings-de-suivi', 'blockPings'),
+  trimReferer: flag('privacy-settings.rogner-le-referer', 'trimReferer'),
   // The row says it in the affirmative (« Garder l’historique… »): the recap reads the setting the same way round.
   historyOff: { label: 'privacy-extra-settings.garder-l-historique-des-pages-visitees', keys: ['historyOff'], read: (settings) => !settings.historyOff, show: yesNo },
   passwordManager: flag('passwords-settings.gestionnaire-de-mots-de-passe', 'passwordManager'),
@@ -556,6 +563,14 @@ export function guideQuestionsOf(scope: SettingsPane | 'all', platform?: unknown
 
 /** Where the system translates nothing, « macOS first » and « without macOS » are one answer: the second stays, and no longer writes the switch. */
 function askedOn(question: GuideQuestion, platform: unknown): GuideQuestion {
+  // Windows and Linux read their own switch of the look for updates (platform.ts, `autoUpdateKey`).
+  if (question.id === 'mises-a-jour') {
+    const key = autoUpdateKey(platform)
+    return key === 'autoUpdate' ? question : { ...question, answers: question.answers.map((answer) => {
+      const { autoUpdate, ...others } = answer.patch
+      return { ...answer, patch: { [key]: autoUpdate, ...others } }
+    }) }
+  }
   if (question.id !== 'traduction' || systemOffers('systemTranslation', platform)) return question
   const answers = question.answers
     .filter((answer) => answer.id !== 'macos')

@@ -1,11 +1,13 @@
-// Engine checks that measure seven things the list of missing functions called « à confirmer », run inside a real Electron. None has been run yet:
-// docs/limites-web.md says « non mesuré » for each until a person has run `LUCIUM_SMOKE_ONLY=engine-facts` and written what it found there.
+// Engine checks that measure eight things the list of missing functions called « à confirmer », run inside a real Electron. What each run found is
+// written by hand in docs/limites-web.md, with its date.
 //  - 19  the media keys: does a page's media session take a title and the four handlers, and are the features of the keys and of the Control
 //        Center left on? That a key acts and that the Control Center shows the page is for a person (recorded as skipped).
 //  - 96  Gamepad, Web Share, Contact Picker, File System Access: does a page see them?
 //  - 94  WebGPU: is there a `navigator.gpu`, an adapter (hardware or software), a device?
 //  - 78  the device mode: does `enableDeviceEmulation` make a page read a phone's size and density, and what does it say of touch and pointer?
-//  - 69  a PDF form: type into the field of a form in the viewer of Chromium, save, and look for the value in the saved file.
+//  - 68  PDF annotations: does the toolbar of the viewer of Chromium offer to draw, to write text, and what does a saved copy hold of a pen and a
+//        highlighter stroke? With it, what the viewer says of a broken file.
+//  - 69  a PDF form: fill a text field, a checkbox and a list in the viewer of Chromium, save, and look for the values in the saved file.
 //  - 39  Encrypted Client Hello: one page of a third party (crypto.cloudflare.com) says whether the server name left encrypted. Off unless
 //        LUCIUM_SMOKE_ECH=1: it is the only check that leaves this Mac.
 //  - 73  parallel downloads: does Chromium fetch a file in parts when the resumption of downloads (which switches that feature off) is not on,
@@ -24,12 +26,17 @@ import { singleStreamActive } from './engine/single-stream'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, reportFact, skippedBecause, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
 import {
+  BROKEN_PDF,
   ECH_PAGE,
   ENGINE_FACTS_PAGE,
   capabilityScript,
   capabilityVerdict,
+  FORM_PATH,
+  FIELDS,
   FORM_VALUE,
   PHONE,
+  brokenTextScript,
+  catchSaveScript,
   deviceReadScript,
   deviceVerdict,
   echVerdict,
@@ -37,13 +44,18 @@ import {
   formPdf,
   mediaScript,
   mediaVerdict,
+  onPage,
+  pageRectScript,
   parallelVerdict,
+  pdfAnnotateScript,
+  pdfAnnotateVerdict,
   pdfFormVerdict,
-  pdfPluginScript,
+  isDrawOffered,
+  viewerScript,
   webGpuScript,
   webGpuVerdict,
   type FactVerdict,
-  type PdfPlugin
+  type PageRect
 } from './smoke-engine-facts-kit'
 
 const waitFor = waiterOf(15_000, 100)
@@ -69,6 +81,10 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
     if (url.pathname === '/form.pdf') {
       res.setHeader('content-type', 'application/pdf')
       return void res.end(formPdf())
+    }
+    if (url.pathname === '/broken.pdf') {
+      res.setHeader('content-type', 'application/pdf')
+      return void res.end(BROKEN_PDF)
     }
     if (url.pathname === '/big.bin') {
       const range = req.headers.range
@@ -174,42 +190,97 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
       }
     })
 
-    // 69. a PDF form
-    await measure('pdfForm', `a value typed into a PDF form (« ${FORM_VALUE} »)`, async () => {
-      const tab = await openTab(`${base}/form.pdf`)
+    // 69 and 68. a PDF form, then strokes on it: one tab, two saved copies
+    let formSaved: Buffer | null = null
+    let drawnSaved: Buffer | null = null
+    let buttons: unknown = 'no viewer'
+    await measure('pdfForm', `a PDF form filled in (text « ${FORM_VALUE} », checkbox, list)`, async () => {
+      const tab = await openTab(`${base}${FORM_PATH}`)
       const viewer = () => tab.wc.mainFrame.framesInSubtree.find((f) => f.url.startsWith(PDF_VIEWER))
       const loaded = await waitFor(() => viewer() !== undefined, 20_000)
       if (!loaded) return pdfFormVerdict({ viewer: false, saved: null })
+      const run = <T>(script: string): Promise<T> => viewer()!.executeJavaScript(script, true) as Promise<T>
       // Asserted, not annotated: the value is set inside the closure below.
-      let plugin = { found: false, seen: 'not asked' } as PdfPlugin
+      let page = null as PageRect | null
       await waitFor(async () => {
         const frame = viewer()
-        // A frame that cannot answer yet is asked again; what it said last is the detail of the verdict.
-        plugin = frame
-          ? await (frame.executeJavaScript(pdfPluginScript()) as Promise<PdfPlugin>).catch((error: unknown): PdfPlugin => ({ found: false, seen: `the script failed: ${String(error)}` }))
-          : { found: false, seen: 'the frame of the viewer is gone' }
-        return plugin.found
+        // A frame that cannot answer yet is asked again.
+        page = frame ? await (frame.executeJavaScript(pageRectScript()) as Promise<PageRect | null>).catch(() => null) : null
+        return page !== null && page.w > 0
       })
-      if (!plugin.found) return pdfFormVerdict({ viewer: true, saved: null, noEmbed: plugin.seen })
-      const area = plugin
-      // The field fills the sheet; the sheet is as wide as the plugin at the default zoom, and two thirds as tall: a click a third of the width down is in it.
-      const x = Math.round(area.x + area.w / 2)
-      const y = Math.round(area.y + Math.min(area.h / 2, area.w * 0.33))
-      for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) tab.wc.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 })
-      for (const character of FORM_VALUE) tab.wc.sendInputEvent({ type: 'char', keyCode: character })
-      // The viewer answers after it has handled the keys sent before: a round trip, not a wait.
-      await viewer()!.executeJavaScript('true')
-      const before = browser.snapshot().downloads.length
-      const press = (selector: string): Promise<unknown> =>
-        viewer()!.executeJavaScript(`(() => { const root = document.querySelector('pdf-viewer').shadowRoot.querySelector('viewer-toolbar').shadowRoot.querySelector('viewer-download-controls').shadowRoot; const el = root.querySelector(${JSON.stringify(selector)}); if (el) el.click(); return !!el })()`)
-      await press('#save')
-      let arrived = await waitFor(() => browser.snapshot().downloads.length > before && browser.snapshot().downloads[0]?.state === 'completed', 4000)
-      // With edits the viewer may offer the edited and the original file in a menu: take the edited one.
-      if (!arrived) {
-        await press('[id*="edited" i]')
-        arrived = await waitFor(() => browser.snapshot().downloads.length > before && browser.snapshot().downloads[0]?.state === 'completed', 10_000)
+      if (!page) return pdfFormVerdict({ viewer: true, saved: null, noEmbed: 'no page on screen' })
+      const pause = (ms = 400): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+      // `sendInputEvent` stops at the frame of the page: the viewer is a frame of another process, which the input of the debugger reaches.
+      tab.wc.debugger.attach()
+      const input = (method: string, params: object): Promise<unknown> => tab.wc.debugger.sendCommand(method, params)
+      const mouse = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', at: { x: number; y: number }, held = false): Promise<unknown> => input('Input.dispatchMouseEvent', { type, ...at, button: held || type !== 'mouseMoved' ? 'left' : 'none', buttons: held || type === 'mousePressed' ? 1 : 0, clickCount: 1 })
+      const click = async (at: { x: number; y: number }): Promise<void> => {
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'] as const) await mouse(type, at)
+        await pause()
       }
-      return pdfFormVerdict({ viewer: true, saved: arrived ? readFileSync(browser.snapshot().downloads[0]!.path) : null })
+      const key = async (name: string, code: number, text?: string): Promise<void> => {
+        await input('Input.dispatchKeyEvent', { type: 'keyDown', key: name, windowsVirtualKeyCode: code, ...(text === undefined ? {} : { text }) })
+        await input('Input.dispatchKeyEvent', { type: 'keyUp', key: name, windowsVirtualKeyCode: code })
+        await pause(150)
+      }
+      const middle = (rect: readonly number[]): { x: number; y: number } => onPage(page!, (rect[0]! + rect[2]!) / 2, (rect[1]! + rect[3]!) / 2)
+      const save = async (): Promise<Buffer | null> => {
+        await run(catchSaveScript())
+        await run(viewerScript(`find('viewer-download-controls').shadowRoot.querySelector('#save').click(); return true`))
+        await pause()
+        await run(viewerScript(`find('viewer-download-controls').shadowRoot.querySelector('#save-edited')?.click(); return true`))
+        let base64 = null as string | null
+        await waitFor(async () => (base64 = await run<string | null>('window.__saved')) !== null, 8000)
+        return base64 === null ? null : Buffer.from(base64, 'base64')
+      }
+
+      await click(middle(FIELDS.text))
+      for (const character of FORM_VALUE) await input('Input.dispatchKeyEvent', { type: 'char', text: character })
+      await pause()
+      await click(middle(FIELDS.check))
+      await click(middle(FIELDS.choice))
+      // Nothing is chosen in the served list: the first press takes its first entry, the second the one looked for.
+      await key('ArrowDown', 40)
+      await key('ArrowDown', 40)
+      await key('Enter', 13, '\r')
+      // Out of every field, so that the last value is committed.
+      await click(onPage(page, 260, 105))
+      formSaved = await save()
+
+      buttons = await run(pdfAnnotateScript())
+      if (isDrawOffered(buttons)) {
+        await run(viewerScript(`find('viewer-toolbar').shadowRoot.querySelector('#annotate').click(); return true`))
+        await pause(1500)
+        // The panel of the tools narrows the page: where it is now.
+        page = (await run<PageRect | null>(pageRectScript())) ?? page
+        const stroke = async (y: number): Promise<void> => {
+          await mouse('mouseMoved', onPage(page!, 60, y))
+          await mouse('mousePressed', onPage(page!, 60, y))
+          for (let x = 80; x <= 240; x += 20) await mouse('mouseMoved', onPage(page!, x, y), true)
+          await mouse('mouseReleased', onPage(page!, 240, y))
+          await pause(800)
+        }
+        await stroke(30)
+        const highlighter = await run<boolean>(viewerScript(`const tool = find('ink-brush-selector')?.shadowRoot.querySelector('#highlighter'); tool?.click(); return !!tool`))
+        await pause()
+        await stroke(15)
+        drawnSaved = await save()
+        if (!highlighter) console.warn('[smoke] pdf: no highlighter button found, the second stroke was drawn with the pen')
+      }
+      return pdfFormVerdict({ viewer: true, saved: formSaved })
+    })
+
+    await measure('pdfAnnotate', 'drawing and highlighting in the PDF viewer', async () => {
+      // With it, a broken file: the viewer says so in its own words.
+      const tab = await openTab(`${base}/broken.pdf`)
+      let said = null as string | null
+      await waitFor(async () => {
+        const frame = tab.wc.mainFrame.framesInSubtree.find((f) => f.url.startsWith(PDF_VIEWER))
+        // A frame that cannot answer yet is asked again; silence after 15 s is told in the detail.
+        said = frame ? await (frame.executeJavaScript(brokenTextScript()) as Promise<string | null>).catch(() => null) : null
+        return said !== null
+      })
+      return pdfAnnotateVerdict(buttons, drawnSaved, said)
     })
 
     // 39. Encrypted Client Hello

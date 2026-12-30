@@ -230,6 +230,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
   const fileMenuItem = (): MenuItem | undefined =>
     Menu.getApplicationMenu()
       ?.items.find((m) => m.label === 'Page')
+      ?.submenu?.items.find((m) => m.label === 'Enregistrer sous')
       ?.submenu?.items.find((m) => m.label === 'Exporter la page en Markdown…')
   const reset = async () => {
     await clipboard.writeText('')
@@ -251,7 +252,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     const web = await openTab(`${base}/page`)
     const tabId = store.get().tabs.find((t) => t.url === `${base}/page`)!.id
     const entry = fileMenuItem()
-    check('markdown: Page › "Exporter la page en Markdown…" exists, enabled on a web page, without a shortcut of its own', !!entry && entry.enabled && !entry.accelerator, `${entry?.enabled} ${entry?.accelerator}`)
+    check('markdown: Page › Enregistrer sous › "Exporter la page en Markdown…" exists, enabled on a web page, without a shortcut of its own', !!entry && entry.enabled && !entry.accelerator, `${entry?.enabled} ${entry?.accelerator}`)
 
     // ---------------------------------------------------------------- the text selection
     await reset()

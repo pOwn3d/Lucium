@@ -5,11 +5,13 @@ import { release } from 'node:os'
 import * as electron from 'electron'
 import { app, BrowserWindow, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
+import { buildDate } from './build-date'
 import { aboutEngine, aboutPanelOptions, aboutUrl, aboutVersion, parseAboutTarget, type AboutPanelOptions } from '@shared/about'
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import type { StateStore } from '../store'
 import { checkForUpdates, openDocumentation } from './menu-actions'
+import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
 import { componentsOf } from '../engine/widevine'
 import { currentLinuxInstall } from '../platform/linux-install'
@@ -39,7 +41,7 @@ export const appliedAboutPanel = (): AboutPanelOptions | null => applied
 export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow, store: StateStore): void {
   ipcMain.handle(Channel.aboutVersion, (e) => (guard(e.sender, Channel.aboutVersion) ? aboutVersion(app.getVersion()) : ''))
   // The About window: the engine under the browser, and the look for a newer version, whose answer is a box of the system on that window.
-  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging, process.arch, isStorePackage(), process.platform === 'darwin' ? process.getSystemVersion() : undefined))
+  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging, process.arch, isStorePackage(), process.platform === 'darwin' ? process.getSystemVersion() : undefined, buildDate()))
   ipcMain.handle(Channel.aboutCheckUpdates, async (e) => {
     if (!guard(e.sender, Channel.aboutCheckUpdates)) return
     const owner = BrowserWindow.fromWebContents(e.sender)
@@ -60,7 +62,9 @@ export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
   })
 
   ipcMain.handle(Channel.clearErrorLog, (e) => {
-    if (guard(e.sender, Channel.clearErrorLog)) errorLog.clear()
+    if (!guard(e.sender, Channel.clearErrorLog)) return
+    errorLog.clear()
+    errorJournal.erase()
   })
 
   // The versions, the memory and the error log for Settings › Général › État de Lucium: read-only, and read only when the pane asks.

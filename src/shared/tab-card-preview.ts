@@ -25,7 +25,6 @@ export function tabCardPreview(state: SidebarState, tab: TabItem, runtime: TabRu
     little: () => !privateWindow && tab.private !== true,
     move: () => state.spaces.length > 1,
     remind: () => !privateWindow && settings.tabReminders && isReadLaterUrl(tab.url),
-    archive: () => !tab.pinned,
     share: () => shareSheet
   }
   return settings.tabCardActions.filter((id) => applies[id]())

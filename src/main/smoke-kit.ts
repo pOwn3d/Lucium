@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { win32 } from 'node:path'
 import type { SidebarState } from '@shared/model'
+import type { ElectronPage } from './engine/electron-page'
 import { spacedWindowTitle } from '@shared/window-names'
 import { PLATFORM_FACTS, platformOf, type PlatformFacts, type PlatformId } from '@shared/platform'
 
@@ -31,6 +32,15 @@ export function tabCardProbe(browser: CardOwner) {
     return found && at ? { ...found, x: found.x + at.x, y: found.y + at.y } : null
   }
   return { view, evaluate, box, text: async (): Promise<string> => (await box())?.text ?? '' }
+}
+
+/**
+ * Starts a download as « Enregistrer… » of the menu of a page does. A bare `downloadURL` carries no click, and from the second one of a site the engine
+ * asks the person first (shared/download-burst.ts): nobody answers here, and the file would wait in the temporary folder for good.
+ */
+export function downloadAsClicked(browser: { pageFor(id: string): unknown }, tabId: string, url: string): void {
+  const page = browser.pageFor(tabId) as ElectronPage
+  page.downloadFromMenu(page.webContents, url)
 }
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))

@@ -92,7 +92,7 @@ export const SETTINGS_KEYS = {
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
     'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'videoPill', 'videoPillHiddenSites', 'miniWindowSites',
-    'restoreWindows', 'dragWindowFromToolbar', 'showMenuBar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
+    'restoreWindows', 'dragWindowFromToolbar', 'showMenuBar', 'windowsMenuBar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
@@ -106,10 +106,10 @@ export const SETTINGS_KEYS = {
   // · Listes de filtres · DNS chiffré · Proxy
   protection: [
     'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
-    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
+    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'protectedVideos',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen',
-    'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
+    'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataKeepRecents', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
     'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
@@ -153,7 +153,7 @@ export const SETTINGS_KEYS = {
     'spotlightHistory'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'autoInstallUpdates', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**
@@ -245,6 +245,9 @@ export const NO_CONTROL_KEYS = {
   discoverTipDay: 'a memory: the day the tip of the day was put away, so that it is not drawn twice the same day',
   discoverPath: 'a memory: the ticked steps of the path « Parcours de découverte » of the page « Découvrir Lucium » (« Recommencer » empties it)',
   discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
+  archiveNoticeSeen: 'a flag: the notice of the first automatic archive was shown once',
+  sidebarKeyNoticeSeen: 'a flag: the notice of the first hiding of the sidebar from its key was shown once',
+  favoritesHintSeen: 'a flag: the empty strip of the favourites, which says what to put there, was closed',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
   floatingVideoPlace: 'a memory: the place and the size the floating video window had last; moving or resizing the window sets it',
@@ -258,9 +261,12 @@ export const NO_CONTROL_KEYS = {
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
   cookieRefusalNoticeSeen: 'a flag: the notice of the first refused cookie banner was shown once',
+  safeBrowsingBaseline: 'a memory: whether the profile was made before safe browsing was on by default, which « modified » and « Rétablir » compare that switch with',
+  thirdPartyCookieBaseline: 'a memory: whether the profile was made before third-party cookies were blocked by default, which « modified » and « Rétablir » compare that switch with',
   cookieBannerBaseline: 'a memory: whether the profile was made before the refusal of cookie banners, which « modified » and « Rétablir » compare that choice with',
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
+  firstRunStep: 'a memory: what a new profile still has to be asked (the two questions of the first launch) or shown (the guide)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
   translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click, or a selection',
   lastSeenVersion: 'a memory: the version the last launch ran, to tell an update (the sheet of the news is a feature, `whatsNewSheet`)',
@@ -320,6 +326,7 @@ export const KEPT_ON_RESET = {
   passwordNeverSaveHosts: 'a list of sites',
   translateAlways: 'a list of languages',
   siteDataClearOnClose: 'a list of sites',
+  siteDataKeepRecents: 'switching it off empties the list of cleared sites, which « Annuler » cannot give back',
   clearAllKeepHosts: 'a list of sites',
   siteJavascriptOff: 'a list of sites',
   siteCopyUnblock: 'a list of sites',
@@ -345,8 +352,11 @@ export const KEPT_ON_RESET = {
   translateModelsDir: 'chosen in the system folder box by the main process',
   retiredProfileIds: 'written by the main process when a profile is deleted, emptied by the next launch',
   protectionBaseline: 'what a reset goes back to for the protection: it is not a choice of the profile, and the interface may not write it',
+  safeBrowsingBaseline: 'what a reset goes back to for safe browsing: it is not a choice of the profile, and the interface may not write it',
+  thirdPartyCookieBaseline: 'what a reset goes back to for the third-party cookies: it is not a choice of the profile, and the interface may not write it',
   cookieBannerBaseline: 'what a reset goes back to for the cookie banners: it is not a choice of the profile, and the interface may not write it',
   openWithApps: 'the interface may forget one, never name one',
+  protectedVideos: 'asked at the first launch of a new profile, which starts with it off: a reset would switch on a call to Google that was never agreed to',
   lockEnabled: 'the lock changes through its own handler, after the passphrase',
   lockApp: 'the lock changes through its own handler, after the passphrase',
   lockedSpaces: 'the lock changes through its own handler, after the passphrase',

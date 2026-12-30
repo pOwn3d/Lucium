@@ -1,7 +1,7 @@
 // The cleaners of a saved state, read on their own: what they refuse at launch and what they keep when a file is too long.
 // Each test names the guard it protects; state-robustness.test.ts covers the whole path (normalize), this file covers the rules themselves.
 import { describe, expect, it } from 'vitest'
-import { EXTENSION_PATHS_MAX, LINK_ROUTES_MAX, cleanCommandBarUsage, cutText, printable, cleanExtensionPaths, cleanLinkRoutes, cleanSpaces, cleanSplits } from './state-clean'
+import { EXTENSION_PATHS_MAX, LINK_ROUTES_MAX, cleanCommandBarUsage, cutText, printable, cleanExtensionPaths, cleanLinkRoutes, cleanSpaces, cleanSplits, isLoadableUrl } from './state-clean'
 import { PRIVATE_SPACE_EMOJI } from './private-window'
 import { SPLIT_MAX_PANES } from './split'
 
@@ -117,5 +117,14 @@ describe('the text cut to a length (review n° 15 of the synchronisation)', () =
     const title = printable(`${'t'.repeat(999)}${emoji}`, 1000)
     expect(title).toBe('t'.repeat(999))
     expect(lone.test(title ?? '')).toBe(false)
+  })
+})
+
+describe('a file address of another machine', () => {
+  it('is not one a tab holds: only a file of this machine', () => {
+    expect(isLoadableUrl('file://attacker.example/share/x.html')).toBe(false)
+    expect(isLoadableUrl('file:////attacker.example/share/x.html')).toBe(false)
+    expect(isLoadableUrl('file:///Users/me/notes.html')).toBe(true)
+    expect(isLoadableUrl('file://localhost/Users/me/notes.html')).toBe(true)
   })
 })

@@ -36,6 +36,7 @@ final class DownloadsTests: BrowserCoreTestCase {
     func makeDownloadsModel() async -> BrowserModel {
         let model = BrowserModel.launch(directory: directory.appending(path: "files"), embeddedLists: { nil }, downloadsDirectory: downloadsDirectory)
         await model.prepare()
+        model.downloads.ask = { _ in true }  // the person says yes: the question has its own test
         return model
     }
 
@@ -243,6 +244,25 @@ final class DownloadsTests: BrowserCoreTestCase {
         XCTAssertEqual(try Data(contentsOf: downloadsDirectory.appending(path: item.fileName)).count, 200_000)
     }
 
+    /// The data loss of the check of 29 December 2026: the line of a failed download removed the file a later one wrote under the same name.
+    func testRemovingAFailedLineLeavesTheFileDownloadedSinceUnderTheSameName() async throws {
+        try await serve { request in
+            // Both answers name the same file: the first stops early and offers nothing to resume from, the second is whole.
+            .init(headers: ["Content-Type": "application/octet-stream", "Content-Disposition": "attachment; filename=\"report.bin\""],
+                  body: Data(repeating: 65, count: 1_000), announcedLength: request.path == "/cut" ? 100_000 : nil)
+        }
+        let model = await makeDownloadsModel()
+        try startDownload("/cut", in: model)
+        let failed = try await waitForPhase(.failed, in: model)
+        XCTAssertEqual(filesInDownloads(), [])
+        try startDownload("/whole", in: model)
+        _ = try await waitForPhase(.finished, in: model)
+        XCTAssertEqual(filesInDownloads(), ["report.bin"])
+
+        model.downloads.remove(failed.id)
+        XCTAssertEqual(filesInDownloads(), ["report.bin"], "the file of the second download is not the failed line's")
+    }
+
     // MARK: The list
 
     func testRemovingALineKeepsItsFileAndDeletingTheFileRemovesBoth() async throws {
@@ -299,6 +319,7 @@ final class DownloadsTests: BrowserCoreTestCase {
         let lock = LockController(authenticator: Owner(), file: file)
         let model = BrowserModel.launch(directory: directory.appending(path: "files"), lock: lock, embeddedLists: { nil }, downloadsDirectory: downloadsDirectory)
         await model.prepare()
+        model.downloads.ask = { _ in true }  // as in `makeDownloadsModel`: with nobody to answer, no byte ever comes in
         return (model, lock)
     }
 
@@ -343,6 +364,89 @@ final class DownloadsTests: BrowserCoreTestCase {
         lock.lockAll()
         XCTAssertTrue(lock.appLocked)
         XCTAssertFalse(model.downloads.sheetShown, "a sheet cannot stay over the lock screen")
+    }
+
+    // MARK: The question and the lock
+
+    /// The model of `makeLockedModel` with nobody answering for the person: the question stays on screen, as in the application.
+    private func makeAskingModel() async -> (BrowserModel, LockController) {
+        let (model, lock) = await makeLockedModel()
+        model.downloads.ask = nil
+        return (model, lock)
+    }
+
+    private func waitForTheQuestion(in model: BrowserModel) async throws {
+        try startDownload("/big", in: model)
+        try await eventually("the person is asked", { model.downloads.question != nil })
+    }
+
+    /// Refused: the question is gone at once, then the line and nothing written.
+    private func assertRefused(in model: BrowserModel, file: StaticString = #filePath, line: UInt = #line) async throws {
+        XCTAssertNil(model.downloads.question, "it names the file and the site: it cannot stay over a lock", file: file, line: line)
+        try await eventually("the refused download leaves the list", { model.downloads.list.items.isEmpty }, file: file, line: line)
+        XCTAssertEqual(filesInDownloads(), [], "nothing is written", file: file, line: line)
+    }
+
+    func testTheQuestionIsRefusedWhenTheApplicationLocks() async throws {
+        try await serve(stalledFile(length: 100_000))
+        let (model, lock) = await makeAskingModel()
+        let turnedOn = await lock.setLockApp(true)
+        XCTAssertTrue(turnedOn)
+        try await waitForTheQuestion(in: model)
+
+        lock.lockAll()
+        XCTAssertTrue(lock.appLocked)
+        try await assertRefused(in: model)
+    }
+
+    func testTheQuestionIsRefusedWhenItsSpaceLocksEvenWithAnotherSpaceOnScreen() async throws {
+        try await serve(stalledFile(length: 100_000))
+        let (model, lock) = await makeAskingModel()
+        let asking = model.activeSpace
+        try await waitForTheQuestion(in: model)
+        guard case .success = model.addSpace(name: "Second", emoji: "📚", profile: .existing(asking.profileId), hue: 55) else { return XCTFail("the space was refused") }
+        XCTAssertNotEqual(model.activeSpace.id, asking.id)
+        model.spacesSheetShown = true
+
+        let locked = await lock.setSpace(asking.id, guarded: true)
+        XCTAssertTrue(locked)
+        XCTAssertTrue(model.spacesSheetShown, "only a space is locked: the sheet of the spaces stays")
+        try await assertRefused(in: model)
+    }
+
+    func testTheQuestionOfAnOpenSpaceStaysWhenAnotherOneLocksAndIsAnswered() async throws {
+        try await serve(stalledFile(length: 100_000))
+        let (model, lock) = await makeAskingModel()
+        let asking = model.activeSpace
+        try await waitForTheQuestion(in: model)
+        guard case .success(let other) = model.addSpace(name: "Second", emoji: "📚", profile: .existing(asking.profileId), hue: 55) else { return XCTFail("the space was refused") }
+
+        let locked = await lock.setSpace(other.id, guarded: true)
+        XCTAssertTrue(locked)
+        XCTAssertEqual(model.downloads.question?.name, "big.bin")
+        model.downloads.answer(true)
+        try await eventually("bytes are coming in", { (model.downloads.list.items.first?.receivedBytes ?? 0) > 0 })
+        scripted.release()
+        _ = try await waitForPhase(.finished, in: model)
+        XCTAssertEqual(filesInDownloads(), ["big.bin"])
+    }
+
+    func testAFileThatAnswersAfterItsSpaceLockedIsNotAskedAbout() async throws {
+        let answering = DispatchSemaphore(value: 0)
+        try await serve { _ in
+            _ = answering.wait(timeout: .now() + 20)
+            return .init(headers: ["Content-Type": "application/octet-stream", "Content-Disposition": "attachment; filename=\"late.bin\""], body: Data("late".utf8))
+        }
+        let (model, lock) = await makeAskingModel()
+        // From the menu of a link: the download is held by the application before the server has answered, and outlives the page that is put to sleep.
+        model.perform(.download, on: url("/late"), from: try XCTUnwrap(model.webView))
+        try await eventually("the download is taken over", { !model.downloads.list.items.isEmpty })
+
+        let locked = await lock.setSpace(model.activeSpace.id, guarded: true)
+        XCTAssertTrue(locked)
+        answering.signal()
+        try await eventually("the answer is dealt with", { model.downloads.list.items.isEmpty || model.downloads.question != nil })
+        try await assertRefused(in: model)
     }
 
     // MARK: Pages that go out

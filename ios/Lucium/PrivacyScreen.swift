@@ -41,8 +41,28 @@ struct PrivacyForm: View {
                     Text(model.privacySettings.blockMode == .strict ? "privacy.mode.strict-help" : "privacy.mode.standard-help")
                     if model.blockerModeBusy { Text("privacy.mode.busy") }
                     Text(model.embedded == nil ? "privacy.blocker.lists.none" : "privacy.blocker.lists")
+                    // How old the lists are: they change with the application only.
+                    if let date = model.embedded?.registry.copyDate { Text("privacy.blocker.lists.date \(date.formatted(date: .abbreviated, time: .omitted))") }
                 }
                 .foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.fraud", isOn: $model.deviceSwitches.warnFraudulentSites).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.fraud-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.location", isOn: $model.deviceSwitches.allowLocation).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.location-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.apps", isOn: $model.deviceSwitches.openLinksInApps).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.apps-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                NavigationLink { ClearDataScreen(model: model) } label: { Text("cleardata.title").frame(minHeight: 44) }
             }
             Section {
                 NavigationLink {
@@ -135,6 +155,21 @@ extension View {
 private struct PrivacyPromptsModifier: ViewModifier {
     @Bindable var model: BrowserModel
 
+    /// The scheme of a link no other sentence names, as the person reads it.
+    private var otherScheme: String { (model.privacyPrompts.appRequest?.url.scheme?.lowercased() ?? "") + ":" }
+
+    private var appTitle: LocalizedStringKey {
+        switch model.privacyPrompts.appRequest?.kind {
+        case .mail: "applink.mail"
+        case .call: "applink.call"
+        case .message: "applink.message"
+        case .faceTime: "applink.facetime"
+        case .appStore: "applink.app-store"
+        case .other: "applink.other \(otherScheme)"
+        case nil: ""
+        }
+    }
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
@@ -152,6 +187,12 @@ private struct PrivacyPromptsModifier: ViewModifier {
                 [DialogChoice(Text("privacy.refused.http"), role: .destructive) { model.navigationPolicy.continueOverHttp(refusal) }]
             } message: { refusal in
                 Text("privacy.refused.message \(HostLines.unbroken(refusal.host))")
+            }
+            .adaptiveAlert(Text(appTitle), presenting: $model.privacyPrompts.appRequest, close: "tabs.cancel") { request in
+                [DialogChoice(Text("applink.open")) { model.navigationPolicy.openApp(request) }]
+            } message: { request in
+                // What would be handed to the other application, as the page wrote it.
+                Text(verbatim: String(request.url.absoluteString.prefix(200)))
             }
     }
 }

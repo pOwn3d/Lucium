@@ -130,6 +130,8 @@ export interface TabItem {
   favoriteId?: string
   createdAt: number
   lastActiveAt: number
+  /** When the tab last stopped being on screen. The automatic archive counts its delay from the later of this and `lastActiveAt`; nothing else reads it. */
+  leftAt?: number
 }
 
 /** Whether the sidebar lists the tab: the page of a favourite is not a row, its tile stands for it. */
@@ -333,7 +335,7 @@ export interface SessionTab {
 }
 
 /**
- * A space put aside (Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
+ * A space put aside (Onglets › Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
  * The space is gone from the sidebar meanwhile, so nothing else refers to it but the link rules and the profile it browses with.
  */
 export interface AsideSpace {
@@ -494,6 +496,8 @@ export interface Boost {
    * of Tweaks says under the name ("Importée le … par …, non vérifié"): the name is the author's own claim, never checked.
    */
   imported?: { at: number; author: string }
+  /** Set once, when a JavaScript came in with an imported Tweak, from any door: it then runs on no sensitive page. */
+  foreignScript?: true
 }
 
 /** What the UI sends to save a Tweak: everything but the host is optional (a missing id creates one). */
@@ -617,11 +621,13 @@ export interface TabRuntime {
   noArticle?: true
   /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
   callOut?: { onTop: boolean; page?: true }
+  /** The tab was on screen when Lucium stopped abnormally, or the launch asked for sleeping tabs: its page waits for the user (browser-reload.ts, `holdShownTabs`). Absent otherwise. */
+  held?: true
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
   /** This tab is being shared with a call (tab sharing): the site of the call and its tab, where the sharing is stopped. Absent otherwise. */
   sharedWith?: { site: string; tabId: string }
-  /** « Vider le cache et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
+  /** « Vider le cache du site et actualiser » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
   cacheClearing?: true
   /** When that command last emptied the caches of this tab's site (ms since the epoch): the bar says it aloud. Absent until it did. */
   cacheCleared?: number
@@ -686,6 +692,10 @@ export interface DownloadInfo {
   temporary?: boolean
   /** From a private window or tab: the file library never lists it. */
   private?: boolean
+  /** The profile of the tab that asked for it: its history decides whether the row is kept for the next launch. */
+  profileId?: string
+  /** A finished download of an earlier launch (shared/download-history.ts); the row's address is then only its host and path. */
+  kept?: boolean
   /** The type the server announced (a short line; the page's word, used only to refuse opening what could run). */
   mimeType?: string
   /** macOS: the finished file could not be marked as downloaded from the Internet, so the system will not check it when it is first opened. */

@@ -1,7 +1,7 @@
 // Remappable keyboard shortcuts. Accelerators use Electron's syntax ("CmdOrCtrl+Shift+J").
 
-import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, type PlatformId } from './platform'
-import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
+import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, NON_MAC_SECONDS, type PlatformId } from './platform'
+import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, pageShortcut, pageToggleShortcut } from './page-annotate'
 import { t } from './i18n'
 import { TOOLTIP_KEY_MAX } from './tooltip'
 
@@ -35,6 +35,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'newLittleArc', get label() { return t('menu.nouvelle-mini-fenetre') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Alt+N' },
   { id: 'restoreClosed', get label() { return t('menu.rouvrir-le-dernier-onglet-ferme') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+T' },
   { id: 'openLocation', get label() { return t('menu.ouvrir-la-barre-de-commandes') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+L' },
+  { id: 'openFile', get label() { return t('menu.ouvrir-un-fichier') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+O' },
   { id: 'newProfile', get label() { return t('menu.nouveau-profil') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // Entries of the menu bar that show no shortcut: they can still be given one.
   { id: 'importData', get label() { return t('menu.importer-depuis-un-autre-navigateur') }, get group() { return t('menu.fichier') }, accelerator: '' },
@@ -66,6 +67,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'passwords', get label() { return t('menu.mots-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'fillPassword', get label() { return t('menu.remplir-l-identifiant-et-le-mot-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The library functions (off until switched on in Settings): no default shortcut, the user can give one. ⌘D stays "Épingler l’onglet".
+  // No default key: ⌘D pins the tab. « Comme les autres navigateurs » gives it ⌘D (shortcut-presets.ts).
+  { id: 'favorite', get label() { return t('keybindings.ajouter-retirer-des-favoris') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'bookmarkAdd', get label() { return t('menu.ajouter-aux-signets') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'bookmarkList', get label() { return t('menu.signets') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'openAsApp', get label() { return t('menu.ouvrir-comme-application') }, get group() { return t('menu.page') }, accelerator: '' },
@@ -177,7 +180,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'downloads', get label() { return t('sidebar.telechargements') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+Shift+J' },
   // No default shortcut, the user can give one.
   { id: 'nameWindow', get label() { return t('menu.nommer-la-fenetre') }, get group() { return t('menu.fenetre') }, accelerator: '' },
-  { id: 'taskManager', get label() { return t('menu.ouvrir-le-gestionnaire-de-taches') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'taskManager', get label() { return t('menu.gestionnaire-de-taches') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The sheet of the shortcuts by context. ⌘/ is free; the entry is dead while the function is off.
   { id: 'shortcutHelp', get label() { return t('menu.aide-des-raccourcis') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+/', second: 'CmdOrCtrl+Alt+K' },
   { id: 'addExtension', get label() { return t('menu.ajouter-une-extension') }, get group() { return t('settings.extensions') }, accelerator: '' },
@@ -231,15 +234,15 @@ export function effectiveAccelerator(id: string, bindings: KeyBindings | undefin
 
 /**
  * The second press of a command (`CommandDef.second`), or undefined when it has none in force: the user switched the command off, another
- * command holds that press (a shortcut the user gives always wins, and a press never runs two commands), or the system is not macOS, whose
- * defaults the second presses were chosen against.
+ * command holds that press (a shortcut the user gives always wins, and a press never runs two commands). Away from macOS the second presses are
+ * the ones of the browsers there (`NON_MAC_SECONDS`).
  */
 export function secondAccelerator(id: string, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): string | undefined {
-  const second = COMMANDS.find((c) => c.id === id)?.second
-  if (!second || platform !== 'darwin' || bindings?.[id] === '') return undefined
+  const second = platform === 'darwin' ? COMMANDS.find((c) => c.id === id)?.second : NON_MAC_SECONDS[id]
+  if (!second || bindings?.[id] === '') return undefined
   const held = COMMANDS.some((c) => {
-    const accelerator = effectiveAccelerator(c.id, bindings)
-    return accelerator !== undefined && samePress(accelerator, second)
+    const accelerator = effectiveAccelerator(c.id, bindings, platform)
+    return accelerator !== undefined && samePress(accelerator, second, platform)
   })
   return held ? undefined : second
 }
@@ -433,20 +436,22 @@ export interface SuggestedShortcut {
  * extension command that comes first (by extension id, then by name, so that the menu and the Extensions page agree whatever order they list them in).
  * Such a shortcut gets no key in the menu: on macOS the first menu item that holds a key receives it, so the extension would show a key it never hears.
  */
-export function takenExtensionShortcuts(shortcuts: readonly SuggestedShortcut[], bindings: KeyBindings | undefined): Set<string> {
+export function takenExtensionShortcuts(shortcuts: readonly SuggestedShortcut[], bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): Set<string> {
+  // Off macOS there is no Command key: "CmdOrCtrl" and "Ctrl" are one press.
+  const pressOf = (accelerator: string): string => macPress(platform === 'darwin' ? accelerator : accelerator.replace(/CmdOrCtrl|CommandOrControl/i, 'Ctrl'))
   const held = new Set<string>()
   for (const { id } of COMMANDS) {
-    const accelerator = effectiveAccelerator(id, bindings)
-    if (accelerator) held.add(macPress(accelerator))
-    const second = secondAccelerator(id, bindings)
-    if (second) held.add(macPress(second))
+    const accelerator = effectiveAccelerator(id, bindings, platform)
+    if (accelerator) held.add(pressOf(accelerator))
+    const second = secondAccelerator(id, bindings, platform)
+    if (second) held.add(pressOf(second))
   }
   const keyOf = (shortcut: SuggestedShortcut): string => `${shortcut.extensionId}:${shortcut.name}`
   const taken = new Set<string>()
   for (const shortcut of [...shortcuts].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0))) {
     // `_execute_action` and its kin are not commands of the menu: they hold no key and lose none.
     if (shortcut.accelerator === null || shortcut.name.startsWith('_execute_')) continue
-    const press = macPress(shortcut.accelerator)
+    const press = pressOf(shortcut.accelerator)
     if (held.has(press)) taken.add(keyOf(shortcut))
     else held.add(press)
   }
@@ -463,10 +468,17 @@ export interface TakenShortcut {
 export interface FixedShortcut extends TakenShortcut {
   /** The role of the menu entry that carries it (the system gives the role its key); absent for an entry that names its own accelerator. */
   role?: string
+  /** The systems whose menus hold it; absent: all. */
+  platforms?: readonly PlatformId[]
 }
 
 /** Lucium › Quitter et garder les fenêtres: fixed like Quit, it is no command of the Settings. */
 export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
+
+/** On Windows Ctrl+Alt+Q is AltGr+Q (« @ » on a German keyboard), which must not quit while an address is typed: Shift is added there. */
+export function keepWindowsShortcut(platform: PlatformId): string {
+  return platform === 'win32' ? 'CmdOrCtrl+Alt+Shift+Q' : KEEP_WINDOWS_SHORTCUT
+}
 
 /**
  * The shortcuts of the menus that the Settings do not move: the roles the system gives a key to, « Annuler », and the two keys of the
@@ -475,19 +487,24 @@ export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
  */
 export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { role: 'quit', accelerator: 'CmdOrCtrl+Q', get label() { return t('menu.quitter-lucium') } },
-  { accelerator: KEEP_WINDOWS_SHORTCUT, get label() { return t('menu.quitter-et-garder-les-fenetres') } },
-  { role: 'hide', accelerator: 'CmdOrCtrl+H', get label() { return t('menu.masquer-lucium') } },
-  { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', get label() { return t('menu.masquer-les-autres') } },
+  { accelerator: KEEP_WINDOWS_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('menu.quitter-et-garder-les-fenetres') } },
+  { accelerator: keepWindowsShortcut('win32'), platforms: ['win32'], get label() { return t('menu.quitter-et-garder-les-fenetres') } },
+  { role: 'hide', accelerator: 'CmdOrCtrl+H', platforms: ['darwin'], get label() { return t('menu.masquer-lucium') } },
+  { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', platforms: ['darwin'], get label() { return t('menu.masquer-les-autres') } },
   { role: 'minimize', accelerator: 'CmdOrCtrl+M', get label() { return t('menu.reduire') } },
   { accelerator: 'CmdOrCtrl+Z', get label() { return t('menu.annuler') } },
   { role: 'redo', accelerator: 'CmdOrCtrl+Shift+Z', get label() { return t('menu.retablir') } },
+  // The role « redo » has a key of its own on Windows.
+  { accelerator: 'Ctrl+Y', platforms: ['win32'], get label() { return t('menu.retablir') } },
   { role: 'cut', accelerator: 'CmdOrCtrl+X', get label() { return t('menu.couper') } },
   { role: 'copy', accelerator: 'CmdOrCtrl+C', get label() { return t('menu.copier') } },
   { role: 'paste', accelerator: 'CmdOrCtrl+V', get label() { return t('menu.coller') } },
   { role: 'pasteAndMatchStyle', accelerator: 'CmdOrCtrl+Alt+Shift+V', get label() { return t('menu.coller-et-adapter-le-style') } },
   { role: 'selectAll', accelerator: 'CmdOrCtrl+A', get label() { return t('menu.tout-selectionner') } },
-  { accelerator: PAGE_TOGGLE_SHORTCUT, get label() { return t('menu.annoter-cette-page') } },
-  { accelerator: PAGE_SHORTCUT, get label() { return t('settings-shortcuts.dessin-ou-passage') } }
+  { accelerator: PAGE_TOGGLE_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('menu.annoter-cette-page') } },
+  { accelerator: PAGE_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('settings-shortcuts.dessin-ou-passage') } },
+  { accelerator: pageToggleShortcut('win32'), platforms: ['win32'], get label() { return t('menu.annoter-cette-page') } },
+  { accelerator: pageShortcut('win32'), platforms: ['win32'], get label() { return t('settings-shortcuts.dessin-ou-passage') } }
 ]
 
 const MODIFIER_NAMES: Record<string, string> = {
@@ -512,7 +529,7 @@ export function samePress(a: string, b: string, platform: PlatformId = 'darwin')
 /** Who else holds this press, among `taken`; undefined when no one does. */
 export function takenBy(accelerator: string | undefined, taken: readonly TakenShortcut[], platform: PlatformId = 'darwin'): TakenShortcut | undefined {
   if (!accelerator) return undefined
-  return taken.find((other) => samePress(other.accelerator, accelerator, platform))
+  return taken.find((other) => ((other as FixedShortcut).platforms?.includes(platform) ?? true) && samePress(other.accelerator, accelerator, platform))
 }
 
 /** The keys that open the menu of ☰ where the window has no menu bar of the system (Windows and Linux). Alt alone is left to the system and the pages. */
@@ -655,7 +672,7 @@ export function toolbarKeys(bindings: KeyBindings | undefined, platform: Platfor
     zoomReset: keys('zoomReset'),
     boost: keys('boost'),
     share: keys('share'),
-    annotate: acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform)
+    annotate: acceleratorKeys(pageToggleShortcut(platform), platform)
   }
 }
 
@@ -684,7 +701,7 @@ export function toolbarSuffixes(bindings: KeyBindings | undefined, platform: Pla
     share: suffix('share'),
     notes: suffix('notes'),
     // The fixed shortcut of « Annoter » is not a command of the Settings: there is no binding to read.
-    annotate: platform === 'darwin' || acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform).length > 0 ? '' : ` (${formatAccelerator(PAGE_TOGGLE_SHORTCUT, platform)})`
+    annotate: platform === 'darwin' || acceleratorKeys(pageToggleShortcut(platform), platform).length > 0 ? '' : ` (${formatAccelerator(pageToggleShortcut(platform), platform)})`
   }
 }
 
@@ -701,3 +718,6 @@ export function shortcutSuffix(id: string, bindings: KeyBindings | undefined, pl
 export function labelWithShortcut(label: string, id: string, bindings: KeyBindings | undefined, platform: PlatformId): string {
   return `${label}${shortcutSuffix(id, bindings, platform)}`
 }
+
+/** The keys of a row in the list of the spaces (renderer/ManagePanels.tsx): fixed, not in the table above. */
+export const SPACE_ROW_KEYS = { up: 'Alt+Up', down: 'Alt+Down', delete: 'Backspace' } as const

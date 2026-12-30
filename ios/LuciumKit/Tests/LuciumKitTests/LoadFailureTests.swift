@@ -7,6 +7,14 @@ final class LoadFailureTests: XCTestCase {
         LoadFailure.classify(domain: domain, code: code, failingAddress: "https://example.org/a")?.kind
     }
 
+    func testTheBarNamesTheFailedAddressOnlyWhenItNamesASite() {
+        XCTAssertNil(LoadFailure.barAddress(of: nil))
+        XCTAssertEqual(LoadFailure.barAddress(of: LoadFailure(kind: .hostNotFound, address: "http://a.example.org/x")), "http://a.example.org/x")
+        for address in ["", "data:text/plain,x", "https://exa mple/"] {
+            XCTAssertNil(LoadFailure.barAddress(of: LoadFailure(kind: .other, address: address)), address)
+        }
+    }
+
     func testEachNetworkFailureGetsItsOwnKind() {
         XCTAssertEqual(kind(NSURLErrorNotConnectedToInternet), .offline)
         XCTAssertEqual(kind(NSURLErrorDataNotAllowed), .offline)

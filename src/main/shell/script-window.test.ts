@@ -35,7 +35,7 @@ function shopTab(takes = true, { current = () => true, onDispatch }: { current?:
     },
     isPrivate: () => false,
     options: { windowId: 'main' },
-    engine: { createPage },
+    engine: { createPage, activatePage: () => undefined },
     opening: null,
     creating: new Set(),
     pages: new Map(),
@@ -61,6 +61,8 @@ function shopTab(takes = true, { current = () => true, onDispatch }: { current?:
     inheritedContainer: shell['inheritedContainer'],
     openTabFromPage: shell['openTabFromPage'],
     openScriptWindow: shell['openScriptWindow'],
+    openTabOfWindow: shell['openTabOfWindow'],
+    ensurePageOf: shell['ensurePageOf'],
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, current) as PageEvents

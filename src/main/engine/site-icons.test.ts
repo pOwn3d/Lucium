@@ -2,10 +2,16 @@
 // bounded in size and in kind, and never for an icon nobody shows. Run against a fake session; the real path (the scheme, the session of the
 // profile, what the interface asks) is in the engine check `smokeFavicons`.
 
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
 import { FAVICON_FILE_MAX } from '@shared/favicon'
-import { iconSource, type SiteIconOwner } from '@shared/site-icon'
-import { SiteIconCopies, type SiteIconLimits } from './site-icons'
+import type { SidebarState } from '@shared/model'
+import { createInitialState } from '@shared/sidebar'
+import { iconSource, siteIconOwner, type SiteIconOwner } from '@shared/site-icon'
+import { SiteIconStore } from './site-icon-store'
+import { SiteIconCopies, type SiteIconDeps, type SiteIconLimits } from './site-icons'
 
 const ICON = 'https://journal.example/favicon.png'
 const PAGE = 'https://journal.example/article'
@@ -38,13 +44,15 @@ interface Asked {
   url: string
 }
 
-function world(options: { askAgain?: () => void; answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: (iconUrl: string) => SiteIconOwner | null; limits?: Partial<SiteIconLimits> } = {}) {
+function world(options: { askAgain?: () => void; answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: SiteIconDeps['owner']; limits?: Partial<SiteIconLimits>; disk?: SiteIconDeps['disk'] } = {}) {
   const asked: Asked[] = []
   const warnings: string[] = []
   const credentials: string[] = []
+  const cacheOnly: boolean[] = []
   let now = 1_000_000
   const copies = new SiteIconCopies({
-    fetch: async (profileId, url, _signal, credential) => {
+    fetch: async (profileId, url, _signal, credential, onlyCache) => {
+      cacheOnly.push(onlyCache)
       asked.push({ profileId, url })
       credentials.push(credential)
       return (options.answers ?? (() => answer(PNG)))(url)
@@ -53,11 +61,12 @@ function world(options: { askAgain?: () => void; answers?: (url: string) => Resp
     owner: options.owner ?? (() => null),
     warn: (line) => void warnings.push(line),
     ...(options.askAgain ? { askAgain: options.askAgain } : {}),
+    ...(options.disk ? { disk: options.disk } : {}),
     now: () => now,
     ...(options.limits ? { limits: options.limits } : {})
   })
   const get = (icon: string): Promise<Response> => copies.serve(iconSource(icon) as string)
-  return { copies, asked, warnings, credentials, get, later: (ms: number) => void (now += ms) }
+  return { copies, asked, warnings, credentials, cacheOnly, get, later: (ms: number) => void (now += ms) }
 }
 
 const bytesOf = async (response: Response): Promise<number[]> => [...new Uint8Array(await response.arrayBuffer())]
@@ -164,11 +173,21 @@ describe('the address an icon is asked at', () => {
   })
 })
 
-describe('the cookies of an icon request', () => {
+describe('the cookies of an icon request, and the network', () => {
   it('are not sent for a tab no page of this launch has shown: only the state names its icon', async () => {
     const { get, credentials } = world({ owner: () => OWNER })
     await get(ICON)
     expect(credentials).toEqual(['omit'])
+  })
+
+  it('is not used at all for that tab: only the cache of the profile is asked, and no line says a failure when it has nothing', async () => {
+    const { copies, get, cacheOnly, warnings } = world({ owner: () => OWNER, answers: () => Promise.reject(new Error('ERR_CACHE_MISS')) })
+    expect((await get(ICON)).status).toBe(404)
+    expect([cacheOnly, warnings]).toEqual([[true], []])
+    copies.declare(ICON, OWNER)
+    await get(ICON)
+    expect(cacheOnly).toEqual([true, false])
+    expect(warnings).toHaveLength(1)
   })
 
   it('are sent once the page has shown it, and a refusal met without them is not held against the icon', async () => {
@@ -213,7 +232,7 @@ describe('the cookies of an icon request', () => {
     let told = 0
     const { copies, get } = world({ owner: () => OWNER, askAgain: () => void told++, answers: () => answer(PNG, 'image/png', 401) })
     await get(ICON)
-    copies.clear()
+    void copies.clear()
     copies.declare(ICON, OWNER)
     expect(told).toBe(1)
   })
@@ -441,7 +460,7 @@ describe('the copies kept', () => {
     const { copies, asked, credentials, get } = world()
     copies.declare(ICON, OWNER)
     await get(ICON)
-    copies.clear()
+    void copies.clear()
     expect(copies.stats()).toMatchObject({ copies: 0, bytes: 0, declared: 1, failed: 0 })
     expect((await get(ICON)).status).toBe(200)
     expect(asked).toHaveLength(2)
@@ -452,7 +471,7 @@ describe('the copies kept', () => {
     const { copies, asked, get } = world()
     copies.declare(ICON, OWNER)
     copies.declare('https://journal.example/perso.png', { profileId: 'perso', pageUrl: PAGE })
-    copies.clear('travail')
+    void copies.clear('travail', { deleted: true })
     expect((await get(ICON)).status).toBe(404)
     expect((await get('https://journal.example/perso.png')).status).toBe(200)
     expect(asked.map((entry) => entry.profileId)).toEqual(['perso'])
@@ -519,5 +538,167 @@ describe('many icons asked at once (a window restored with its tabs)', () => {
     gates.shift()!()
     expect((await again).status).toBe(200)
     expect(asked).toHaveLength(3)
+  })
+})
+
+describe('the copies kept from one run to the next', () => {
+  const roots: string[] = []
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+  })
+  const WEEK = 7 * 86_400_000
+  /** A run of Lucium over the same folder: its own memory, its own copies. */
+  const runs = () => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-site-icons-'))
+    roots.push(root)
+    const disk = new SiteIconStore({ storageOf: (id) => join(root, id), shown: () => true, warn: () => undefined })
+    /** Waits for the writes asked so far. */
+    const settled = () => disk.erase('nobody')
+    return { disk, settled, run: (options: Parameters<typeof world>[0] = {}) => world({ owner: () => OWNER, disk, ...options }) }
+  }
+
+  it('an icon already received is drawn at the next launch for a tab asleep, and nothing is asked', async () => {
+    const { run, settled } = runs()
+    const first = run()
+    first.copies.declare(ICON, OWNER)
+    await first.get(ICON)
+    await settled()
+    const next = run()
+    expect(await bytesOf(await next.get(ICON))).toEqual([...PNG])
+    // However old it is: only a page that loads is a reason to ask.
+    const later = run()
+    later.later(10 * WEEK)
+    expect((await later.get(ICON)).status).toBe(200)
+    expect([next.asked, later.asked]).toEqual([[], []])
+  })
+
+  it('is asked again once the copy is old and a page shows it, and the old one is kept when the site does not answer', async () => {
+    const { run, settled } = runs()
+    const first = run()
+    first.copies.declare(ICON, OWNER)
+    await first.get(ICON)
+    await settled()
+    const fresh = run()
+    fresh.copies.declare(ICON, OWNER)
+    await fresh.get(ICON)
+    expect(fresh.asked).toEqual([])
+    const old = run({ answers: () => answer(PNG, 'image/png', 500) })
+    old.later(WEEK + 1)
+    // Drawn while the tab slept, then its page loads.
+    await old.get(ICON)
+    old.copies.declare(ICON, OWNER)
+    expect((await old.get(ICON)).status).toBe(200)
+    expect([old.asked.length, old.cacheOnly]).toEqual([1, [false]])
+  })
+
+  it('goes with the data of its site or of its profile, and stays with those of another site', async () => {
+    const { run, settled } = runs()
+    const first = run()
+    first.copies.declare(ICON, OWNER)
+    await first.get(ICON)
+    await settled()
+    await first.copies.clear('travail', { goes: (host) => host === 'autre.example' })
+    expect((await run({ answers: () => Promise.reject(new Error('no')) }).get(ICON)).status).toBe(200)
+    await first.copies.clear('travail', { goes: (host) => host === 'journal.example' })
+    expect((await run({ answers: () => Promise.reject(new Error('no')) }).get(ICON)).status).toBe(404)
+  })
+
+  it('goes with the history of its page unless the state still shows it there, and a purge leaves the recent ones', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-site-icons-'))
+    roots.push(root)
+    const disk = new SiteIconStore({ storageOf: (id) => join(root, id), shown: () => true, warn: () => undefined })
+    const bytes = PNG
+    const icon = (host: string, savedAt = 1000) => ({ address: `https://${host}/i.png`, pageHost: host, savedAt, bytes })
+    // Shown on its own page; shown by another page than the one the copy remembers; named by nothing; and recent.
+    for (const copy of [icon('shown.example'), { ...icon('cdn.example'), pageHost: 'visited.example' }, icon('closed.example'), icon('recent.example', 5000)]) await disk.write('travail', copy)
+    const owner = (url: string): SiteIconOwner | null => {
+      if (url === 'https://shown.example/i.png') return { profileId: 'travail', pageUrl: 'https://shown.example/page' }
+      return url === 'https://cdn.example/i.png' ? { profileId: 'travail', pageUrl: 'https://kept.example/' } : null
+    }
+    const left = async (): Promise<boolean[]> => Promise.all(['shown', 'cdn', 'closed', 'recent'].map(async (name) => (await disk.read('travail', `https://${name}.example/i.png`)) !== null))
+    const { copies } = world({ disk, owner })
+    await copies.forgetHistory('travail', 2000)
+    expect(await left()).toEqual([true, true, false, true])
+    await copies.forgetHistory('travail')
+    expect(await left()).toEqual([true, true, false, false])
+    expect((await disk.read('travail', 'https://cdn.example/i.png'))?.pageHost).toBe('kept.example')
+  })
+
+  it('stays while anything of the profile shows it, on whatever host, under the host of what shows it', async () => {
+    const { disk } = runs()
+    const CDN = 'https://cdn.example/i.png'
+    const SHOP = 'https://www.shop.example/i.png'
+    const OTHER = 'https://other.example/i.png'
+    const BOOKMARKED = 'https://read.example/i.png'
+    const copy = (address: string, pageHost: string) => ({ address, pageHost, savedAt: 1000, bytes: PNG })
+    // A shared CDN icon copied on the second favourite; a favourite whose page redirected to www; an icon only another profile shows, on the same host; a bookmark, which has no profile.
+    for (const saved of [copy(CDN, 'two.example'), copy(SHOP, 'www.shop.example'), copy(OTHER, 'other.example'), copy(BOOKMARKED, 'gone.example')]) await disk.write('travail', saved)
+    let ids = 0
+    const state = createInitialState({ now: 0, newId: () => `id-${++ids}` })
+    const favourite = (id: string, url: string, faviconUrl: string, profileId: string) => ({ id, url, title: id, faviconUrl, profileId })
+    const shown: SidebarState = {
+      ...state,
+      favorites: [favourite('one', 'https://one.example/', CDN, 'travail'), favourite('two', 'https://two.example/', CDN, 'travail'), favourite('shop', 'https://shop.example/', SHOP, 'travail'), favourite('other', 'https://other.example/', OTHER, 'perso')],
+      bookmarks: [{ id: 'b', url: 'https://read.example/page', title: 'b', faviconUrl: BOOKMARKED, tags: [], addedAt: 0 }]
+    }
+    const { copies } = world({ disk, owner: (iconUrl, profileId) => siteIconOwner(iconUrl, [shown], profileId) })
+    await copies.forgetHistory('travail')
+    const hosts = await Promise.all([CDN, SHOP, OTHER, BOOKMARKED].map(async (address) => (await disk.read('travail', address))?.pageHost))
+    // The names of two.example and www.shop.example, visited and now forgotten, are no longer in the files.
+    expect(hosts).toEqual(['one.example', 'shop.example', undefined, 'read.example'])
+    expect((await disk.read('travail', CDN))?.bytes).toEqual(Buffer.from(PNG))
+  })
+
+  it('that a download under way at the erasure of the history brings back is not written', async () => {
+    const { run, disk, settled } = runs()
+    let forget = (): void => {}
+    const { copies, get } = run({ answers: () => (forget(), answer(PNG)) })
+    forget = () => void copies.forgetHistory('travail')
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    await settled()
+    expect(await disk.read('travail', ICON)).toBeNull()
+  })
+
+  it('what the cache or the disk was giving while the data were erased is not kept', async () => {
+    const { run, disk, settled } = runs()
+    const first = run()
+    first.copies.declare(ICON, OWNER)
+    await first.get(ICON)
+    await settled()
+    const reading = run({ answers: () => Promise.reject(new Error('no')) })
+    const answered = reading.get(ICON)
+    await reading.copies.clear('travail')
+    expect((await answered).status).toBe(404)
+    let erase = (): void => {}
+    const cached = run({ answers: () => (erase(), answer(PNG)) })
+    erase = () => void cached.copies.clear('travail')
+    expect((await cached.get(ICON)).status).toBe(404)
+    await settled()
+    expect(await disk.read('travail', ICON)).toBeNull()
+  })
+
+  it('a site that answers after the erasure leaves no copy, neither in memory nor on the disk', async () => {
+    const { run, disk, settled } = runs()
+    let erase = (): void => {}
+    const { copies, get } = run({ answers: () => (erase(), answer(PNG)) })
+    erase = () => void copies.clear('travail')
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    await settled()
+    expect([copies.stats().copies, await disk.read('travail', ICON)]).toEqual([0, null])
+  })
+
+  it('takes the bytes of a lookup once the state names who shows them', async () => {
+    const { run, disk, settled } = runs()
+    let owner: SiteIconOwner | null = null
+    const { copies, get } = run({ owner: () => owner })
+    copies.keep(ICON, PNG, 'image/png')
+    await settled()
+    expect(await disk.read('travail', ICON)).toBeNull()
+    owner = OWNER
+    await get(ICON)
+    await settled()
+    expect((await disk.read('travail', ICON))?.pageHost).toBe('journal.example')
   })
 })

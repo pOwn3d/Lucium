@@ -106,15 +106,15 @@ describe('the column of a docked sidebar', () => {
     expect(markup.indexOf('role="separator"')).toBeLessThan(markup.indexOf('aria-label="Drive, onglet 3 sur 3"'))
   })
 
-  it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout archiver », which empties Today', () => {
+  it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout fermer », which empties Today', () => {
     const { state } = fixture()
     const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
     const markup = markupOf(snapshotOf(on, { docked: true }))
-    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout fermer', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
     expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
-    const clear = elements(snapshotOf(state, { docked: true })).find((element) => element.props['aria-label'] === 'Tout archiver')!
+    const clear = elements(snapshotOf(state, { docked: true })).find((element) => element.props['aria-label'] === 'Tout fermer')!
     ;(clear.props['onClick'] as () => void)()
     expect(holder.calls).toEqual([['dispatch', { type: 'today/clear' }]])
   })
@@ -200,7 +200,7 @@ describe('the column of a docked sidebar', () => {
   it('puts the domain in the bubble of a tile, after its name and states, and never cuts it (mock-up W01)', () => {
     expect(tileBubble({ title: 'Page d’essai', url: 'http://127.0.0.1:8799/index.html', dot: false })).toBe('Page d’essai · 127.0.0.1:8799')
     expect(tileBubble({ title: 'Carnet', url: 'https://www.exemple.fr/a', dot: false, asleep: true })).toBe('Carnet · En veille · exemple.fr')
-    const long = tileBubble({ title: 'x'.repeat(200), url: 'https://exemple.fr/', dot: false })
+    const long = tileBubble({ title: 'x'.repeat(TOOLTIP_TEXT_MAX), url: 'https://exemple.fr/', dot: false })
     expect(long).toHaveLength(TOOLTIP_TEXT_MAX)
     expect(long.endsWith('… · exemple.fr')).toBe(true)
     // A page without a title is named by its address already.

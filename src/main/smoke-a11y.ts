@@ -848,7 +848,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     )
 
     // The task manager.
-    Menu.getApplicationMenu()?.items.flatMap((i) => i.submenu?.items ?? []).flatMap((i) => (i.submenu ? i.submenu.items : [i])).find((i) => i.label === 'Ouvrir le gestionnaire de tâches')?.click()
+    Menu.getApplicationMenu()?.items.flatMap((i) => i.submenu?.items ?? []).flatMap((i) => (i.submenu ? i.submenu.items : [i])).find((i) => i.label === 'Gestionnaire de tâches')?.click()
     await waitFor(() => ElectronWindow.getAllWindows().some((w) => w.getTitle() === 'Gestionnaire de tâches'), 5000)
     const task = ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Gestionnaire de tâches')
     if (task) {

@@ -355,7 +355,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     check('guest: ...and shown once it is on', await waitFor(() => findMenuItem('Nouvelle fenêtre invité')?.visible === true))
 
     // something of the owner's in the main window, to look for in the guest's
-    patch({ blockExceptions: ['owner-secret.example'], siteDataRecents: ['owner-secret.example'] })
+    patch({ blockExceptions: ['owner-secret.example'], siteDataKeepRecents: true, siteDataRecents: ['owner-secret.example'] })
     const guest = manager.openGuest()
     check('guest: the window manager opens a guest window, a private one underneath', guest !== null && guest.guest === true && guest.kind === 'private' && guest.browser.isPrivate() && manager.guestWindows().length === 1)
     if (!guest) throw new Error('no guest window: the checks that follow cannot run')
@@ -401,7 +401,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     // the menu follows the window that has the focus; the task manager lists the tabs of every window, so a guest window does not open it
     guest.win.emit('focus')
     check('guest: the menu is built for the guest window (its entry to open another guest window is gone)', (await waitFor(() => manager.focused().id === guest.id && findMenuItem('Nouvelle fenêtre invité')?.visible === false, 4000)) && findMenuItem('Nouvelle fenêtre invité')?.visible === false)
-    findMenuItem('Ouvrir le gestionnaire de tâches')?.click()
+    findMenuItem('Gestionnaire de tâches')?.click()
     check('guest: the task manager does not open from a guest window, and it says so', await waitFor(() => /gestionnaire de tâches n’est pas disponible/.test(guest.browser.snapshot().toast?.message ?? ''), 3000), guest.browser.snapshot().toast?.message)
     check('guest: ...and no window of the task manager exists', !allWebContents.getAllWebContents().some((w) => !w.isDestroyed() && /taskmanager/.test(w.getURL())))
     win.emit('focus')
@@ -455,6 +455,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
       littleArcArchiveHours: originalSettings.littleArcArchiveHours,
       peekWithShift: originalSettings.peekWithShift,
       blockExceptions: originalSettings.blockExceptions,
+      siteDataKeepRecents: originalSettings.siteDataKeepRecents,
       siteDataRecents: originalSettings.siteDataRecents
     })
     rmSync(downloadsFolder, { recursive: true, force: true })

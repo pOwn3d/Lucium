@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The policies of the network and the hooks of
 // webRequest: the blocker, the response policy, the stand-ins, the page guard, WebRTC, the privacy headers, proxies, DNS, cookies, the data of a profile.
 
+import { formAnswers } from './form-answers'
 import { containerFoldersOfProfile, wipeSession, wipeFailure } from './container-store'
 import { containerSessionOf, containerPartition, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { randomBytes } from 'node:crypto'
@@ -10,7 +11,7 @@ import { join } from 'node:path'
 import { app, net as electronNet, session, ipcMain, webContents, type Session, type IpcMainEvent, type WebContents, type WebFrameMain } from 'electron'
 import type { EngineInfo } from '@shared/ipc'
 import { cleanMinimumFontSize } from '@shared/min-font-size'
-import type { SiteDataResult } from '@shared/site-data'
+import { hostBelongsToSite, type SiteDataResult } from '@shared/site-data'
 import { isBannerState } from '@shared/cookie-refusal'
 import { NO_PLAN, PAGE_GUARD, guardPageUrl, type GuardPlan } from '@shared/page-guard'
 import { pageOrigin } from '@shared/inner-guard'
@@ -32,10 +33,11 @@ import { webRtcGate } from './webrtc-gate'
 import type { ProxyRoute } from '@shared/extension-proxy'
 import type { SignedSession } from './own-requests'
 import { SiteIconCopies, type SiteIconDeps } from './site-icons'
+import { SiteIconStore } from './site-icon-store'
 import type { SiteIconOwner } from '@shared/site-icon'
 import { clearProfileSession } from './clear-profile'
 import { spareKept } from '@shared/clear-all'
-import { groupCookieSites } from '@shared/cookies'
+import { groupCookieSites, isSiteKept } from '@shared/cookies'
 import { listCookies as listJarCookies, removeCookies as removeJarCookies } from './cookie-book'
 import { appliedFor, type ProxyPlan, appliedForRoute } from '@shared/proxy'
 import type { HostResolverConfig } from '@shared/dns'
@@ -56,11 +58,13 @@ import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNot
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, REFUSED_WRITE, sharedWithLocalPage } from './local-file-guard'
 import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
+import { listStorageHosts } from './storage-hosts'
 import { strictTransportStore } from './strict-transport-store'
 import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
 import type { ExtensionTabHooks, GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
 import { t } from '@shared/i18n'
+import { openerAddressOf } from './popup-windows'
 import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID, Scope, Profile } from './electron-engine-base'
 import { ElectronEnginePreloads } from './electron-engine-preloads'
 
@@ -111,6 +115,15 @@ function containerKeysOf(open: Iterable<string>, profileId: string, shared: bool
   const keys = new Map([...stored, ...open].filter(mine).map((key) => [key.toLowerCase(), key] as const))
   return [...keys.values()]
 }
+
+/** The sites on disk of a session, for the licences of protected video of the erasures that name their data types (see clear-profile.ts). */
+async function licenceHosts(ses: { getStoragePath(): string | null }, keepHosts: readonly string[], only: 'cache' | 'siteData' | undefined): Promise<string[]> {
+  const folder = only !== 'cache' && (keepHosts.length > 0 || only === 'siteData') ? ses.getStoragePath() : null
+  return folder === null ? [] : (await listStorageHosts(folder)).hosts
+}
+
+/** An answer from the cache of the session or none: no request leaves. A `Request` takes `only-if-cached` with this mode only. */
+const CACHE_ONLY = { cache: 'only-if-cached', mode: 'same-origin' } as const
 
 export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   protected readonly proxyPilots = new ProxyPilots({
@@ -178,7 +191,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   /** Who the state says shows an icon (`setSiteIconOwners`); null until the shell said. */
-  private siteIconOwners: ((iconUrl: string) => SiteIconOwner | null) | null = null
+  private siteIconOwners: ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | null = null
 
   /**
    * The copies of the icons of sites the interface draws. An icon is downloaded through the session of the profile that shows it: the request has
@@ -194,10 +207,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   /** What the copies are given of the engine: the session of a profile, the blocker of the pages, and what the shell says of the state. */
   protected siteIconDeps(): SiteIconDeps {
     return {
-      fetch: (profileId, url, signal, credentials) => this.fetchSiteIcon(profileId, url, signal, credentials),
+      fetch: (profileId, url, signal, credentials, cacheOnly) => this.fetchSiteIcon(profileId, url, signal, credentials, cacheOnly),
       blocked: (iconUrl, pageUrl) => this.siteIconBlocked(iconUrl, pageUrl),
-      owner: (iconUrl) => this.siteIconOwners?.(iconUrl) ?? null,
+      owner: (iconUrl, profileId) => this.siteIconOwners?.(iconUrl, profileId) ?? null,
       warn: (line) => console.warn(line),
+      disk: new SiteIconStore({
+        storageOf: (profileId) => session.fromPartition(profilePartition(profileId, 'keeping an icon')).getStoragePath(),
+        shown: (iconUrl) => this.siteIconOwners === null || this.siteIconOwners(iconUrl) !== null,
+        warn: (line) => console.warn(line)
+      }),
       askAgain: () => {
         this.siteIconRetries += 1
         for (const listener of this.siteIconListeners) listener(this.siteIconRetries)
@@ -211,10 +229,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   /** The request of an icon: a GET of the session of the profile, with its cookies only for the host of the page (the copies say so), never following a redirection (each hop is judged by the copies), and without a Referer (the page that shows the icon is nobody's business but the user's). */
-  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit'): Promise<Response> {
+  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit', cacheOnly: boolean): Promise<Response> {
     // A profile that a space uses: its session is the one a tab of that space has (the shell names no other, and the state is checked the same way).
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(profileId)) return Promise.reject(new Error('unknown profile'))
-    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials, redirect: 'manual', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
+    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials, ...(cacheOnly ? CACHE_ONLY : {}), redirect: 'manual', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
   }
 
   /** Whether the blocker of the pages stops this icon on that page: cancelled, or sent to a stand-in, the address is not to be contacted (as in declared-icon.ts). */
@@ -222,12 +240,16 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     return this.requestBlocker !== null && this.requestBlocker({ url: iconUrl, resourceType: 'image', pageUrl, pageId: null, documentUrl: pageUrl, method: 'GET' }) !== false
   }
 
-  setSiteIconOwners(find: ((iconUrl: string) => SiteIconOwner | null) | null): void {
+  setSiteIconOwners(find: ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | null): void {
     this.siteIconOwners = find
   }
 
   keepSiteIcon(iconUrl: string, bytes: Uint8Array, contentType: string | null): boolean {
     return this.siteIcons.keep(iconUrl, bytes, contentType)
+  }
+
+  forgetSiteIcons(profileId: string, before?: number): Promise<void> {
+    return this.siteIcons.forgetHistory(profileId, before)
   }
 
   setPrivacy(options: PrivacyOptions | null): void {
@@ -358,8 +380,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
 
   async clearCache(profileId: string): Promise<void> {
     await session.fromPartition(profilePartition(profileId, 'clearing a cache')).clearCache()
-    // The copies of the icons were downloaded through that cache: they go with it, and are downloaded again when a row shows them.
-    this.siteIcons.clear()
+    // The copies of the icons were downloaded through that cache: they go with it, and are downloaded again when a page shows them.
+    await this.siteIcons.clear(profileId)
     await clearInterfaceIcons(session.defaultSession)
   }
 
@@ -367,23 +389,27 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const ses = session.fromPartition(profilePartition(profileId, 'clearing a profile'))
     const only = what.siteData && what.cache ? undefined : what.siteData ? ('siteData' as const) : ('cache' as const)
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
-    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts, only })
+    const storageHosts = await licenceHosts(ses, keepHosts, only)
+    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId, this.extensionLedger().idsIn(profileId)), keepHosts, only, storageHosts })
+    const spared = keepHosts.length > 0 ? { goes: (host: string) => !isSiteKept(host, keepHosts) } : {}
     // The cache alone signs nobody out: the connections, the decisions of the session and its sign-ins stay.
     if (only === 'cache') {
-      this.siteIcons.clear()
+      await this.siteIcons.clear(profileId, spared)
       await clearInterfaceIcons(session.defaultSession)
       await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers, only)
       return
     }
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
+    // The names resolved for the sites visited stay in memory otherwise, until Lucium quits.
+    await ses.clearHostResolverCache()
     // The hosts held to strict transport security tell which sites were visited (by a digest of their name), and the invalid certificates let
     // through are decisions of the session: they go with the rest, once the connections that carried them are closed.
     await ses.closeAllConnections()
     sessionDecisions.forget(ses)
     // The addresses recorded for a resumption hold tokens of that profile's sign-ins: they are erased with the rest.
     this.resume?.forgetProfile(profileId)
-    this.siteIcons.clear()
+    await this.siteIcons.clear(profileId, spared)
     await clearInterfaceTraces(session.defaultSession)
     await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers, only)
   }
@@ -406,7 +432,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const results = await Promise.allSettled(
       containerKeysOf(this.containerScopes.keys(), profileId, shared).map(async (key) => {
         const ses = session.fromPartition(containerPartition(key))
-        await clearProfileSession(ses, { extensionOrigins: [], keepHosts, only })
+        await clearProfileSession(ses, { extensionOrigins: [], keepHosts, only, storageHosts: await licenceHosts(ses, keepHosts, only) })
         if (only === 'cache') return
         await ses.clearAuthCache()
         await ses.closeAllConnections()
@@ -427,9 +453,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     // What lives outside the profile's folders goes before anything waits: a session that never answers does not stop the deletion
     // (shell/profile-erase.ts), and the next launch removes folders only.
     sessionDecisions.forget(ses)
-    this.siteIcons.clear(profileId)
+    const icons = this.siteIcons.clear(profileId, { deleted: true })
     this.resume?.forgetProfile(profileId)
     await Promise.all([
+      icons,
       clearInterfaceTraces(session.defaultSession),
       (async () => {
         for (const { id } of this.storeExtensionsOf(profileId)) await this.webStore.uninstall(profileId, id)
@@ -957,6 +984,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         if (cookieCut && details.resourceType !== 'mainFrame' && this.thirdPartyCookiesCut(details, privacyOf?.() ?? null)) headers = withoutSetCookie(headers)
         callback(fromExtensions.statusLine !== undefined ? { responseHeaders: headers, statusLine: fromExtensions.statusLine } : headers !== sent ? { responseHeaders: headers } : {})
       }
+      // HTTPS first: a 401 is the site answering over https. Told before the extensions are asked: their blocking listeners hold the answer, and the
+      // `login` event with it, for longer than the delay of the upgrade. A 407 is a proxy's, not the site's (see HttpsUpgrades.loginAsked).
+      const owner = details.webContents
+      if (details.statusCode === 401 && owner && !owner.isDestroyed()) this.upgrades.loginAsked(owner.id, details.url, details.resourceType === 'mainFrame' ? details.url : null)
       const fromExtensions = net && forExtensions ? this.answerForExtensions(ses, net, details, sent) : { headers: sent }
       if (fromExtensions instanceof Promise) return void fromExtensions.then(finish)
       finish(fromExtensions)
@@ -1062,7 +1093,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       // click to open one must not find the canvas, the audio and WebRTC unprotected there.
       const popup = this.popups.ownerKeyOf(event.sender) !== undefined
       // The blank window a page writes into has no address of its own: it gets what its opener gets (see `guardPageUrl`).
-      const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, event.sender.opener?.url) : ''
+      const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, openerAddressOf(event.sender)) : ''
       const id = this.pageOfContents(event.sender)?.id
       if (provider && url !== '') plan = provider({ pageUrl: url, ...(id !== undefined ? { pageId: id } : {}) })
       // A page that is not a tab (a popup, a preview, a mini window, an application) has no entry in the `PageGuard` of its window: its WebRTC policy is set here.
@@ -1253,6 +1284,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const filter: { urls: string[]; types?: Array<'mainFrame' | 'subFrame'> } =
       forExtensions || signal || cookieCut || refererCut || language ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
     ses.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+      if (details.resourceType === 'mainFrame') formAnswers.requested(details.webContents?.id, details.method)
       // The method of every main-frame request, told before anything else can answer it: the redirect that follows is of this request, and a redirect that follows a POST is never taken over (google-sign-in-agent.ts).
       if (trial !== null && details.resourceType === 'mainFrame') trial.noteRequest(details.webContents?.id, details.method)
       if (local && !this.noteLocalPageRead(details)) return callback({ cancel: true })
@@ -1311,10 +1343,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     strictTransportStore.flushPending()
   }
 
-  clearSiteData(profileId: string, request: SiteDataEngineRequest): Promise<SiteDataResult[]> {
-    // The copies of the icons the interface draws (site-icons.ts) go with the data of the site: all of them, since a copy does not say which site it is of
-    // beyond its address, and one that is still shown is downloaded again.
-    this.siteIcons.clear()
+  async forgetStrictHosts(profileId: string, names?: readonly string[]): Promise<void> {
+    const ses = session.fromPartition(profilePartition(profileId, 'forgetting the strict hosts'))
+    if (names) strictTransportStore.forgetNames(ses, names)
+    else strictTransportStore.forget(ses)
+  }
+
+  async clearSiteData(profileId: string, request: SiteDataEngineRequest): Promise<SiteDataResult[]> {
+    // The copies of the icons the interface draws (site-icons.ts) go with the data of the site: all of those in memory, and the files of the site.
+    await this.siteIcons.clear(profileId, { goes: (host) => hostBelongsToSite(host, request.host, request.subdomains) })
     // What the session of the interface may still hold of icons it loaded itself (a version before the copies) goes with the site's cache (see eraseSiteData).
     return eraseSiteData(this.ensureProfile(profileId).session, request, session.defaultSession)
   }

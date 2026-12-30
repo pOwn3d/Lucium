@@ -226,6 +226,7 @@ function fakeApp(change: Fake = {}) {
     CFBundleShortVersionString: VERSION,
     CFBundleURLTypes: [{ CFBundleURLName: 'Web site URL', CFBundleURLSchemes: ['http', 'https'] }, { CFBundleURLName: 'Lucium command', CFBundleURLSchemes: ['lucium'] }],
     ElectronSquirrelPreventDowngrades: true,
+    LSMinimumSystemVersion: '13.0',
     ...Object.fromEntries(USAGE_KEYS.map((key) => [key, 'why the page asks'])),
     ElectronAsarIntegrity: { 'Resources/app.asar': { algorithm: 'SHA256', hash: change.integrity ?? (asar ? headerHashOf(asar) : '') } },
     ...change.info
@@ -326,6 +327,7 @@ function fakeApp(change: Fake = {}) {
     version: VERSION,
     identifier: ID,
     urlSchemes: BUILDER?.urlSchemes ?? [],
+    minimumSystemVersion: BUILDER?.minimumSystemVersion ?? '',
     team: TEAM,
     keychainEntitlements: KEYCHAIN_ENTITLEMENTS,
     webauthnEntitlements: WEBAUTHN_ENTITLEMENTS,
@@ -357,6 +359,7 @@ const STATIC_CHECKS = [
   'version',
   'address schemes',
   'usage sentences',
+  'minimum macOS',
   'downgrades',
   'engine',
   'fuses',
@@ -396,7 +399,7 @@ describe('a package that is right', () => {
   })
 
   it('is expected to be what the repository says: the identifier and the schemes of electron-builder.yml, castLabs’ set of fuses', () => {
-    expect(BUILDER).toEqual({ identifier: 'app.lucium.browser', urlSchemes: ['http', 'https', 'lucium'] })
+    expect(BUILDER).toEqual({ identifier: 'app.lucium.browser', urlSchemes: ['http', 'https', 'lucium'], minimumSystemVersion: '13.0' })
     expect(builderFacts('productName: Lucium\n')).toBeNull()
     expect(FUSES).toEqual(Object.fromEntries(Object.entries(CASTLABS_SIGNED_SET).map(([fuse, enabled]) => [wireName(fuse), enabled])))
     for (const name of Object.keys(FUSES)) expect(FUSE_NAMES, name).toContain(name)
@@ -425,6 +428,7 @@ describe('a package that is not the one to hand out fails the check that names i
     ['it registers no scheme at all', { info: { CFBundleURLTypes: undefined } }, ['address schemes'], /CFBundleURLTypes registers none/],
     ['it has no sentence for the position: macOS never asks for it', { info: { NSLocationUsageDescription: undefined } }, ['usage sentences'], /Info\.plist lacks NSLocationUsageDescription/],
     ['its sentence for the camera is empty', { info: { NSCameraUsageDescription: '' } }, ['usage sentences'], /Info\.plist lacks NSCameraUsageDescription/],
+    ['it declares an older macOS than the one promised', { info: { LSMinimumSystemVersion: '12.0' } }, ['minimum macOS'], /LSMinimumSystemVersion is "12\.0", expected "13\.0"/],
     ['an update could install an older build', { info: { ElectronSquirrelPreventDowngrades: false } }, ['downgrades'], /lacks ElectronSquirrelPreventDowngrades/],
     ['its engine is a prerelease', { engine: '45.0.0-alpha.14+wvcus' }, ['engine'], /the castLabs build is 45\.0\.0-alpha\.14\+wvcus, a prerelease \(alpha\.14\)/],
     ['its engine is the standard Electron, without Widevine', { engine: PINNED }, ['engine'], /without the "\+wvcus" marker/],
