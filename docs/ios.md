@@ -1361,6 +1361,18 @@ Un module `src/main/sync/` (écoute TLS, appairage, fusion), une page de Réglag
 6. **Page de démarrage** : favoris regroupés sous « Favoris » (le groupe porte son nom, chaque tuile se lit par son titre), l'avis de vie privée en texte.
 **À écouter** : l'ordre de lecture de chacun de ces écrans, le focus à l'ouverture et à la fermeture de la barre, l'effet du contraste augmenté et de la transparence réduite sur un appareil, et la pastille d'adresse tronquée aux plus grandes tailles (lue en entier, vue coupée).
 
+**Audit d'accessibilité d'Apple** (`AccessibilityAuditUITests`, premier écran et Réglages, carte LUC-1136). Tout constat fait échouer l'essai, sauf ceux-ci, que l'essai écarte un par un et écrit dans le journal de la CI :
+
+| Constat écarté | Raison |
+|---|---|
+| Émojis des trois espaces : contraste | une image en couleur, pas une encre : aucun contraste ne se choisit pour elle |
+| Émojis des trois espaces : « Dynamic Type partiel » | ils grandissent avec le texte jusqu'à 1,5 fois, comme les autres icônes des barres (`IconView`) |
+| Émojis des trois espaces : « texte coupé » | la pastille grandit avec l'émoji : rien n'est coupé sur les captures au plus grand texte |
+| Premier écran : contraste d'« Aucun favori… » et d'éléments que l'audit ne nomme pas | fond en dégradé ; mesurés sur les captures du simulateur entre 5:1 et 12,6:1, et tenus à 4,5:1 par `InterfaceRolesContrastTests` |
+| Réglages : « Terminé », « Dynamic Type partiel » | bouton de la barre de navigation, dessiné par le système : UIKit arrête de l'agrandir et le montre en grand sous un appui long |
+
+La règle « premier écran, élément non nommé » est la plus large : un vrai défaut de contraste sur un élément sans nom y passerait. **Non vérifié** : VoiceOver et un vrai appareil.
+
 ## 15. Décisions du chef de projet (17 novembre 2026)
 
 Les sept questions de décision de l'étude ont reçu leur réponse le 17 novembre 2026 ; le point 8 (l'issue publique) est fait, le point 9 reste à faire. **Ces décisions valent accord sur l'étude** : la pull request qui porte ce document est fusionnée avec elles. Trois lectures que le texte des décisions ne disait pas (listes embarquées et mises à jour avec l'application seulement ; logo et icônes du projet ; principes de `GOVERNANCE.md` non touchés) ont été **confirmées par le chef de projet le 17 novembre 2026** et sont écrites ici comme décidées.
