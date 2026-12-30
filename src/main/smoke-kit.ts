@@ -71,6 +71,36 @@ export async function steadyValue<T>(read: () => Promise<T | null>, timeoutMs: n
 }
 
 /**
+ * What a page shows once it has come to rest. `read` answers what is there and whether something is still moving (a transition running or about
+ * to): it is settled when two looks `stepMs` apart found nothing moving and the same thing. After `timeoutMs` it answers `settled: false` with the
+ * last look, so that a move that never ends fails its check instead of being measured half way.
+ */
+export async function settledValue<T>(read: () => Promise<{ moving: boolean; value: T }>, timeoutMs: number, stepMs: number): Promise<{ settled: boolean; value: T }> {
+  let last: string | null = null
+  let value!: T
+  const settled = await pollUntil(async () => {
+    const next = await read()
+    value = next.value
+    const seen = next.moving ? null : JSON.stringify(next.value)
+    const same = seen !== null && seen === last
+    last = seen
+    return same
+  }, timeoutMs, stepMs)
+  return { settled, value }
+}
+
+// An extension probe of the run (compat/api-probe) makes blank tabs of its own and removes them at once, each time its worker starts: in a suite run
+// alone that is during its first checks. No page of a suite opens a blank tab of its own through these two.
+
+/** The first tab with an address that was not there before. */
+export function openedSince<T extends { id: string; url: string }>(tabs: readonly T[], known: ReadonlySet<string>): T | undefined {
+  return tabs.find((tab) => !known.has(tab.id) && tab.url !== 'about:blank')
+}
+
+/** Whether no blank tab is left: what to wait for before a check that reads the order of the tabs. */
+export const noBlankTab = (tabs: ReadonlyArray<{ url: string }>): boolean => tabs.every((tab) => tab.url !== 'about:blank')
+
+/**
  * Presses the key that goes down a list until `highlighted` answers `target`, at most `presses` times: where a line is cannot be counted once and
  * trusted, since lines may still come in above it. Answers whether the highlight is on it.
  */
