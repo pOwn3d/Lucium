@@ -48,6 +48,7 @@ struct EdgeDrawerHost<Page: View>: View {
     private var settle: Animation? { reduceMotion ? nil : .snappy(duration: 0.3) }
 
     var body: some View {
+        let _ = NSLog("DIAGPAN host body model=%p drawerShown=%d drag=%f progress=%f", unsafeBitCast(model, to: Int.self), model.drawerShown ? 1 : 0, drag?.translation ?? -1, progress)
         ZStack(alignment: .leading) {
             page
                 // The page is not read while the sidebar is out: the sidebar is the modal group.
@@ -106,12 +107,12 @@ struct EdgeDrawerHost<Page: View>: View {
         DrawerPan(kind: .closing, rightToLeft: rightToLeft, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
     }
 
-    private func begin() { drag = Drag(wasOpen: model.drawerShown, translation: 0) }
+    private func begin() { NSLog("DIAGPAN begin model=%p", unsafeBitCast(model, to: Int.self)); drag = Drag(wasOpen: model.drawerShown, translation: 0) }
 
     private func finish(translation: Double, velocity: Double) {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
         let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
-        NSLog("DIAGPAN finish open=%d translation=%f velocity=%f", open ? 1 : 0, translation, velocity)
+        NSLog("DIAGPAN finish model=%p open=%d drag=%d", unsafeBitCast(model, to: Int.self), open ? 1 : 0, drag == nil ? 0 : 1)
         withAnimation(diagVariant == 3 ? nil : settle) {
             drag = nil
             model.drawerEvent(open ? .pulledOpen : .pushedClosed)

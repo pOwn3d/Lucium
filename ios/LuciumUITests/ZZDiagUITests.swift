@@ -14,8 +14,8 @@ final class ZZDiagUITests: XCTestCase {
     }
 
     func testVariants() {
-        for round in 0..<60 {
-            let variant = round % 5
+        for round in 0..<10 {
+            let variant = 0
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-diagVariant", "\(variant)"]
             app.launch()
