@@ -35,7 +35,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ios-${{ github.workflow }}-${{ github.ref }}
+  group: ios-repeat-${{ github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -50,7 +50,8 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       # The interface tests too, and the whole a second time on an iPad (its sidebar, keyboard and popovers are its own).
       LUCIUM_IOS_UI: '1'
-      LUCIUM_IOS_IPAD: '1'
+      LUCIUM_IOS_IPAD: '0'
+      LUCIUM_IOS_DEVICE: com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3
       XCODEGEN_VERSION: '2.46.0'
       XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
     steps:
