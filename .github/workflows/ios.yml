@@ -92,14 +92,14 @@ jobs:
           set -uo pipefail
           cd ios && xcodegen generate
           out="$RUNNER_TEMP/diag"; mkdir -p "$out"
-          for device in iPhone-17-Pro iPad-Air-11-inch-M3; do
+          for device in iPhone-17-Pro; do
             udid="$(xcrun simctl create diag "com.apple.CoreSimulator.SimDeviceType.$device" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
             xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
             for scheme in light; do
               xcrun simctl ui "$udid" appearance "$scheme"
               xcodebuild -project Lucium.xcodeproj -scheme LuciumUI -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" \
-                -only-testing:LuciumUITests/ZZDiagUITests -only-testing:LuciumUITests/AccessibilityAuditUITests -only-testing:LuciumUITests/EdgeDrawerUITests -resultBundlePath "$RUNNER_TEMP/$device-$scheme.xcresult" \
-                CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test 2>&1 | grep -E "DIAG|set aside|error:|Test Case|TEST |Executed " || true
+                -only-testing:LuciumUITests/ZZDiagUITests -only-testing:LuciumUITests/AccessibilityAuditUITests -only-testing:LuciumUITests/EdgeDrawerUITests/testHidingTheSidebarAndOpeningANewTabPutItAway -resultBundlePath "$RUNNER_TEMP/$device-$scheme.xcresult" \
+                CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test 2>&1 | grep -E "DIAG|Audit finding|error:|Test Case|TEST |Executed " || true
               xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$device-$scheme.xcresult" --output-path "$out/$device-$scheme"
             done
           done

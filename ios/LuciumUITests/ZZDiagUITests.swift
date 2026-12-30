@@ -11,16 +11,23 @@ import XCTest
             let window = app.windows.firstMatch
             let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.45))
             edge.withOffset(CGVector(dx: 3, dy: 0)).press(forDuration: 0.1, thenDragTo: edge.withOffset(CGVector(dx: 300, dy: 0)))
-            sleep(4)
             let drawer = app.descendants(matching: .any).matching(identifier: "edge-drawer").firstMatch
-            print("DIAG[drag \(round)] drawer=\(drawer.exists ? "\(drawer.frame)" : "none")")
-            for button in app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).allElementsBoundByIndex {
-                print("DIAG[drag \(round)] button label=\(button.label) id=\(button.identifier) frame=\(button.frame)")
+            func look(_ moment: String) {
+                let names = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).allElementsBoundByIndex.map { "\($0.label)[\($0.identifier)]" }
+                print("DIAG[drag \(round) \(moment)] drawer=\(drawer.exists) buttons=\(names)")
+                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shot.name = "drag-\(round)-\(moment)"
+                shot.lifetime = .keepAlways
+                add(shot)
             }
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "drag-\(round)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            look("at-once")
+            sleep(4)
+            look("later")
+            if drawer.exists {
+                app.buttons["Hide the sidebar"].firstMatch.tap()
+                sleep(2)
+                look("after-hide")
+            }
             app.terminate()
         }
     }
