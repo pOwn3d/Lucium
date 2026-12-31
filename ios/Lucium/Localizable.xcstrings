@@ -5838,7 +5838,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retirer les bannières de cookies"
+            "value": "Retirer les bandeaux de cookies"
           }
         }
       }
@@ -5860,7 +5860,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les plateformes de consentement sont bloquées et les bannières restantes masquées."
+            "value": "Les plateformes de consentement sont bloquées et les bandeaux restants masqués."
           }
         }
       }
@@ -6674,7 +6674,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En plus : les bannières de cookies, les paramètres de suivi des adresses que vous ouvrez et le signal « ne pas me suivre »."
+            "value": "En plus : les bandeaux de cookies, les paramètres de suivi des adresses que vous ouvrez et le signal « ne pas me suivre »."
           }
         }
       }

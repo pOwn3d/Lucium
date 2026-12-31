@@ -37,6 +37,17 @@ final class CatalogueWordingTests: XCTestCase {
         XCTAssertEqual(try texts().filter { $0.value.contains("\u{22EF}") }.map { "\($0.key) (\($0.language))" }.sorted(), [])
     }
 
+    /// In French a cookie banner is a "bandeau", as in the settings of the Mac ("Bandeaux de cookies"). The texts of the App Store and of TestFlight
+    /// say it the same way.
+    func testTheFrenchTextsSayBandeauForACookieBanner() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var french = try texts().filter { $0.language == "fr" }.map { ($0.key, $0.value) }
+        for name in ["fr-FR/description.txt", "fr-FR/release_notes.txt", "testflight/what_to_test.fr.txt"] {
+            french.append((name, try String(contentsOf: folder.appendingPathComponent("AppStore/metadata/\(name)"), encoding: .utf8)))
+        }
+        XCTAssertEqual(french.filter { $0.1.localizedCaseInsensitiveContains("bannière") }.map { $0.0 }.sorted(), [])
+    }
+
     func testTheFolderOfTheDownloadsIsNamedAfterTheDevice() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let sheet = try String(contentsOf: folder.appendingPathComponent("Lucium/DownloadsSheet.swift"), encoding: .utf8)
