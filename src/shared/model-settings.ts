@@ -810,6 +810,11 @@ export interface Settings {
    */
   annotateGlobalShortcut: boolean
   /**
+   * ⌥⌘P switches between drawing and passing the clicks while a window is shared, from any application (main/shell/window-share.ts). On by default, as
+   * before the setting; held only during a share. The switch of the share's command window writes the same setting.
+   */
+  shareModeShortcut: boolean
+  /**
    * Where the command bar of the page annotation stands: against an edge of the window (the left one by default), or floating where it was dropped, its
    * coordinates counted from the corner of the window. The grip of the bar drags it and its menu « Position de la barre » sets it; it is remembered across
    * uses and restarts. Not a feature: the annotation is on whatever this says. Cleaned on load (shared/annotate-bar-position.ts).

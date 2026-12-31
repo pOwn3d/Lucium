@@ -296,3 +296,16 @@ describe('the passage mode, in the command window as its address says the system
     expect(await on('?platform=darwin')).toEqual([false, false, false, false])
   })
 })
+
+describe('the name of the shared window', () => {
+  it('is not said again under the list that already shows it, and comes back when that window is gone', async () => {
+    await page()
+    const current = () => document.getElementById('window-share-current')!.textContent
+    tell(SHARING)
+    await turn()
+    expect(current()).toBe('')
+    tell({ ...SHARING, missing: true })
+    await turn()
+    expect(current()).toContain('Notes')
+  })
+})

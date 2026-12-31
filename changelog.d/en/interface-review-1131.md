@@ -9,3 +9,13 @@
 - **Certificate asked by a site**: a certificate whose issuer has no name says “unknown issuer”.
 - **Sharing an annotated window**: while a window is shared, a banner at the top of the palette says which window to pick in the video call.
 - **Certificate asked by a site**: its expiry date is the real one (it was written as a day of 1970).
+- **Sheets and panels**: opened with the mouse, they no longer show a focus ring on a button; it comes back with the first key pressed.
+- **Sheets**: the main button that waits for a choice keeps the accent color, softened; the icon of a warning is amber, and “Delete it everywhere” is red.
+- **History, Archive, Files**: the filters have the same drawing.
+- **Translation, Synchronization, Report a problem**: a failure says what to do (“Try again”, Settings, the details).
+- **Translate a text**: the lists and the box have the drawing of Lucium, and the text its size.
+- **What’s new**: the sheet no longer opens when a version has no notes.
+- **Settings**: “Restore” always stands beside “Changed”; the choices have one drawing; the sections of “More settings” fold; “New” goes after the first visit; the synchronization rows say their state; the notes of the shortcuts are behind an ⓘ; the cost filters stand apart.
+- **Settings › Keyboard and mouse**: ⌥⌘P (drawing or passing clicks, during an annotated share) has its switch, kept from one launch to the next (macOS).
+- **Annotation and sharing**: the current choice has a check mark; “Clear all” answers ⇧⌥⌘⌫ in both; the shared window is no longer named twice.
+- **Texts**: one name for the tab used just before (⌃⇥), the reload buttons, the visible part of a capture and the Chrome Web Store; a single tab that does not answer is said in the singular.

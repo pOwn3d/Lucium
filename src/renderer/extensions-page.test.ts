@@ -58,8 +58,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('the list', () => {
   it('offers the Web Store from the empty page, only while it is allowed', () => {
-    expect(show([])).toContain('Ouvrir la boutique dans un onglet')
-    expect(show([], { webStore: false })).not.toContain('Ouvrir la boutique dans un onglet')
+    expect(show([])).toContain('Ouvrir le Chrome Web Store dans un onglet')
+    expect(show([], { webStore: false })).not.toContain('Ouvrir le Chrome Web Store dans un onglet')
   })
 
   it('has ☰ with its entries (folded), the search, a grid of named cards with "Détails", "Supprimer" and a named switch', () => {
@@ -98,7 +98,7 @@ describe('the list', () => {
   it('offers "Mettre à jour" and the Web Store only while the Web Store is allowed', () => {
     const markup = show(infos, { webStore: false })
     expect(markup).toMatch(/disabled=""[^>]*>Mettre à jour/)
-    expect(markup).not.toMatch(/>Chrome Web Store</)
+    expect(markup).not.toContain('Ouvrir le Chrome Web Store')
   })
 
   it('shows the menu of the profiles only when the extensions are in more than one', () => {
@@ -130,9 +130,9 @@ describe('the tabs « Installées » and « Boutique »', () => {
     const markup = show(infos)
     expect(markup).toContain('role="tablist"')
     expect(tabOf(markup, 'list')).toMatch(/role="tab" aria-selected="true" aria-controls="xp-panel" tabindex="0">Installées<span class="xp-count"> (?:<!-- -->)?3<\/span></)
-    expect(tabOf(markup, 'store')).toMatch(/aria-selected="false" tabindex="-1"><span class="lu-sized"[^>]*>.*<svg.*Boutique</)
+    expect(tabOf(markup, 'store')).toMatch(/aria-selected="false" tabindex="-1"><span class="lu-sized"[^>]*>.*<svg.*Chrome Web Store</)
     expect(markup).toMatch(/role="tabpanel" aria-labelledby="xp-tab-list"/)
-    expect(markup).not.toContain('Ouvrir la boutique')
+    expect(markup).not.toContain('Ouvrir le Chrome Web Store')
   })
 
   it('answer the arrows, and a tab chosen is asked for', () => {
@@ -148,7 +148,7 @@ describe('the tabs « Installées » and « Boutique »', () => {
     const markup = show(infos, { at: 'view=store' })
     expect(tabOf(markup, 'store')).toMatch(/aria-selected="true"/)
     expect(markup).toMatch(/role="tabpanel" aria-labelledby="xp-tab-store"/)
-    expect(markup).toContain('>Ouvrir la boutique dans un onglet</button>')
+    expect(markup).toContain('>Ouvrir le Chrome Web Store dans un onglet</button>')
     expect(markup).not.toContain('<article')
     expect(markup).not.toContain('xp-search')
     holder.openWebStore.mockClear()
@@ -163,7 +163,7 @@ describe('the tabs « Installées » and « Boutique »', () => {
     const panel = (drawn: boolean | null) => renderToStaticMarkup(createElement(StorePanel, { allowed: true, online: true, onRetry: () => undefined, drawn }))
     for (const drawn of [null, true]) expect(panel(drawn)).toContain('class="xp-store-room"')
     expect(panel(false)).not.toContain('xp-store-room')
-    expect(panel(false)).toContain(frenchSpaces('La boutique ne s’affiche pas ici'))
+    expect(panel(false)).toContain(frenchSpaces('Le Chrome Web Store ne s’affiche pas ici'))
   })
 
   it('show the address of the store above the view, and above the way out when there is no view', () => {
@@ -184,9 +184,9 @@ describe('the tabs « Installées » and « Boutique »', () => {
   it('says the store cannot be reached while the system is offline, and reads the network again on « Réessayer »', () => {
     vi.stubGlobal('navigator', { onLine: false })
     const markup = show(infos, { at: 'view=store' })
-    expect(markup).toContain(frenchSpaces('La boutique n’est pas joignable'))
+    expect(markup).toContain(frenchSpaces('Le Chrome Web Store n’est pas joignable'))
     expect(markup).toContain('>Réessayer</button>')
-    expect(markup).not.toContain('Ouvrir la boutique dans un onglet')
+    expect(markup).not.toContain('Ouvrir le Chrome Web Store dans un onglet')
     holder.openWebStore.mockClear()
     const onRetry = vi.fn()
     const panel = StorePanel({ allowed: true, online: false, onRetry })!
@@ -224,7 +224,7 @@ describe('the tabs « Installées » and « Boutique »', () => {
     expect(tabOf(markup, 'store')).toMatch(/aria-describedby="xp-store-off"[^>]*disabled=""/)
     expect(markup).toMatch(/<p id="xp-store-off" class="xp-note">[^<]*désactivée/)
     const addressed = show(infos, { at: 'view=store', webStore: false })
-    expect(addressed).not.toContain('Ouvrir la boutique dans un onglet')
+    expect(addressed).not.toContain('Ouvrir le Chrome Web Store dans un onglet')
     expect(addressed).toContain('id="xp-store-off"')
     expect(show(infos)).not.toContain('xp-store-off')
   })

@@ -21,6 +21,8 @@
 .lp-head .lp-action { margin-left: auto; white-space: nowrap; }
 .lp-head .tk-search + .lp-action { margin-left: 0; }
 .lp-filters { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0 var(--e-4) 10px; }
+/* In a narrow window the segments go to a second line, as the chips do: the panel never scrolls sideways. */
+.lp-filters .lu-segmented { flex-wrap: wrap; }
 /* The filters that stay chips (the tags of the bookmarks): the chosen one is told by the accent, with the text made for it. */
 .lp .tk-chip { background: var(--surface-2); color: var(--texte-2); }
 .lp .tk-chip:hover { background: var(--survol); }

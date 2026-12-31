@@ -4,7 +4,7 @@
 import type { Settings } from './model'
 import { PLATFORM_FACTS, platformOf, type PlatformFacts } from './platform'
 
-type Fact = 'vibrancy' | 'dock' | 'touchId' | 'systemTranslation' | 'spotlight'
+type Fact = 'vibrancy' | 'dock' | 'touchId' | 'systemTranslation' | 'spotlight' | 'sharePassThrough'
 
 export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   windowVibrancy: 'vibrancy',
@@ -12,6 +12,7 @@ export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   sidebarOpacity: 'vibrancy',
   raiseAllWindows: 'dock',
   appIcon: 'dock',
+  shareModeShortcut: 'sharePassThrough',
   passwordTouchIdOnFill: 'touchId',
   lockTouchId: 'touchId',
   translateSystemEngine: 'systemTranslation',

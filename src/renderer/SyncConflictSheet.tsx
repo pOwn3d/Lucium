@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { getLanguage, quoted, t, tp, type MessageKey } from '@shared/i18n'
 import { formatWhen, renderText, viewOf, type ConflictView, type SettledChange, type SettledConflict, type SettledValue, type TextRef } from '@shared/sync-conflicts'
-import { AlertGlyph, Sheet } from './templates'
+import { Sheet } from './templates'
 import './sync-conflict.css'
 import { SizedIcon } from './ui/SizedIcon'
 
@@ -101,7 +101,7 @@ export function SyncConflictSheet({ entries, now, onClose, onRestore, peerName, 
                 {open ? t('sync-conflict.hide-compare') : t('sync-conflict.compare')}
               </button>
             ) : (
-              <button type="button" className="tk-btn" onClick={() => restore !== null && onRestore(restore, view.id)}>
+              <button type="button" className="tk-btn danger" onClick={() => restore !== null && onRestore(restore, view.id)}>
                 {t('sync-conflict.delete-everywhere')}
               </button>
             )}
@@ -130,7 +130,7 @@ export function SyncConflictSheet({ entries, now, onClose, onRestore, peerName, 
   }
 
   return (
-    <Sheet title={t('sync-conflict.title')} context={tp('sync-conflict.count', entries.length)} glyph={<AlertGlyph />} className="sync-conflict" onCancel={onClose} cancelLabel={null} primary={{ label: t('sync-conflict.ok') }} onSubmit={onClose}>
+    <Sheet title={t('sync-conflict.title')} context={tp('sync-conflict.count', entries.length)} icon="warning" gravity="attention" className="sync-conflict" onCancel={onClose} cancelLabel={null} primary={{ label: t('sync-conflict.ok') }} onSubmit={onClose}>
       <p className="sh-help">{t('sync-conflict.subtitle')}</p>
       <ul className="sc-list">{cards.map(card)}</ul>
     </Sheet>

@@ -83,10 +83,10 @@ describe('the switch of the capture of the sound of a tab, in the details of an 
   })
 
   it('says so under the switch while the whole function is off in the settings, and says nothing while it is on', () => {
-    expect(details({ permissions: ['tabCapture'] }).container.textContent).not.toContain('La fonction est coupée')
+    expect(details({ permissions: ['tabCapture'] }).container.textContent).not.toContain('La fonction est désactivée')
     mounted?.unmount()
     const off = details({ permissions: ['tabCapture'], featureOn: false })
-    expect(off.container.textContent).toContain('La fonction est coupée')
+    expect(off.container.textContent).toContain('La fonction est désactivée')
     expect(off.container.textContent).toContain('l’extension ne peut pas capter le son d’un onglet')
     // The switch is still there: what the person chose for the extension is kept.
     expect(off.field).not.toBeNull()

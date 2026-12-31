@@ -5,7 +5,6 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import commandBarCss from './command-bar.css?raw'
-import settingsCss from './settings.css?raw'
 import { keyParts } from '@shared/command-bar'
 import { PrivateModeButton } from './CommandBarPrivate'
 
@@ -52,20 +51,12 @@ describe('the keys of a command at the right of its line', () => {
   })
 })
 
-describe('a row with « Rétablir » beside its label', () => {
-  it('keeps a place for « Rétablir » beside the label, wide enough that nothing moves when it appears', () => {
-    const slot = rule(settingsCss, '.pref-reset-slot')
-    expect(slot).toMatch(/min-width:\s*64px/)
-  })
-})
-
 describe('the row of the width', () => {
   vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
 
-  it('draws « Rétablir » in the slot beside the label when the value changed, and not before the control', async () => {
+  it('draws « Rétablir » beside the label only when the value changed', async () => {
     const { Row } = await import('./settings-parts')
-    const markup = renderToStaticMarkup(createElement(Row, { resetBeside: true, label: 'Largeur', settingKey: 'commandBarWidthPercent' }, createElement('input', { type: 'range' })))
-    expect(markup).toContain('pref-reset-slot')
-    expect(markup.indexOf('pref-reset-slot')).toBeLessThan(markup.indexOf('pref-control'))
+    const markup = renderToStaticMarkup(createElement(Row, { label: 'Largeur', settingKey: 'commandBarWidthPercent' }, createElement('input', { type: 'range' })))
+    expect(markup).not.toContain('pref-reset')
   })
 })

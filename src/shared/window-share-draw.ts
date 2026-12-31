@@ -107,13 +107,14 @@ interface KeyLike {
 }
 
 /**
- * The shortcut a key press means: Ctrl or Cmd with Z (undo), with Shift and Z (redo), with Shift and Backspace (clear all); Delete or Backspace
- * alone removes the selected element. Alt is part of none of them.
+ * The shortcut a key press means: Ctrl or Cmd with Z (undo), with Shift and Z (redo), with Shift, Alt and Backspace (clear all: the press of the
+ * annotation of a page, `PAGE_CLEAR_ALL_PRESS`); Delete or Backspace alone removes the selected element. Clear all is heard without Alt too: it was
+ * its press before. Alt is part of no other.
  */
 export function shortcutOf(event: KeyLike): ShortcutAction | null {
   const mod = event.ctrlKey || event.metaKey
-  if (event.altKey) return null
   if (mod && event.shiftKey && event.key === 'Backspace') return 'clear'
+  if (event.altKey) return null
   if (mod && event.key.toLowerCase() === 'z') return event.shiftKey ? 'redo' : 'undo'
   if (!mod && !event.shiftKey && (event.key === 'Delete' || event.key === 'Backspace')) return 'delete'
   return null

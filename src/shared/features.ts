@@ -1276,6 +1276,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   tabCard: 'affichage de l’infobulle d’un onglet survolé (son nom et ses actions) : coupé, rien n’est montré ni mesuré, et les vignettes ne sont plus prises pour elle',
   tabCardImage: 'sous-réglage des aperçus au survol (`hover-cards`) : la vignette de la page sur l’infobulle ; coupé, elle n’est ni prise pour elle ni demandée',
   annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Page ; coupée par défaut, rien n’est tenu hors de Lucium',
+  shareModeShortcut: 'option du partage annoté d’une fenêtre (macOS) : ⌥⌘P passe du dessin au passage des clics ; allumée par défaut, comme avant, et la touche n’est tenue que pendant un partage',
   annotateAutoClear: 'option de l’annotation de la page : les traits d’une page s’effacent seuls après quelques secondes sans activité ; coupée par défaut, aucun minuteur ne tourne, et allumée, un minuteur par page annotée tant qu’elle a des traits',
   annotateLetterKeys: 'option de l’annotation de la page : les touches d’une seule lettre (les outils, E, X) agissent ; allumée par défaut, comme avant ; coupée, la barre n’en nomme aucune et la page garde ses lettres, sans que rien ne tourne de plus ou de moins',
   spaceImages: "deprecated: the picture of a space is now chosen in « Personnaliser l'espace » (Émoji / Lettre / Image); the key stays so that an older state file loads",

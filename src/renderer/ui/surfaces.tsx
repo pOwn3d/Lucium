@@ -63,7 +63,7 @@ export interface SheetProps {
 export function Sheet({ width = 640, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
-  useFocusScope(root, { trap: true, initial: SHEET_FOCUS })
+  useFocusScope(root, { trap: true, initial: SHEET_FOCUS, quiet: true })
   const submit = (event: FormEvent): void => {
     event.preventDefault()
     onSubmit?.()
@@ -126,7 +126,7 @@ export interface PopoverProps {
 export function Popover({ anchor, side, align, wide, narrow, icon, tile, title, link, foot, onClose, glyph, className, style, children }: PopoverProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  useFocusScope(root)
+  useFocusScope(root, { quiet: true })
   useEffect(() => {
     const outside = (event: PointerEvent): void => {
       if (!root.current?.contains(event.target as Node)) onClose()

@@ -72,6 +72,8 @@ describe('the shortcuts', () => {
     expect(shortcutOf(key('z', { metaKey: true }))).toBe('undo')
     expect(shortcutOf(key('Z', { ctrlKey: true, shiftKey: true }))).toBe('redo')
     expect(shortcutOf(key('Backspace', { metaKey: true, shiftKey: true }))).toBe('clear')
+    // The press of the annotation of a page clears here too.
+    expect(shortcutOf(key('Backspace', { metaKey: true, shiftKey: true, altKey: true }))).toBe('clear')
   })
 
   it('deletes the selection with Delete or Backspace alone, and does nothing with Alt', () => {

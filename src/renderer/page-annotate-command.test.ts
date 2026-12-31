@@ -644,8 +644,10 @@ describe('the buttons of the edits', () => {
 describe('the notes and the chosen entry of the popovers', () => {
   const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-  it('fills the chosen entry with the accent', async () => {
-    expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
+  it('marks the chosen entry with a check mark, not with the accent', async () => {
+    const rules = [...read('./page-annotate-command.html').matchAll(/([^{}]*\.page-annotate-item\[aria-pressed='true'\][^{}]*)\{([^}]*)\}/g)]
+    expect(rules.map((rule) => rule[2]).join()).not.toContain('--accent')
+    expect(rules.some((rule) => rule[1]!.includes('::after') && rule[2]!.includes('rotate(45deg)'))).toBe(true)
   })
 })
 

@@ -72,17 +72,18 @@ export function sameChallenge(a: AuthRequest, b: AuthRequest): boolean {
 
 export interface AuthText {
   title: string
-  message: string
+  /** Under the title: who asks, for a proxy; for a site, whose title already says it, only the name the site gives to what it protects (none: no sentence). */
+  message?: string
   /** Shown under the fields when the password would be readable on the way. */
   warning?: string
 }
 
 export function authText(request: AuthRequest): AuthText {
-  const who = request.isProxy ? t('http-auth.le-proxy-host', { host: request.host }) : request.host
+  const who = t('http-auth.le-proxy-host', { host: request.host })
   const realm = request.realm ? ` (${quoted(request.realm)})` : ''
   return {
     title: request.isProxy ? t('http-auth.connexion-au-proxy') : t('http-auth.connexion-requise'),
-    message: t('http-auth.who-demande-un-nom-d-utilisateur-et-un-mot-de', { who, realm }),
+    ...(request.isProxy ? { message: t('http-auth.who-demande-un-nom-d-utilisateur-et-un-mot-de', { who, realm }) } : request.realm ? { message: t('http-auth.le-site-indique', { realm: quoted(request.realm) }) } : {}),
     ...(request.secure ? {} : { warning: request.scheme === 'digest' ? t('http-auth.cette-connexion-n-est-pas-chiffree-digest') : t('http-auth.cette-connexion-n-est-pas-chiffree-le-mot-de-passe') })
   }
 }

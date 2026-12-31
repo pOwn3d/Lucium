@@ -50,6 +50,7 @@ function sheet(over: Partial<ProblemReportSheetProps> = {}) {
     onSave: () => void calls.push('save'),
     onSite: () => void calls.push('site'),
     onClose: () => void calls.push('close'),
+    onRetry: () => void calls.push('retry'),
     ...over
   }
   const markup = renderToStaticMarkup(createElement(ProblemReportSheet, props))
@@ -97,10 +98,12 @@ describe('the sheet', () => {
   it('offers nothing to copy or save while the report is being prepared or when it could not be, and says so', () => {
     for (const [report, words, role] of [[{ state: 'loading' }, 'Préparation du rapport…', 'status'], [{ state: 'failed' }, 'Le rapport n’a pas pu être préparé.', 'alert']] as const) {
       const { markup, button } = sheet({ report })
-      expect(markup, words).toContain(`<p class="pr-wait" role="${role}">${words}</p>`)
+      expect(markup, words).toContain(`<p role="${role}">${words}</p>`)
       expect(markup).not.toContain('<pre')
       expect(button('Copier le rapport').props['aria-disabled'], words).toBe(true)
       expect(button('Enregistrer…').props['aria-disabled'], words).toBe(true)
+      // Only a report that could not be prepared is asked for again.
+      expect(markup.includes('>Réessayer<'), words).toBe(report.state === 'failed')
       // The main action and the way out stay.
       expect(button('Ouvrir la page Communauté').props['aria-disabled']).toBeFalsy()
     }

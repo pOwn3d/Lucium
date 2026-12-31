@@ -42,7 +42,8 @@ describe('the sign-in popover', () => {
     open()
     expect(root().querySelector('h2')?.textContent).toBe('intranet.example veut vous demander un identifiant')
     expect(root().classList.contains('wide')).toBe(true)
-    expect(root().querySelector('.lu-popover-help')?.textContent).toContain('intranet.example')
+    // The title names the site: the sentence under it does not say it again.
+    expect(root().querySelector('.lu-popover-help')?.textContent ?? '').not.toContain('intranet.example')
     expect([...root().querySelectorAll('label')].map((label) => label.textContent)).toEqual(['Nom d’utilisateur', 'Mot de passe'])
     expect(pass().type).toBe('password')
     expect(buttons().map((b) => b.textContent)).toEqual(['Annuler', 'Se connecter'])

@@ -23,7 +23,7 @@ import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
 import { ListEmpty, ListGroup, ListPanel, ListRow } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
-import { Button, Checkbox, Field } from './ui/controls'
+import { Button, Checkbox, Field, Segmented } from './ui/controls'
 import { isLeaveKey } from '@shared/panel-keys'
 import { archiveDelayLabel, profileArchiveHours } from '@shared/profiles'
 import { authText, type AuthRequest } from '@shared/http-auth'
@@ -483,7 +483,7 @@ export function AuthPrompt({ request, page }: { request: AuthRequest; page?: { l
         </>
       }
     >
-      <p className="lu-popover-help">{text.message}</p>
+      {text.message && <p className="lu-popover-help">{text.message}</p>}
       <Field label={t('panels.nom-d-utilisateur')} name="username" data-autofocus="" autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={setUsername} onKeyDown={onEnter} />
       <div className="auth-password">
         <Field label={t('panels.mot-de-passe')} name="password" type={shown ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
@@ -731,13 +731,7 @@ export function ArchivePanel() {
       count={archive.length}
       search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
       // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
-      filtersRole="radiogroup"
-      filtersLabel={t('panels.origine-de-l-archive')}
-      filters={archiveSources().map(([id, label]) => (
-        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={source === id} tabIndex={source === id ? 0 : -1} onClick={() => setSource(id)}>
-          {label}
-        </button>
-      ))}
+      filters={<Segmented<ArchiveSource | 'all'> label={t('panels.origine-de-l-archive')} value={source} onChange={setSource} options={archiveSources().map(([value, label]) => ({ value, label }))} />}
       footStart={
         archive.length === 0 ? undefined : confirmClear ? (
           <span className="archive-foot-start">

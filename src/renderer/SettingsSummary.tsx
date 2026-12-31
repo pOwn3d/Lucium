@@ -1,13 +1,10 @@
-// The summary at the head of « Vie privée et sécurité »: a chip for each section of the page, which scrolls to it, and one for each of the two pages apart
-// (« Mots de passe », « Autorisations des sites »). The page is the longest of the Settings: without it, what one comes for is two screens down.
+// The summary at the head of « Vie privée et sécurité »: a chip for each section of the page, which scrolls to it, and nothing for the pages apart
+// (« Mots de passe », « Autorisations des sites »): their rows are in one of these sections. The page is the longest of the Settings: without it, what one comes for is two screens down.
 //
 // The sections are read from the page once drawn, as « Plus de réglages » reads its own (SettingsMore.tsx): no list to keep in step with the panes.
 
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
-import type { SettingsSubpage } from '@shared/ipc'
-import { subpageTitle } from '@shared/settings-subpages'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
-import { SubpageContext } from './settings-context'
 import { FLASH_MS, focusLanding } from './settings-anchor'
 
 export interface SummarySection {
@@ -24,9 +21,8 @@ export const summarySections = (root: ParentNode): SummarySection[] =>
 
 const same = (a: readonly SummarySection[], b: readonly SummarySection[]): boolean => a.map((one) => `${one.id} ${one.title}`).join('\n') === b.map((one) => `${one.id} ${one.title}`).join('\n')
 
-export function SettingsSummary({ pages }: { pages: readonly SettingsSubpage[] }) {
+export function SettingsSummary() {
   const nav = useRef<HTMLElement>(null)
-  const { open } = useContext(SubpageContext)
   const [sections, setSections] = useState<SummarySection[]>([])
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- read after every draw on purpose: a switch may draw or take away a section
   useLayoutEffect(() => {
@@ -48,11 +44,6 @@ export function SettingsSummary({ pages }: { pages: readonly SettingsSubpage[] }
       {sections.map((section) => (
         <button key={section.id} type="button" onClick={() => go(section.id)}>
           {section.title}
-        </button>
-      ))}
-      {pages.map((id) => (
-        <button key={id} type="button" onClick={() => open(id)}>
-          {subpageTitle(id)}
         </button>
       ))}
     </nav>

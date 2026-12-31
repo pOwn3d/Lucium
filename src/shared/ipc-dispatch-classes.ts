@@ -66,7 +66,7 @@ export const INTERFACE_SETTING_KEYS = [
   'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'density', 'shape', 'minimumFontSize', 'pageFont', 'pageFontExceptions', 'panelSizes',
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
   'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
-  'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',
+  'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'shareModeShortcut', 'annotateBar',
   'annotateBarHintSeen', 'sidebarKeyNoticeSeen', 'favoritesHintSeen', 'archiveNoticeSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
   'annotateLetterKeys', 'urlAutomation', 'forgetUnusedPermissionsDays', 'tabReminders', 'bookmarkManager', 'liveFolders', 'webAppWindows',
   'documentPictureInPicture', 'notes', 'notesListButton', 'notesSiteReminder', 'ollamaConfig', 'aiSummary', 'spotlightIndex', 'spotlightHistory'

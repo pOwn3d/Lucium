@@ -95,7 +95,7 @@ describe('a shortcut that something else than a command holds', () => {
 })
 
 describe('a default shortcut that sites, macOS or the keyboard use otherwise', () => {
-  const noteOf = (row: string): string => />([^<]*)<\/span>/.exec(row.slice(row.indexOf('class="shortcut-use-note"')))?.[1] ?? ''
+  const noteOf = (row: string): string => /id="shortcut-use-[^"]*" title="([^"]*)"/.exec(row)?.[1] ?? ''
 
   it('says under the row that editors and sites use the same press, and the menus answer first', () => {
     const markup = pane({})
@@ -111,11 +111,11 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
   })
 
   it('says nothing under a shortcut that is the application’s alone, and nothing once the shortcut is changed', () => {
-    expect(rowOf(pane({}), commandLabel('newTab'))).not.toContain('shortcut-use-note')
+    expect(rowOf(pane({}), commandLabel('newTab'))).not.toContain('id="shortcut-use-')
     const changed = pane({ history: 'CmdOrCtrl+Alt+Shift+K' })
-    expect(rowOf(changed, commandLabel('history'))).not.toContain('shortcut-use-note')
-    expect(rowOf(pane({ history: '' }), commandLabel('history'))).not.toContain('shortcut-use-note')
-    expect(rowOf(pane({ clearSiteData: '' }), commandLabel('clearSiteData'))).not.toContain('shortcut-use-note')
+    expect(rowOf(changed, commandLabel('history'))).not.toContain('id="shortcut-use-')
+    expect(rowOf(pane({ history: '' }), commandLabel('history'))).not.toContain('id="shortcut-use-')
+    expect(rowOf(pane({ clearSiteData: '' }), commandLabel('clearSiteData'))).not.toContain('id="shortcut-use-')
   })
 
   it('says under the row of a command that has a second shortcut which one it is, as long as that one is in force', () => {
@@ -135,7 +135,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
     const row = rowOf(pane({}), commandLabel('clearSiteData'))
     const described = /aria-describedby="([^"]+)"/.exec(row)?.[1]
     expect(described).toMatch(/^shortcut-use-/)
-    expect(row).toContain(`class="shortcut-use-note" id="${described}"`)
+    expect(row).toContain(`class="pref-info" id="${described}"`)
     // The note is not part of the name of the command: the label reads the name alone.
     expect(row).toContain(`>${commandLabel('clearSiteData')}</span>`)
     expect(row).not.toContain('has-clash')
@@ -145,7 +145,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
   it('says the mini window’s shortcut is held in every application, only while the setting is on', () => {
     const withSetting = renderToStaticMarkup(createElement(ShortcutsPane, { bindings: {}, platform: 'darwin', littleEverywhere: true, update: () => undefined }))
     expect(noteOf(rowOf(withSetting, commandLabel('newLittleArc')))).toContain(frenchSpaces('Tenu dans toutes les applications tant que « Ouvrir une'))
-    expect(rowOf(pane({}), commandLabel('newLittleArc'))).not.toContain('shortcut-use-note')
+    expect(rowOf(pane({}), commandLabel('newLittleArc'))).not.toContain('id="shortcut-use-')
   })
 
   it('says which shortcuts ask for a key a French keyboard does not give alone', () => {

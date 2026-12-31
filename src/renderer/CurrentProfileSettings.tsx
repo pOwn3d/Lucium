@@ -199,7 +199,7 @@ export function ArchiveRow({ snapshot, update, profileId, place }: ProfileRowPro
   }
   return (
     <>
-      <Row settingKey="autoArchiveHours" label={t('settings-profiles.archiver-les-onglets-apres')} hint={inherits && own.autoArchiveHours === undefined ? `${t('settings-profiles.comme-le-profil-par-defaut')} · ${t('settings.un-onglet-du-jour-que-vous-n-avez-pas')}` : t('settings.un-onglet-du-jour-que-vous-n-avez-pas')} {...marksOf(snapshot, profileId, place)}>
+      <Row settingKey="autoArchiveHours" label={t('settings-profiles.archiver-les-onglets-apres')} hint={inherits && own.autoArchiveHours === undefined ? `${t('settings-profiles.comme-le-profil-par-defaut')} · ${t('settings.un-onglet-du-jour-que-vous-n-avez-pas')}` : place === 'category' ? (profileId === 'default' ? t('settings.archivage-profil-par-defaut') : t('settings.archivage-de-ce-profil', { profile: label })) : t('settings.un-onglet-du-jour-que-vous-n-avez-pas')} more={place === 'category' ? t('settings.un-onglet-du-jour-que-vous-n-avez-pas') : undefined} {...marksOf(snapshot, profileId, place)}>
         <InheritLink inherits={inherits} own={own.autoArchiveHours !== undefined} onClick={() => setProfile(profileId, { autoArchiveHours: undefined })} />
         <Choice className="pop" label={t('settings-profiles.archiver-les-onglets-apres')} value={profileArchiveHours(settings, profileId)} choices={archiveChoices()} onChange={change} />
       </Row>

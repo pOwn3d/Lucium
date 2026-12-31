@@ -40,6 +40,11 @@ const realTimers: LandingTimers = { set: (run, ms) => setTimeout(run, ms), clear
 /** The body of « Plus de réglages » (SettingsMore.tsx): hidden while the fold is closed. */
 export const FOLD_BODY = '.more-settings-body'
 
+/** Unfolds the section of « Plus de réglages » an element waits in, by the button of its title: a link must not land on a closed one. */
+export function openSectionOf(el: Element): void {
+  if (el.closest<HTMLElement>('.pref-group')?.hidden) el.closest('.pref-section')?.querySelector<HTMLElement>(':scope > h3 .pref-section-toggle')?.click()
+}
+
 /** Whether an element waits in a « Plus de réglages » that is closed: the window opens the fold before it lands on it. */
 export const inClosedFold = (el: { closest(selector: string): { hidden: boolean } | null }): boolean => el.closest(FOLD_BODY)?.hidden === true
 

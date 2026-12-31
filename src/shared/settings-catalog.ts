@@ -128,9 +128,9 @@ export const SETTINGS_KEYS = {
     'batterySaver', 'saverStillVideo', 'softwareDrawing', 'gpuChoice',
     'translateLocal', 'translateSystemEngine', 'translateTarget', 'translateModelsDir', 'translateAlways', 'translateNeverSites'
   ],
-  // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
+  // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M, ⌥⌘P) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'shareModeShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)

@@ -727,6 +727,7 @@
     "webHardware": false,
     "annotateCapture": false,
     "annotateGlobalShortcut": false,
+    "shareModeShortcut": true,
     "annotateBar": {
       "kind": "edge",
       "edge": "top"

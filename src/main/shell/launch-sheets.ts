@@ -107,7 +107,13 @@ function chooseLaunchSheet(host: LaunchHost, version: string): 'launchchoices' |
     host.update({ lastSeenVersion: version })
     return null
   }
-  if (!openSheet(host, whatsNewRequest(version, true))) return null
+  const request = whatsNewRequest(version, true)
+  // A version with no notes has nothing to show: it is noted as seen, and no empty sheet opens.
+  if (request.panel === 'whatsnew' && request.sheet.sections.length === 0) {
+    host.update({ lastSeenVersion: version })
+    return null
+  }
+  if (!openSheet(host, request)) return null
   host.update({ lastSeenVersion: version })
   return 'whatsnew'
 }

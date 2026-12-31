@@ -18,7 +18,7 @@ import { t } from '@shared/i18n'
 import type { BubbleAlign, BubbleSide } from '@shared/anchored-bubble'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { Button } from '../ui/controls'
-import { Popover, Sheet as SharedSheet } from '../ui/surfaces'
+import { Popover, Sheet as SharedSheet, type Gravity } from '../ui/surfaces'
 import { hueProps } from './hue'
 import './primitives.css'
 import './sheet.css'
@@ -33,6 +33,8 @@ export interface SheetProps {
   glyph?: ReactNode
   /** The icon of the header when no glyph is given: a name of src/renderer/ui/icons. Without either, the header is the title alone. */
   icon?: string
+  /** A sheet that warns: its icon takes the colour of the gravity. */
+  gravity?: Gravity
   hue?: number
   /** A class of the panel itself, for the stylesheet that draws what is its own (`qr-panel`). */
   className?: string
@@ -55,7 +57,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ title, context, icon, glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
+export function Sheet({ title, context, icon, gravity, glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
   const formId = useId()
   const { className: hueClass, style } = hueProps(hue)
   const classes = ['sh', hueClass, className].filter(Boolean).join(' ')
@@ -77,7 +79,7 @@ export function Sheet({ title, context, icon, glyph, hue, className, anchor, sid
 
   if (!anchor) {
     return (
-      <SharedSheet width={SHEET_WIDTH} icon={icon} glyph={glyph} className={classes} style={style} title={title} count={context} footStart={footStart} actions={buttons} onCancel={onCancel} onEscape={onEscape} onSubmit={submit}>
+      <SharedSheet width={SHEET_WIDTH} icon={icon} gravity={gravity} glyph={glyph} className={classes} style={style} title={title} count={context} footStart={footStart} actions={buttons} onCancel={onCancel} onEscape={onEscape} onSubmit={submit}>
         <div className="sh-body">{children}</div>
       </SharedSheet>
     )

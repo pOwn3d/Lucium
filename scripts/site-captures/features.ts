@@ -333,7 +333,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-page-watch', 'page-watch', t('Surveiller des pages', 'Watch pages'), 'features', 'pageWatch', { why: background }),
   setting('fn-focus-mode', 'focus-mode', t('Mode concentration', 'Focus mode'), 'features', 'focusMode', { patch: { focusMode: true }, on: true, why: behaviour }),
   setting('fn-read-aloud', 'read-aloud', t('Lecture à voix haute', 'Read aloud'), 'features', 'readAloud', { patch: { readAloud: true }, on: true, why: 'se fait entendre, pas voir' }),
-  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('⌃Tab dans l’ordre d’utilisation récente', '⌃Tab in order of recent use'), 'keyboard', 'tabCycleRecent', { label: t('Passer à l’onglet utilisé juste avant', 'Go to the tab used just before'), why: 'le panneau de ⌃Tab ne reste ouvert que tant que la touche est tenue' }),
+  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('Onglet utilisé juste avant (⌃⇥)', 'Tab used just before (⌃⇥)'), 'keyboard', 'tabCycleRecent', { label: t('Onglet utilisé juste avant', 'Tab used just before'), why: 'le panneau de ⌃⇥ ne reste ouvert que tant que la touche est tenue' }),
   setting('fn-drag-to-split', 'drag-to-split', t('Glisser un onglet sur la page pour scinder', 'Drag a tab onto the page to split'), 'tabs', 'dragToSplit', { fold: true, why: 'se voit pendant un glisser-déposer, que l’outil ne fait pas' }),
   shot('fn-tab-search', 'tab-search', t('Recherche d’onglets', 'Tab search'), 'command-bar-tab', t(
     'La barre de commandes (⌘T) retrouve un onglet déjà ouvert, la météo de la semaine, sous « Onglets ouverts »',

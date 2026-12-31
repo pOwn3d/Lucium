@@ -34,7 +34,7 @@ describe('the rows at the top of their page', () => {
       protection: ['blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
       files: ['downloadAskWhere', 'offerRecentFiles', 'autoBackup'],
       tools: ['boostsEnabled', 'translateLocal', 'translateTarget'],
-      keyboard: ['littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'keyBindings', 'tabCycleRecent'],
+      keyboard: ['littleArcShortcut', 'annotateGlobalShortcut', 'shareModeShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'keyBindings', 'tabCycleRecent'],
       profiles: ['profileNames', 'profiles'],
       // The catalogue is drawn whole: every line of it at the top, and no fold.
       features: [...SETTINGS_KEYS.features],

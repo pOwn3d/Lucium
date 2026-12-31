@@ -154,12 +154,15 @@ const sources = [
 ]
 const privateWindow = { getMediaSourceId: () => 'window:202:1', isDestroyed: () => false }
 
+/** The setting `shareModeShortcut`, as the store holds it. */
+const wanted = { pass: true }
+
 /** A share with its command window open, and the call of each channel as the command window makes it. */
 function openShare(privateWindows: unknown[] = [privateWindow], nativeCalls: () => Promise<NativeAccess> = async () => nativeAccess(), platform: NodeJS.Platform = 'darwin') {
   const load = vi.fn()
   // macOS whatever the machine of the run: the screen permission these tests play is read on that system only.
-  const deps: WindowShareDeps = { load, privateWindows: () => privateWindows as never, preload: '/preload.js', viewPreload: '/view-preload.js', language: () => 'fr', native: nativeCalls, platform }
-  const share = new WindowShare(deps)
+  const deps: WindowShareDeps = { load, privateWindows: () => privateWindows as never, preload: '/preload.js', viewPreload: '/view-preload.js', language: () => 'fr', native: nativeCalls, passShortcut: () => wanted.pass, setPassShortcut: (on) => void ((wanted.pass = on), share.refreshShortcut()), platform }
+  const share: WindowShare = new WindowShare(deps)
   share.open()
   const commandId = electron.windows[0]!.webContents.id
   const from = fromMain(commandId)
@@ -168,6 +171,7 @@ function openShare(privateWindows: unknown[] = [privateWindow], nativeCalls: () 
 }
 
 beforeEach(() => {
+  wanted.pass = true
   electron.handlers.clear()
   electron.listeners.clear()
   electron.windows.length = 0
@@ -790,6 +794,20 @@ describe('the shortcut ⌥⌘P', () => {
     expect(electron.unregister).toHaveBeenCalledWith(PASS_KEYS)
     // Held once: stopping does not hold it again.
     expect(electron.register).toHaveBeenCalledTimes(1)
+  })
+
+  it('follows the setting during a share: the key is let go, taken again, and the command window is told', async () => {
+    const { share, call } = openShare()
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    const told = () => electron.windows[0]!.webContents.send.mock.calls.filter(([channel]) => channel === WINDOW_SHARE_CHANNEL.state).at(-1)![1]
+    wanted.pass = false
+    share.refreshShortcut()
+    expect(electron.unregister).toHaveBeenCalledWith(PASS_KEYS)
+    expect(told()).toMatchObject({ shortcut: 'off' })
+    // The switch of the command window writes the setting, no copy of its own.
+    await call(WINDOW_SHARE_CHANNEL.shortcut, true)
+    expect(wanted.pass).toBe(true)
+    expect(told()).toMatchObject({ shortcut: 'on' })
   })
 
   it('switches the passage mode from the shortcut, whatever window has the focus', async () => {
