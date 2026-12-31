@@ -36,9 +36,9 @@ export function isYouTubeAdRequest(url: string): boolean {
 const YOUTUBE_PLAYER_ANSWERS = '/^https:\\/\\/([a-z]{1,9}\\.youtube\\.com|youtube\\.com)\\/(youtubei\\/v1\\/(player|next)|watch)(\\?|$)/'
 
 /**
- * The scriptlets of a YouTube page. `set-constant` empties the ad entries of the first player response, which the page writes inline: when the
- * page declares it as a plain variable the constant is not applied and nothing else changes. `prune-response` removes the same entries from the
- * answers the page reads through `fetch` (`text()`, `json()`) and `XMLHttpRequest` (`response`, `responseText`), and only from the answers whose
+ * The scriptlets of a YouTube page. `set-constant` empties the ad entries of the first player response, which the page writes inline (as a `var`:
+ * the property that waits for it is already on the window, and receives the value). `prune-response` removes the same entries from the answers
+ * the page reads through `fetch` (`text()`, `json()`) and `XMLHttpRequest` (`response`, `responseText`), and only from the answers whose
  * address is one of the player's above: the address is the whole rule, it names youtube.com.
  *
  * No `json-prune` here: it changes what `JSON.parse` and `Response.json()` give for any text that looks like a player response, and YouTube parses

@@ -120,6 +120,9 @@ describe('Global Privacy Control', () => {
 })
 
 describe('the scriptlets', () => {
+  /** The error a script of the page is stopped with: letters and digits drawn each time. The script can catch it, so it must not say which browser stopped it. */
+  const STOPPED = /^[a-z0-9]{1,10}$/
+
   it('set-constant: the property reads as the constant, and the page cannot change it', () => {
     const page = world()
     page.eval(`window.ads = { enabled: true, fn: function () { return 1 } }`)
@@ -141,6 +144,60 @@ describe('the scriptlets', () => {
     expect(page.eval('Array.isArray(emptyOne)')).toBe(true)
   })
 
+  it('set-constant: every rule waiting for the same object applies when the page makes it, however deep the steps they share', () => {
+    const page = world()
+    page.eval('window.ready = { a: 1 }')
+    page.run({
+      scriptlets: [
+        call('set-constant', 'later.a', 'false'),
+        call('set-constant', 'ready.a', 'false'),
+        call('set-constant', 'later.deep.b', 'true'),
+        call('set-constant', 'later.deep.c', 'emptyArr'),
+        call('abort-on-property-read', 'later.d')
+      ]
+    })
+    const read = '({ a: later.a, b: later.deep.b, c: later.deep.c, other: later.deep.other })'
+    page.eval('window.later = { a: 1, d: 1 }')
+    expect(page.eval('later.a')).toBe(false)
+    expect(() => page.eval('later.d')).toThrow(STOPPED)
+    page.eval('later.deep = { b: 1, c: [1], other: 1 }')
+    expect(page.eval(read)).toEqual({ a: false, b: true, c: [], other: 1 })
+    // A second object put in the same place is not left out.
+    page.eval('later = { a: 2, d: 2, deep: { b: 2, c: [2], other: 2 } }')
+    expect(page.eval(read)).toEqual({ a: false, b: true, c: [], other: 2 })
+    expect(() => page.eval('later.d')).toThrow(STOPPED)
+    expect(page.eval('ready.a')).toBe(false)
+    expect(page.logs.warn).toEqual([])
+  })
+
+  it('set-constant: a rule that cannot be applied to the object the page made stops neither the others nor the page', () => {
+    const page = world()
+    page.run({ scriptlets: [call('set-constant', 'later.absent', 'true'), call('set-constant', 'later.flag', 'true')] })
+    page.eval('window.later = Object.preventExtensions({ flag: false })')
+    expect(page.eval('later.flag')).toBe(true)
+    expect(page.eval(`'absent' in later`)).toBe(false)
+    expect(page.logs.warn).toHaveLength(1)
+    expect(page.logs.warn[0]).toContain('absent')
+  })
+
+  it('a step waited for on an object is not shared with the objects that inherit from it', () => {
+    const page = world()
+    page.run({ scriptlets: [call('set-constant', 'base.deep.a', 'true'), call('set-constant', 'child.deep.b', 'true')] })
+    page.eval('window.base = {}; window.child = Object.create(base); child.deep = { a: 1, b: 1 }')
+    expect(page.eval('child.deep')).toEqual({ a: 1, b: true })
+    expect(page.eval('typeof base.deep')).toBe('undefined')
+  })
+
+  it('a rule that waits is not applied twice when the page puts the same object again', () => {
+    const page = world()
+    page.run({ scriptlets: [call('abort-current-script', 'later.deep.value', 'adblock')] })
+    page.eval('window.later = {}; later = later; later = later')
+    page.eval(`__reads = 0; Object.defineProperty(document, 'currentScript', { get() { __reads++; return null } })`)
+    page.eval('later.deep = { value: 1 }')
+    expect(page.eval('later.deep.value')).toBe(1)
+    expect(page.eval('__reads')).toBe(1)
+  })
+
   it('set-constant: understands every constant the grammar allows, and never evaluates the text', () => {
     const values = ['undefined', 'false', 'true', 'null', 'noopFunc', 'trueFunc', 'falseFunc', 'emptyObj', 'emptyArr', 'yes', 'no', "''", '0', '-1', '12345']
     for (const value of values) expect(isConstantValue(value), value).toBe(true)
@@ -149,9 +206,6 @@ describe('the scriptlets', () => {
     const read = values.map((_, i) => page.eval(`(() => { const v = c${i}; return typeof v === 'function' ? 'fn:' + String(v()) : JSON.stringify(v) === undefined ? 'undefined' : JSON.stringify(v) })()`))
     expect(read).toEqual(['undefined', 'false', 'true', 'null', 'fn:undefined', 'fn:true', 'fn:false', '{}', '[]', '"yes"', '"no"', '""', '0', '-1', '12345'])
   })
-
-  /** The error a script of the page is stopped with: letters and digits drawn each time. The script can catch it, so it must not say which browser stopped it. */
-  const STOPPED = /^[a-z0-9]{1,10}$/
 
   it('stops a script with an error whose message is drawn each time and names nothing', () => {
     const page = world()
@@ -252,7 +306,7 @@ describe('the scriptlets', () => {
   // The page's scripts come after the guard: a global they replace must not be what a scriptlet runs when the page calls a wrapped function.
   it('goes on working, unseen, when the page replaces the functions of the language afterwards', async () => {
     const page = world()
-    page.run({ scriptlets: [call('json-prune', 'ads list.[].sponsored *.tracking'), call('no-fetch-if', 'url:/ads/'), call('no-setTimeout-if', 'adblock', '500'), call('set-constant', 'later.flag', 'true')] })
+    page.run({ scriptlets: [call('json-prune', 'ads list.[].sponsored *.tracking'), call('no-fetch-if', 'url:/ads/'), call('no-setTimeout-if', 'adblock', '500'), call('set-constant', 'later.flag', 'true'), call('set-constant', 'later.deep.a', 'true'), call('set-constant', 'later.deep.b', 'true')] })
     page.eval(`
       globalThis.__seen = [];
       const spy = (name, answer) => function () { __seen.push(name); return answer };
@@ -267,6 +321,8 @@ describe('the scriptlets', () => {
       String = function (value) { __seen.push('String'); return NativeString('lie') };
       Number = spy('Number', 7);
       RegExp = spy('RegExp', { test: () => false });
+      WeakMap.prototype.get = spy('WeakMap.get', undefined);
+      WeakMap.prototype.set = spy('WeakMap.set', undefined);
     `)
     const parsed = page.eval<Record<string, unknown>>(`JSON.parse('{"ads":{"x":1},"list":[{"sponsored":1,"title":"a"}],"meta":{"tracking":1,"id":2}}')`)
     expect(parsed).toEqual({ list: [{ title: 'a' }], meta: { id: 2 } })
@@ -277,6 +333,8 @@ describe('the scriptlets', () => {
     expect(page.eval('__timeouts.map(([fn]) => fn.name)')).toEqual(['noopFunc', 'fine'])
     page.eval('later = { flag: false }')
     expect(page.eval('later.flag')).toBe(true)
+    page.eval('later.deep = { a: false, b: false }')
+    expect(page.eval('[later.deep.a, later.deep.b]')).toEqual([true, true])
     // None of the replaced functions was called by the guard: the page learns nothing of what it does.
     expect(page.eval('__seen')).toEqual([])
     expect(page.logs.warn).toEqual([])
@@ -310,6 +368,13 @@ describe('the scriptlets', () => {
       // The witness: a real request to the player is still cleaned, given as a Request.
       expect(await page.eval<Promise<unknown>>(`fetch(new Request('https://www.youtube.com/youtubei/v1/player')).then((r) => r.json())`)).not.toHaveProperty('adPlacements')
     })
+  })
+
+  it('the YouTube rules empty every ad entry of the first player response, the one the page writes itself', () => {
+    const page = world()
+    page.run({ scriptlets: YOUTUBE_SCRIPTLETS.map((c) => ({ id: c.id, args: [...c.args] })) })
+    page.eval(`window.ytInitialPlayerResponse = { videoDetails: { title: 't' }, adPlacements: [{ x: 1 }], playerAds: [{ y: 1 }], adSlots: [{ z: 1 }] }`)
+    expect(page.eval('ytInitialPlayerResponse')).toEqual({ videoDetails: { title: 't' }, adPlacements: [], playerAds: [], adSlots: [] })
   })
 
   describe('prune-response: the answers of the player, through fetch and XHR (fictive answers, no network)', () => {
