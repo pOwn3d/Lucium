@@ -42,6 +42,7 @@ export function LeaveSheet({ request }: { request: LeaveRequest }) {
         width={420}
         icon="warning"
         gravity="attention"
+        alert
         title={t('engine.quitter-ce-site')}
         actions={
           <>

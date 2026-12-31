@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The marks of a row of the Settings (settings-parts.tsx): « Nouveau » for one version, « Modifié » then « Rétablir » side by side on every row; the sections of
+// The marks of a row of the Settings (settings-parts.tsx): « Nouveau » for the first visit, in one version, « Modifié » then « Rétablir » side by side on every row; the sections of
 // « Plus de réglages » that fold by their title, and the links that open them again.
 
 import { createElement } from 'react'
@@ -10,8 +10,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { ArchiveRow } from './CurrentProfileSettings'
-import { ResetContext, SettingsStateContext } from './settings-context'
-import { Check, Group, NewMark, Row } from './settings-parts'
+import { ResetContext, SearchingContext, SettingsStateContext } from './settings-context'
+import { Check, Group, NEW_SEEN_KEY, NewMark, Row } from './settings-parts'
 import { openSectionOf } from './settings-anchor'
 import { SettingsView } from './SettingsWindow'
 import settingsCss from './settings.css?raw'
@@ -45,36 +45,58 @@ async function open(hash: string, patch: Partial<Settings> = {}): Promise<HTMLEl
 
 describe('« Nouveau »', () => {
   const running = (version: string): void => void installBridge({ aboutVersion: async () => version })
-  const mark = createElement(NewMark, { version: '1.1.29' })
-
-  it('lasts for the version the row came with, however often it is visited, and goes with the next one', async () => {
-    running('1.1.29')
-    for (let visit = 0; visit < 2; visit++) {
-      const root = again(mark)
-      await settle()
-      expect(root.textContent).toBe('Nouveau')
-    }
-    running('1.1.30')
-    const root = again(mark)
+  const markOf = (id: string) => createElement(NewMark, { id, since: '1.1.31' })
+  const drawn = async (element: Parameters<typeof mount>[0]): Promise<string | null> => {
+    const root = again(element)
     await settle()
-    expect(root.textContent).toBe('')
+    return root.textContent
+  }
+
+  it('stays for the whole first visit and is gone at the next one', async () => {
+    running('1.1.32')
+    expect(await drawn(markOf('x'))).toBe('Nouveau')
+    await settle()
+    expect(mounted!.container.textContent).toBe('Nouveau')
+    expect(await drawn(markOf('x'))).toBe('')
+    expect(await drawn(markOf('other'))).toBe('Nouveau')
   })
 
-  it('is on the rows of that version', async () => {
-    for (const [version, marked] of [['1.1.29', true], ['1.1.30', false]] as const) {
-      running(version)
-      mounted?.unmount()
-      const root = await open('#files')
-      expect(root.querySelector('[data-setting="offerRecentFiles"] .pref-new') !== null, version).toBe(marked)
+  it('lasts for one version, visited or not', async () => {
+    running('1.1.33')
+    expect(await drawn(markOf('x'))).toBe('')
+  })
+
+  it('is not seen while a search draws the rows', async () => {
+    running('1.1.32')
+    expect(await drawn(createElement(SearchingContext.Provider, { value: { searching: true, jump: () => undefined } }, markOf('x')))).toBe('Nouveau')
+    expect(localStorage.getItem(NEW_SEEN_KEY)).toBeNull()
+  })
+
+  it.each([['#files', '[data-setting="offerRecentFiles"]'], ['#search', '[data-subpage-entry="sitesearches"]']])('is on its row of %s, in the version it was marked on and in the next one, at the first visit of the page only', async (page, row) => {
+    for (const one of ['1.1.31', '1.1.32']) {
+      localStorage.clear()
+      running(one)
+      const shown: boolean[] = []
+      for (let visit = 0; visit < 2; visit++) {
+        mounted?.unmount()
+        shown.push((await open(page)).querySelector(`${row} .pref-new`) !== null)
+      }
+      expect(shown, one).toEqual([true, false])
     }
+  })
+
+  it('stays, and says why in the log, when what was seen cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    running('1.1.32')
+    localStorage.setItem(NEW_SEEN_KEY, '{')
+    expect(await drawn(markOf('x'))).toBe('Nouveau')
+    expect(warn).toHaveBeenCalled()
   })
 
   it('marks nothing, and says why in the log, when the version cannot be read', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     installBridge({ aboutVersion: async () => Promise.reject(new Error('gone')) })
-    const root = draw(mark)
-    await settle()
-    expect(root.textContent).toBe('')
+    expect(await drawn(markOf('x'))).toBe('')
     expect(warn).toHaveBeenCalled()
   })
 

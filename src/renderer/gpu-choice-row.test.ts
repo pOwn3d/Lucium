@@ -3,6 +3,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => null }))
@@ -46,5 +47,16 @@ describe('the restart that a change of drawing waits for', () => {
     const waiting = html('win32', 'x64', {}, { graphicsRestartPending: true })
     expect(waiting).toContain('Lucium doit être relancé')
     expect(waiting).toContain('Relancer Lucium')
+  })
+})
+
+describe('the group these rows are in', () => {
+  it.each([['fr', 'Performances'], ['en', 'Performance'], ['es', 'Rendimiento']] as const)('is named by what they act on, in %s: %s', (language, name) => {
+    setLanguage(language)
+    try {
+      expect(html('darwin', 'arm64')).toContain(`<span class="pref-title">${name}</span>`)
+    } finally {
+      setLanguage('fr')
+    }
   })
 })

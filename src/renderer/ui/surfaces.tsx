@@ -39,6 +39,8 @@ export interface SheetProps {
   /** A sheet that warns (§ 14, « Ces données viennent de Lucium {version} »): its icon takes the colour of the gravity. */
   gravity?: Gravity
   title: string
+  /** The sheet interrupts with a question: an alert dialog, whose body is read out with its title, as in `Dialog`. */
+  alert?: boolean
   count?: string
   /** The right of the header: a search field, an info button. */
   tools?: ReactNode
@@ -60,9 +62,10 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ width = 640, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
+export function Sheet({ width = 640, name, busy, icon, gravity, title, alert, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
+  const bodyId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS, quiet: true })
   const submit = (event: FormEvent): void => {
     event.preventDefault()
@@ -70,7 +73,7 @@ export function Sheet({ width = 640, name, busy, icon, gravity, title, count, to
   }
   return (
     <div className="lu lu-scrim">
-      <form ref={root} className={className ? `lu lu-sheet ${className}` : 'lu lu-sheet'} style={style} data-width={width} data-sheet={name} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onEscape ?? onCancel)} noValidate>
+      <form ref={root} className={className ? `lu lu-sheet ${className}` : 'lu lu-sheet'} style={style} data-width={width} data-sheet={name} role={alert ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby={titleId} aria-describedby={alert ? bodyId : undefined} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onEscape ?? onCancel)} noValidate>
         <header className="lu-sheet-head">
           {glyph ? (
             <span className="tk-glyph" aria-hidden="true">
@@ -88,7 +91,7 @@ export function Sheet({ width = 640, name, busy, icon, gravity, title, count, to
           {tools && <span className="lu-sheet-tools">{tools}</span>}
         </header>
         {filters && <div className="lu-sheet-filters">{filters}</div>}
-        <div className="lu-sheet-body">{children}</div>
+        <div id={alert ? bodyId : undefined} className="lu-sheet-body">{children}</div>
         <footer className="lu-sheet-foot">
           {footStart && <span className="lu-foot-start">{footStart}</span>}
           {actions}

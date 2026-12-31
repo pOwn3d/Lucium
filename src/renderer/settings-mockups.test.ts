@@ -17,7 +17,7 @@ async function openPage(hash: string, settings: Partial<Settings> = {}): Promise
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const snapshot = { state: { ...state, settings: { ...state.settings, ...settings } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
   const dispatch = vi.fn(async () => undefined)
-  installBridge({ dispatch, aboutVersion: async () => '1.1.29' })
+  installBridge({ dispatch, aboutVersion: async () => '1.1.31' })
   location.hash = hash
   await new Promise((resolve) => setTimeout(resolve, 0))
   mounted = mount(createElement(SettingsView, { snapshot, initialQuery: '' }))
@@ -73,7 +73,7 @@ describe('Téléchargements (Q08)', () => {
     expect(plain(section.querySelector('.pref-title')?.textContent)).toBe('Quand un site demande un fichier')
     expect(section.querySelectorAll('input[role="switch"]')).toHaveLength(1)
     expect(hintOf(page, 'offerRecentFiles')).toBe(t('download-settings.une-liste-de-vos-derniers-telechargements'))
-    // « Nouveau », while the version it came with runs.
+    // « Nouveau », at the first visit.
     expect(section.querySelector('.pref-new')).not.toBeNull()
   })
 })

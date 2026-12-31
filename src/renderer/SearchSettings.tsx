@@ -178,7 +178,7 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
             onChange={(commandBarShape) => update({ commandBarShape })}
           />
         </Row>
-        <SubpageEntry id="sitesearches" snapshot={snapshot} newIn="1.1.29" />
+        <SubpageEntry id="sitesearches" snapshot={snapshot} newSince="1.1.31" />
       </Group>
 
       <Group title={t('settings-profiles.recherche-rapide')} footnote={t('search-settings.lucium-connait-deja-des-mots-cles-comme-w')} more={t('search-settings.builtin-bangs', { list: BUILTIN_BANGS.map((b) => `!${b.keyword} ${b.name}`).join(' · ') })}>

@@ -121,7 +121,7 @@ export const SETTINGS_KEYS = {
     'resolveFavicons',
     'autoBackup', 'autoBackupMinutes', 'autoBackupKeep'
   ],
-  // Extensions · Retouches · Partage des Retouches · Outils web · Traduction
+  // Extensions · Retouches · Partage des Retouches · Performances · Traduction
   tools: [
     'webStoreInstall', 'webStoreUpdates', 'extensionPaths', 'chromeNativeHosts', 'extensionOverflow', 'extensionDataApis', 'extensionTabCapture',
     'boostsEnabled', 'boostSharing', 'boostScriptImport',

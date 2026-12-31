@@ -3,7 +3,7 @@
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { click, installBridge, mount, type Mounted } from './dom.test-support'
 import { LeaveSheet } from './LeaveSheet'
 
@@ -28,6 +28,13 @@ describe('"Quitter cette page ?"', () => {
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('.lu-sheet-foot button')]
     expect(buttons.map((one) => [one.dataset['action'], one.type])).toEqual([['cancel', 'button'], ['confirm', 'submit']])
     expect(document.activeElement).toBe(buttons[1])
+  })
+
+  it('is an alert dialog, read out with its sentence: the site, and what would be lost', () => {
+    const sheet = open().querySelector('[data-sheet="leave"]')!
+    expect(sheet.getAttribute('role')).toBe('alertdialog')
+    const read = document.getElementById(sheet.getAttribute('aria-describedby') ?? '')
+    expect(read?.textContent).toBe(t('engine.site-demande-une-confirmation-les-modifications-que-vous', { site: 'exemple.fr' }))
   })
 
   it('leaves on « Quitter la page » only; « Rester », Escape (wherever the focus is) and a click outside stay, each said once', async () => {
