@@ -228,7 +228,7 @@ La fonction « Contraste de la page » (Réglages › Mon Lucium, « Infos et r�
 - **Composants d'interface** : 3 : 1 pour la bordure d'un champ de formulaire qui ne se détache pas de ce qui l'entoure et pour une petite icône SVG d'une seule couleur : critère RGAA 3.3 (WCAG 1.4.11).
 - **Pas garanti** : un texte posé sur une image (image de fond, texte dans une image), les cadres (`iframe`), les racines fantômes fermées, les états (survol, focus) d'une feuille d'une autre origine servie sans CORS, que le moteur ne lit pas (il ne refait aucune requête).
 
-**Mesure** : `scripts/readable-bench.mjs` charge des pages publiques dans Chrome sans fenêtre (Playwright, aucun compte, rien n'est cliqué ni accepté : une bannière de consentement qui couvre la page est mesurée telle quelle), lance la sonde et le moteur dans un monde isolé (comme `executeJavaScriptInIsolatedWorld` dans l'application), compte les textes visibles sous le seuil de leur taille (son propre calcul : styles calculés, fond effectif à travers les ancêtres, une image de fond rend le fond inconnu ; axe-core n'est pas une dépendance du projet et n'a pas été ajouté pour un script de développement), avant, avec l'inversion de la phase 1 et avec le moteur, et prend une capture de chaque état.
+**Mesure** : `scripts/readable-bench.mjs` charge des pages publiques dans Chrome sans fenêtre (Playwright, aucun compte, rien n'est cliqué ni accepté : un bandeau de consentement qui couvre la page est mesuré tel quelle), lance la sonde et le moteur dans un monde isolé (comme `executeJavaScriptInIsolatedWorld` dans l'application), compte les textes visibles sous le seuil de leur taille (son propre calcul : styles calculés, fond effectif à travers les ancêtres, une image de fond rend le fond inconnu ; axe-core n'est pas une dépendance du projet et n'a pas été ajouté pour un script de développement), avant, avec l'inversion de la phase 1 et avec le moteur, et prend une capture de chaque état.
 
 ```sh
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/readable-bench.mjs --out /tmp/banc-lisible [--only nom,nom] [--scroll]
@@ -240,7 +240,7 @@ Relevé du 8 novembre 2026 (Chrome 157 sans fenêtre, Apple M4 Max, fenêtre de 
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Article d'encyclopédie | Sombre | 1 616 | 18 | 12 | **0** | 41 ms | 48 ms | 60 ms |
 | Article d'encyclopédie long (16 900 éléments) | Sombre | 6 396 | 22 | 12 | **0** | 61 ms | 74 ms | 133 ms |
-| Page d'actualités (couverte par une bannière de consentement d'un autre site) | Sombre | 200 | 0 | 3 | **0** | 20 ms | 31 ms | 23 ms |
+| Page d'actualités (couverte par un bandeau de consentement d'un autre site) | Sombre | 200 | 0 | 3 | **0** | 20 ms | 31 ms | 23 ms |
 | Dépôt de code | Sombre | 439 | 0 | 0 | **0** | 183 ms | 206 ms | 236 ms |
 | Documentation pour développeurs | Sombre | 2 975 | 0 | 0 | **0** | 62 ms | 73 ms | 191 ms |
 | Fil de questions-réponses | Sombre | 2 776 | 8 | 0 | **0** | 110 ms | 115 ms | 149 ms |

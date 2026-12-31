@@ -199,6 +199,17 @@ describe('the catalogues', () => {
     expect(Object.keys(en).filter((key) => /tabs? of (the day|today)/i.test(en[key as keyof typeof en]))).toEqual([])
   })
 
+  it('call a cookie banner a « bandeau » in French, as iPhone does: « bannière » is left to the other banners', () => {
+    // Ad banners of the filter lists, and the fixed banners a boost hides: not the cookie ones.
+    const other = [
+      'blocking-settings.cache-ce-que-les-listes-designent',
+      'blocking-settings.cache-aussi-les-emplacements-publicitaires',
+      'boost-editor.masquer-les-bannieres-fixes'
+    ]
+    const said = Object.entries(fr).filter(([, text]) => /banni[èe]re/i.test(text)).map(([key]) => key)
+    expect(said.sort()).toEqual(other.sort())
+  })
+
   it('lean on no space of their own: a text starts and ends with a character, except the known joints the code puts between two texts', () => {
     // A joint (« ; » between the items of a list, a bracket added after a sentence) carries its space; a sentence does not, or it is the
     // code that reads it which decides how two sentences are spaced. No new text joins this list: the code spaces what it assembles.
