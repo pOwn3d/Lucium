@@ -244,10 +244,11 @@ final class PageGuardTests: XCTestCase {
         XCTAssertEqual(again?.identifier, rules.networkRulesIdentifier, "found again, not compiled twice")
     }
 
-    /// The real runtime and the real YouTube rules, on a page that stands for the watch page: the calls act on the first player answer, written in
-    /// the page, and a JSON the page parses itself is left whole, for YouTube parses one of its own to look for a blocker (LUC-1157). The plan for the
-    /// YouTube address itself is proven in LuciumKit and by the shared vectors, the answers of the network by `testPruneResponse…` below.
-    func testTheYouTubeCallsActOnTheFirstAnswerAndLeaveTheJSONOfThePageAlone() async throws {
+    /// The real runtime and the real YouTube rules, on a page that stands for the watch page: the three lists of ads of the first player answer,
+    /// written in the page, are emptied (LUC-1159), and a JSON the page parses itself is left whole, for YouTube parses one of its own to look for a
+    /// blocker (LUC-1157). The plan for the YouTube address itself is proven in LuciumKit and by the shared vectors, the answers of the network by
+    /// `testPruneResponse…` below.
+    func testTheYouTubeCallsEmptyTheFirstAnswerAndLeaveTheJSONOfThePageAlone() async throws {
         let rules = try XCTUnwrap(PageGuard.load()?.rules)
         var table = ScriptletTable()
         let calls = rules.youtube.scriptlets.map { #"["\#($0.id)",\#(String(decoding: try! JSONEncoder().encode($0.args), as: UTF8.self))]"# }.joined(separator: ",")
@@ -271,9 +272,8 @@ final class PageGuardTests: XCTestCase {
         let parsed = try await read("parsed")
         XCTAssertNotNil(first["streamingData"], "what the player needs stays")
         XCTAssertNotNil(first["videoDetails"])
-        // Only the last of the three calls holds: each one that waits for the same object takes the place of the one before (`follow` in guard-world.ts).
-        XCTAssertEqual((first["adSlots"] as? [Any])?.count, 0, "adSlots is emptied in the first player answer")
         for key in ["adPlacements", "playerAds", "adSlots"] {
+            XCTAssertEqual((first[key] as? [Any])?.count, 0, "\(key) is emptied in the first player answer")
             XCTAssertEqual((parsed[key] as? [Any])?.count, 1, "\(key) stays in a JSON the page parses itself")
         }
     }
