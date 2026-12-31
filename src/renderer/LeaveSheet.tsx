@@ -9,7 +9,8 @@ import { api } from './api'
 import { usePlatform } from './use-platform'
 import { commandHeld } from '@shared/keybindings'
 import { t } from '@shared/i18n'
-import { Dialog } from './ui/surfaces'
+import { Button } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 import './leave-sheet.css'
 
 export function LeaveSheet({ request }: { request: LeaveRequest }) {
@@ -32,24 +33,37 @@ export function LeaveSheet({ request }: { request: LeaveRequest }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [act, request.id, platform])
 
-  // "Rester" is the confirm side (the default, focused, on the right); "Quitter" is the other button. Escape and a click outside stay (the listener above).
+  // The frame of every other sheet: its icon in the head, its buttons in a foot of their own. "Rester" is the default (focused, on the right) and answers
+  // Return; "Quitter" is the other button. Escape and a click outside stay (the listener above).
   return (
     <div onMouseDown={(e) => (e.target as HTMLElement).classList.contains('lu-scrim') && answer(false)}>
-      <Dialog
+      <Sheet
         name="leave"
+        width={420}
+        icon="warning"
         gravity="attention"
         title={t('engine.quitter-ce-site')}
-        cancelLabel={t('engine.quitter')}
-        confirmLabel={t('engine.rester')}
-        onCancel={() => answer(true)}
-        onConfirm={() => answer(false)}
+        actions={
+          <>
+            <Button variant="secondary" dataAction="cancel" onClick={() => answer(true)}>
+              {t('engine.quitter')}
+            </Button>
+            <Button variant="primary" type="submit" dataAction="confirm" autoFocus>
+              {t('engine.rester')}
+            </Button>
+          </>
+        }
+        onCancel={() => answer(false)}
+        onSubmit={() => answer(false)}
       >
-        <p>
-          {before}
-          <b>{request.site}</b>
-          {after}
-        </p>
-      </Dialog>
+        <div className="lu-sheet-form leave-text">
+          <p>
+            {before}
+            <b>{request.site}</b>
+            {after}
+          </p>
+        </div>
+      </Sheet>
     </div>
   )
 }

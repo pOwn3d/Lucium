@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The marks of a row of the Settings (settings-parts.tsx): « Nouveau » for the first visit only, « Modifié » then « Rétablir » side by side on every row; the sections of
+// The marks of a row of the Settings (settings-parts.tsx): « Nouveau » for one version, « Modifié » then « Rétablir » side by side on every row; the sections of
 // « Plus de réglages » that fold by their title, and the links that open them again.
 
 import { createElement } from 'react'
@@ -10,8 +10,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { ArchiveRow } from './CurrentProfileSettings'
-import { ResetContext, SearchingContext, SettingsStateContext } from './settings-context'
-import { Check, Group, NEW_SEEN_KEY, NewMark, Row } from './settings-parts'
+import { ResetContext, SettingsStateContext } from './settings-context'
+import { Check, Group, NewMark, Row } from './settings-parts'
 import { openSectionOf } from './settings-anchor'
 import { SettingsView } from './SettingsWindow'
 import settingsCss from './settings.css?raw'
@@ -44,23 +44,37 @@ async function open(hash: string, patch: Partial<Settings> = {}): Promise<HTMLEl
 }
 
 describe('« Nouveau »', () => {
-  const mark = createElement(NewMark, { id: 'x' })
+  const running = (version: string): void => void installBridge({ aboutVersion: async () => version })
+  const mark = createElement(NewMark, { version: '1.1.29' })
 
-  it('stays for the whole first visit and is gone at the next one', () => {
-    expect(draw(mark).textContent).toBe('Nouveau')
-    expect(again(mark).textContent).toBe('')
-    expect(again(createElement(NewMark, { id: 'other' })).textContent).toBe('Nouveau')
+  it('lasts for the version the row came with, however often it is visited, and goes with the next one', async () => {
+    running('1.1.29')
+    for (let visit = 0; visit < 2; visit++) {
+      const root = again(mark)
+      await settle()
+      expect(root.textContent).toBe('Nouveau')
+    }
+    running('1.1.30')
+    const root = again(mark)
+    await settle()
+    expect(root.textContent).toBe('')
   })
 
-  it('is not seen while a search draws the rows', () => {
-    draw(createElement(SearchingContext.Provider, { value: { searching: true, jump: () => undefined } }, mark))
-    expect(localStorage.getItem(NEW_SEEN_KEY)).toBeNull()
+  it('is on the rows of that version', async () => {
+    for (const [version, marked] of [['1.1.29', true], ['1.1.30', false]] as const) {
+      running(version)
+      mounted?.unmount()
+      const root = await open('#files')
+      expect(root.querySelector('[data-setting="offerRecentFiles"] .pref-new') !== null, version).toBe(marked)
+    }
   })
 
-  it('stays, and says why in the log, when what was seen cannot be read', () => {
+  it('marks nothing, and says why in the log, when the version cannot be read', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    localStorage.setItem(NEW_SEEN_KEY, '{')
-    expect(draw(mark).textContent).toBe('Nouveau')
+    installBridge({ aboutVersion: async () => Promise.reject(new Error('gone')) })
+    const root = draw(mark)
+    await settle()
+    expect(root.textContent).toBe('')
     expect(warn).toHaveBeenCalled()
   })
 

@@ -858,7 +858,7 @@ export interface Settings {
   /** The delay of the automatic clearing, in seconds: one of 3, 5, 10, 20, 30 (cleaned on load). Kept while the clearing is off. */
   annotateAutoClearSeconds: number
   /**
-   * The keys of one letter of the page annotation (a tool: P, H, R, D, O, A, L, K, Q; E clears the page, X clears every page) act while the annotation is in
+   * The keys of one letter of the page annotation (a tool: P, H, R, D, O, A, L, K, Q, in French P, H, R, L, O, F, T, K, Q; E clears the page, X clears every page) act while the annotation is in
    * draw mode. On by default, as they always did; off, the bar names none and the page keeps the letters (⌘Z, ⌥⌘⌫, ⇧⌥⌘⌫ and Escape stay, and every button).
    */
   annotateLetterKeys: boolean

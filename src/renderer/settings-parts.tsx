@@ -15,6 +15,7 @@ import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
 import { t, type MessageKey } from '@shared/i18n'
 import type { PlusAnchor } from '@shared/plus-menu'
+import { api } from './api'
 import { FoldPassContext, GroupContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
@@ -232,37 +233,23 @@ export function Place({ at, children }: { at: RowPlacement; children: ReactNode 
 const CHEVRON_RIGHT = <SizedIcon name="chevron-right" size={14} className="subpage-chevron" />
 export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="subpage-chevron" />
 
-/** The rows « Nouveau » that were on screen once, kept for the next visit. */
-export const NEW_SEEN_KEY = 'lucium.settings.new-seen'
-
-const readNewSeen = (): string[] => {
-  try {
-    const kept: unknown = JSON.parse(window.localStorage.getItem(NEW_SEEN_KEY) ?? '[]')
-    return Array.isArray(kept) ? kept.filter((id): id is string => typeof id === 'string') : []
-  } catch (error) {
-    console.warn('[settings] the rows already seen as new cannot be read:', error)
-    return []
-  }
-}
-
 /**
- * « Nouveau », on a row added in the last version: outlined, so that it is not taken for « Modifié », and gone at the visit after the first one. A row
- * drawn by a search, or in the fold while it is closed, was not visited.
+ * « Nouveau », on a row that came with the version named: outlined, so that it is not taken for « Modifié », and shown while that version runs. The next
+ * one takes it away by itself, with nothing to remove here.
  */
-export function NewMark({ id }: { id: string }) {
-  const { searching } = useContext(SearchingContext)
-  const [shown] = useState(() => !readNewSeen().includes(id))
+export function NewMark({ version }: { version: string }) {
+  const [running, setRunning] = useState<string | null>(null)
   useEffect(() => {
-    if (searching) return
-    const seen = readNewSeen()
-    if (seen.includes(id)) return
-    try {
-      window.localStorage.setItem(NEW_SEEN_KEY, JSON.stringify([...seen, id]))
-    } catch (error) {
-      console.warn('[settings] a row seen as new cannot be kept:', error)
+    let live = true
+    api()
+      .aboutVersion()
+      .then((value) => live && setRunning(value))
+      .catch((error: unknown) => console.warn('[settings] the version could not be read, no row is marked as new:', error))
+    return () => {
+      live = false
     }
-  }, [id, searching])
-  if (!shown) return null
+  }, [])
+  if (running !== version) return null
   return (
     <span className="pref-new">
       <Tag>{t('settings.nouveau')}</Tag>
@@ -293,7 +280,7 @@ export function KeyCaps({ keys, id }: { keys: readonly string[]; id?: string }) 
  * Drawn on the page and in its fold only (in a part drawn whole there too, the catalogue of « Fonctions en option »); a page drawn whole (a search,
  * « Réglages modifiés ») shows what the subpage holds instead.
  */
-export function SubpageEntry({ id, snapshot, summary, label, hint, isNew }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; isNew?: boolean }) {
+export function SubpageEntry({ id, snapshot, summary, label, hint, newIn }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; newIn?: string }) {
   const pass = useContext(FoldPassContext)
   const { open } = useContext(SubpageContext)
   if (pass !== 'page' && pass !== 'more' && pass !== 'whole') return null
@@ -304,7 +291,7 @@ export function SubpageEntry({ id, snapshot, summary, label, hint, isNew }: { id
       <button type="button" className="subpage-open" onClick={() => open(id)}>
         <span className="pref-label">
           {label ?? t(subpage.title)}
-          {isNew && <NewMark id={id} />}
+          {newIn && <NewMark version={newIn} />}
           <ChangedMark keys={subpage.keys} />
           {hint && <span className="pref-hint">{hint}</span>}
         </span>
@@ -619,7 +606,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newIn, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; newIn?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -631,7 +618,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   const text = (
     <>
       {label}
-      {isNew && <NewMark id={settingKey ?? label} />}
+      {newIn && <NewMark version={newIn} />}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
       {reset}
@@ -658,7 +645,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            {isNew && <NewMark id={settingKey ?? label} />}
+            {newIn && <NewMark version={newIn} />}
             <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />

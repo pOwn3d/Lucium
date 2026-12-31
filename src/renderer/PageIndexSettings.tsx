@@ -38,7 +38,7 @@ export function PageIndexSettings({ snapshot, update }: { snapshot: UiSnapshot; 
         <>
           {hosts.map((host) => (
             <Row key={host} label={<code>{host}</code>}>
-              <button type="button" className="link-button" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ pageIndexExcludedHosts: hosts.filter((one) => one !== host) })}>
+              <button type="button" className="link-button remove" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ pageIndexExcludedHosts: hosts.filter((one) => one !== host) })}>
                 {t('settings.retirer')}
               </button>
             </Row>

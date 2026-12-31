@@ -54,7 +54,7 @@ export function LinkRoutes({ snapshot, update }: PaneProps) {
             </>
           }
         >
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: r.host })} onClick={() => update({ linkRoutes: settings.linkRoutes.filter((x) => x.host !== r.host) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: r.host })} onClick={() => update({ linkRoutes: settings.linkRoutes.filter((x) => x.host !== r.host) })}>
             {t('settings.retirer')}
           </button>
         </Row>

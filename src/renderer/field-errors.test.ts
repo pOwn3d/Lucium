@@ -12,11 +12,10 @@ import { expandedElements, rendersOf, type Element } from './render.test-support
 const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => holder.snapshot }))
 
-import { BlockingSettings } from './BlockingSettings'
+import { SiteExceptionsSettings } from './SiteExceptionsSettings'
 import { CookieManager } from './CookieManager'
 import { CustomEngineAddress } from './CurrentProfileSettings'
 import { fieldError } from './field-error'
-import { GuardSettings } from './GuardSettings'
 import { VimKeysSettings } from './KeyExtSettings'
 import { FoldPassContext } from './settings-context'
 
@@ -58,14 +57,13 @@ describe('the tie between a field and its error', () => {
   })
 
   const forms = (): Array<[name: string, form: () => ReactElement, label: string]> => [
-    ['the sites never blocked', () => createElement(BlockingSettings, { snapshot: snapshot(), update: noop }), 'Site à ne jamais bloquer'],
-    ['the sites left out of the protection against fingerprinting', () => createElement(GuardSettings, { snapshot: snapshot(), update: noop }), 'Site à exclure de la protection contre l’empreinte'],
+    ['the exceptions by site', () => createElement(SiteExceptionsSettings, { snapshot: snapshot(), update: noop }), 'Ajouter un site'],
     ['the sites without keyboard navigation', () => createElement(VimKeysSettings, { snapshot: snapshot(), update: noop }), t('key-ext-settings.site-sans-touches-de-type-vim')],
     ['the sites whose cookies are kept', () => createElement(CookieManager), 'Ajouter un site à garder'],
     ['the address of a search engine of one’s own', () => createElement(CustomEngineAddress, { value: '', onValid: noop }), 'Adresse de recherche']
   ]
 
-  it.each(['the sites never blocked', 'the sites left out of the protection against fingerprinting', 'the sites without keyboard navigation', 'the sites whose cookies are kept', 'the address of a search engine of one’s own'])(
+  it.each(['the exceptions by site', 'the sites without keyboard navigation', 'the sites whose cookies are kept', 'the address of a search engine of one’s own'])(
     '%s: the field points at the alert once something wrong is typed, and at nothing before',
     (wanted) => {
       const [, form, label] = forms().find(([name]) => name === wanted)!

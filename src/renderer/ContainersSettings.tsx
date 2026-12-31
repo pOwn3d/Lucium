@@ -155,7 +155,7 @@ export function ContainersSettings({ snapshot }: Props) {
           {settings.containerRules.map((rule) => (
             <Row key={rule.host} label={<code>{rule.host}</code>}>
               <span className="pref-hint">{settings.containers.find((c) => c.id === rule.containerId)?.name}</span>
-              <button className="link-button" onClick={() => void act.dispatch({ type: 'container/rule', host: rule.host, container: null })} aria-label={t('containers-settings.retirer-la-regle-de-host', { host: rule.host })}>
+              <button className="link-button remove" onClick={() => void act.dispatch({ type: 'container/rule', host: rule.host, container: null })} aria-label={t('containers-settings.retirer-la-regle-de-host', { host: rule.host })}>
                 {t('settings.retirer')}
               </button>
             </Row>

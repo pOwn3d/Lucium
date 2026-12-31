@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { t } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { PAGE_ANNOTATE_CHANNEL, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, type PageAnnotateState } from '@shared/page-annotate'
 import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, hintBounds, popoverBounds, dropZones, type BarContent } from '@shared/annotate-bar'
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
@@ -1446,7 +1446,7 @@ describe('the keys of the page', () => {
     target = asTarget(a)
     annotate.start()
     await flush()
-    a.keys.listener!(press('d'))
+    a.keys.listener!(press('l'))
     await flush()
     expect(lastState().brush.tool).toBe('diamond')
     expect(lastState().brush.tool).toBe('diamond')
@@ -1494,7 +1494,7 @@ describe('the keys of the page', () => {
       annotate.start()
       await flush()
       stroke(a.win, [10, 10], [200, 200])
-      for (const letter of ['d', 'p', 'h', 'e', 'E', 'x', 'k']) a.keys.listener!(press(letter))
+      for (const letter of ['l', 'p', 'h', 'e', 'E', 'x', 'k']) a.keys.listener!(press(letter))
       await flush()
       expect(lastState().brush.tool).toBe('pen')
       expect(drawn(a.win)).toBe(1)
@@ -1533,13 +1533,13 @@ describe('the keys of the page', () => {
       letters = false
       annotate.refreshLetterKeys()
       expect(lastState().letterKeys).toBe(false)
-      a.keys.listener!(press('d'))
+      a.keys.listener!(press('l'))
       await flush()
       expect(lastState().brush.tool).toBe('pen')
       letters = true
       annotate.refreshLetterKeys()
       expect(lastState().letterKeys).toBe(true)
-      a.keys.listener!(press('d'))
+      a.keys.listener!(press('l'))
       await flush()
       expect(lastState().brush.tool).toBe('diamond')
     })
@@ -1568,6 +1568,24 @@ describe('the keys of the page', () => {
     expect(lastState().brush.tool).toBe('pen')
   })
 
+  // Guard: the page and the bar must name the same letters: L is « Losange » in French, the line in English.
+  it('reads the letters in the language of the interface', async () => {
+    const a = fakePage('a')
+    target = asTarget(a)
+    annotate.start()
+    await flush()
+    try {
+      for (const [language, tool] of [['fr', 'diamond'], ['en', 'line']] as const) {
+        setLanguage(language)
+        a.keys.listener!(press('l'))
+        await flush()
+        expect(lastState().brush.tool, language).toBe(tool)
+      }
+    } finally {
+      setLanguage('fr')
+    }
+  })
+
   // Guard: a field of the page, or a text box, keeps its typing. Without the `editing` check in `key`, the letter would pick a tool in the field.
   it('a letter typed in a field of the page is left to the field', async () => {
     const a = fakePage('a')
@@ -1575,11 +1593,11 @@ describe('the keys of the page', () => {
     annotate.start()
     await flush()
     a.win.document.activeElement = { tagName: 'INPUT', isContentEditable: false }
-    a.keys.listener!(press('d'))
+    a.keys.listener!(press('l'))
     await flush()
     expect(lastState().brush.tool).toBe('pen')
     a.win.document.activeElement = null
-    a.keys.listener!(press('d'))
+    a.keys.listener!(press('l'))
     await flush()
     expect(lastState().brush.tool).toBe('diamond')
   })

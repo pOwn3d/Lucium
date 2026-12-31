@@ -287,20 +287,25 @@ button.fv-live.behind:hover {
   top: 50%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--e-2);
   width: max-content;
   max-width: calc(100% - 24px);
   box-sizing: border-box;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--fixed-141622-86);
+  min-height: 40px;
+  padding: var(--e-2) var(--e-3);
+  border-radius: 10px;
+  /* The look of the other notices (.lu-message, ui/ui.css). It stays in the middle: the foot of the window is the bar's. */
+  background: var(--avis);
+  color: var(--avis-texte);
+  font-size: var(--t-texte);
+  box-shadow: var(--ombre), inset 0 0 0 1px var(--avis-contour);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .fv-search small {
   display: block;
-  font-size: 11px;
-  opacity: 0.85;
+  color: var(--avis-discret);
+  font-size: var(--t-aide);
 }
 .fv-spinner {
   flex: none;

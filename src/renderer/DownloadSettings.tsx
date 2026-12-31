@@ -82,7 +82,7 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
       <Group title={t('settings.section-demande-fichier')}>
         <Check
           settingKey="offerRecentFiles"
-          isNew
+          newIn="1.1.29"
           wholeHint
           label={t('download-settings.proposer-mes-derniers-fichiers')}
           hint={t('download-settings.une-liste-de-vos-derniers-telechargements')}
@@ -106,7 +106,7 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
                 {t('settings.changer')}
               </button>
             )}
-            <button className="link-button" aria-label={t('settings.retirer-name', { name: `.${type}` })} onClick={() => forget(type)}>
+            <button className="link-button remove" aria-label={t('settings.retirer-name', { name: `.${type}` })} onClick={() => forget(type)}>
               {t('settings.retirer')}
             </button>
           </Row>

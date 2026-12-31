@@ -15,7 +15,7 @@
 - **Traduction, Synchronisation, Signaler un problème** : un échec dit quoi faire (« Réessayer », les Réglages, le détail).
 - **Traduire un texte** : les listes et la case ont le dessin de Lucium, et le texte sa taille.
 - **Nouveautés** : la feuille ne s’ouvre plus quand une version n’a pas de notes.
-- **Réglages** : « Rétablir » est toujours à côté de « Modifié » ; les choix ont un seul dessin ; les sections de « Plus de réglages » se replient ; « Nouveau » disparaît après la première visite ; les lignes de synchronisation disent leur état ; les notes des raccourcis passent derrière un ⓘ ; les filtres de coût sont à part.
+- **Réglages** : « Rétablir » est toujours à côté de « Modifié » ; les choix ont un seul dessin ; les sections de « Plus de réglages » se replient ; « Nouveau » ne dure qu’une version ; les lignes de synchronisation disent leur état ; les notes des raccourcis passent derrière un ⓘ ; les filtres de coût sont à part.
 - **Réglages › Clavier et souris** : ⌥⌘P (dessin ou passage, pendant un partage annoté) a son interrupteur, gardé d’un lancement à l’autre (macOS).
 - **Annotation et partage** : le choix en cours est marqué d’une coche ; « Tout effacer » répond à ⇧⌥⌘⌫ dans les deux ; la fenêtre partagée n’est plus nommée deux fois.
 - **Textes** : un seul nom pour l’onglet utilisé juste avant (⌃⇥), les boutons d’actualisation, la partie visible d’une capture et le Chrome Web Store ; « Activé » et « Désactivé » partout ; un seul onglet muet est dit au singulier.

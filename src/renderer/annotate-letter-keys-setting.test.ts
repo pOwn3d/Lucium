@@ -5,6 +5,7 @@
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getLanguage, setLanguage, t } from '@shared/i18n'
+import { pageToolKeys } from '@shared/page-annotate'
 import type { UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { clampSettings } from '@shared/sidebar-state'
@@ -62,12 +63,15 @@ describe('the keys of one letter of the annotation', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { annotateLetterKeys: true } })
   })
 
-  it('say what they do in whole sentences, in French and in English, the letters of the tools and E and X included', () => {
-    for (const language of ['fr', 'en'] as const) {
+  it('say what they do in whole sentences, in the three languages, with the letters that act in each and E and X', () => {
+    for (const language of ['fr', 'es', 'en'] as const) {
       setLanguage(language)
       expect(getLanguage()).toBe(language)
       const help = t('settings.touches-d-une-lettre-pour-annoter-aide')
-      for (const letter of ['P', 'H', 'R', 'D', 'O', 'A', 'L', 'K', 'Q', 'E', 'X']) expect(help, `${language} ${letter}`).toContain(letter)
+      // The list of tools as the sentence writes it: « P, H, R, L, O, F, T, K et Q ».
+      const letters = Object.keys(pageToolKeys(language)).map((letter) => letter.toUpperCase())
+      expect(help, language).toMatch(new RegExp(`\\b${letters.slice(0, -1).join(', ')},? \\S+ ${letters.at(-1)}\\b`))
+      for (const letter of ['E', 'X']) expect(help, `${language} ${letter}`).toMatch(new RegExp(`\\b${letter}\\b`))
       expect(t('settings.touches-d-une-lettre-pour-annoter')).not.toBe('')
       expect(t('settings.les-lettres-choisissent-un-outil-e-et-x')).not.toBe('')
     }

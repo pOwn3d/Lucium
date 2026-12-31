@@ -208,7 +208,7 @@ function ClearAllKeepList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       )}
       {hosts.map((host) => (
         <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ clearAllKeepHosts: withClearAllKept(hosts, host, false) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ clearAllKeepHosts: withClearAllKept(hosts, host, false) })}>
             {t('settings.retirer')}
           </button>
         </Row>
@@ -256,7 +256,7 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       )}
       {hosts.map((host) => (
         <Row key={host} className={dependent} label={<code>{host}</code>}>
-          <button className="link-button" disabled={off} aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
+          <button className="link-button remove" disabled={off} aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
             {t('settings.retirer')}
           </button>
         </Row>

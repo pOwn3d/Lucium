@@ -92,7 +92,7 @@ describe('the language of the layer of panels', () => {
     await settle()
     act(() => show({ panel: 'leave', request: { id: 'q1', site: 'a.example' } } as unknown as OverlayRequest))
     expect(buttons(container).sort()).toEqual(['Leave page', 'Stay on page'])
-    expect(container.querySelector('.lu-dialog-text')?.textContent).toMatch(/^The site a\.example warns that/)
+    expect(container.querySelector('.leave-text')?.textContent).toMatch(/^The site a\.example warns that/)
   })
 
   // The catalogue of a language is loaded when its first state arrives (api.ts, publish): the state is shown once it is, and a panel asked for in
