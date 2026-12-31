@@ -8,6 +8,66 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.32] - 2026-12-31
+
+The interface review of 1.1.31, applied: exceptions by site in one place, clearer sheets, settings and window sharing. A download that was cut can be started again, full screen no longer gets stuck under a question, and YouTube should no longer stop a video because of Lucium's own rules. The browser engine is still Electron 45.5.0: Chromium security fixes released since 24 November 2026 are not included.
+
+### Added
+
+- **Try a download again**: a download that was cut and cannot go on now has a “Try Again” button, which starts it again from its link; when only the site’s page can start it again, the row says so.
+
+### Changed
+
+- **Exceptions by site**: one field adds a site, with the choice of the exception, and only the kinds that hold a site are shown, each with its note (seven groups and seven fields before). Pop-up windows can be added by hand there too.
+- **Annotating a page, in French**: the letters of the shapes are those of their French names: R (Rectangle), L (Losange), O (Ovale), F (Flèche) and T (Trait). D and A do nothing any more; in English and in Spanish nothing changes.
+- **Leave this page**: the sheet has the icon and the foot of the other sheets.
+- **Discover**: the header is on a neutral ground; the accent colour stays on the icon, the active field and the chosen filter.
+- **List of the spaces**: the colour dot stays only for a space with no icon.
+- **Video window**: “Looking for the video…” is drawn as the other notices.
+- **Settings**: “Remove”, in the lists, is grey. In “Tools and extensions”, the group “Web tools” is called “Performance”. The “New” mark goes after the first visit of the page, and lasts for one version only.
+- **Cookie banners on iPhone and iPad**: the French texts now use the same word as the settings on the Mac.
+- **Cookie banners on the Mac**: every French text now uses the same word as on iPhone and iPad.
+
+### Fixed
+
+- **Settings › About in a narrow column**: the address of a link is shortened instead of squeezing its label.
+- **“Private” button of the command bar**: it is back at the end of the row of filters in a normal window where private tabs are allowed. Version 1.1.30 had left only its command and its shortcut.
+- **Sites that prepare the file in the browser**: when an update of such a site was left unfinished, its downloads could stay blocked until the site’s cache was cleared; Lucium now finishes that update at the next visit.
+- **Full screen notice**: when the computer is busy, the notice naming the site and Escape now still appears and stays its full five seconds, and it no longer remains on screen after its time.
+- **Full screen under a question**: a site that asks for full screen while a question or a save box is open on the window (macOS) now goes full screen once that box is closed. Before, the page thought it was in full screen, the window was not, and neither Escape nor a second try got it out.
+- **Sharing an annotated window**: the main button has its label as soon as the palette opens (it was empty until the first share), and stays off while there is no window to choose.
+- **Sharing an annotated window**: the window is chosen in a sheet 560 px wide, with “Cancel” and “Share the window”; the drawing palette takes its place while you share.
+- **Permission asked by a site**: the outline of “Block” and “Allow” is easier to see.
+- **What to share with a site**: the sentence under the three choices no longer runs under the search field.
+- **Essential shortcuts**: ⌘T is named “New tab”, as in the menus; the command bar is ⌘L.
+- **Task manager**: memory and processor show “—” until they are measured, instead of 0.
+- **Certificate asked by a site**: a certificate whose issuer has no name says “unknown issuer”.
+- **Sharing an annotated window**: while a window is shared, a banner at the top of the palette says which window to pick in the video call.
+- **Certificate asked by a site**: its expiry date is the real one (it was written as a day of 1970).
+- **Sheets and panels**: opened with the mouse, they no longer show a focus ring on a button; it comes back with the first key pressed.
+- **Sheets**: the main button that waits for a choice keeps the accent color, softened; the icon of a warning is amber, and “Delete it everywhere” is red.
+- **History, Archive, Files**: the filters have the same drawing.
+- **Translation, Synchronization, Report a problem**: a failure says what to do (“Try again”, Settings, the details).
+- **Translate a text**: the lists and the box have the drawing of Lucium, and the text its size.
+- **What’s new**: the sheet no longer opens when a version has no notes.
+- **Settings**: “Restore” always stands beside “Changed”; the choices have one drawing; the sections of “More settings” fold; “New” lasts for one version; the synchronization rows say their state; the notes of the shortcuts are behind an ⓘ; the cost filters stand apart.
+- **Settings › Keyboard and mouse**: ⌥⌘P (drawing or passing clicks, during an annotated share) has its switch, kept from one launch to the next (macOS).
+- **Annotation and sharing**: the current choice has a check mark; “Clear all” answers ⇧⌥⌘⌫ in both; the shared window is no longer named twice.
+- **Texts**: one name for the tab used just before (⌃⇥), the reload buttons, the visible part of a capture and the Chrome Web Store; a single tab that does not answer is said in the singular.
+- **Site info**: the page contrast is picked from a list, and the button has one name, “Site Info and Settings”.
+- **Clear some sites on leaving**: with the switch off, the list and the options that depend on it are greyed and indented.
+- **Security check**: the engine line offers to check for updates.
+- **Texts**: one name for the privacy signal (GPC).
+- **Large text on iPhone and iPad**: the space pictures grow with the text, and the hint of the address field is no longer cut.
+- **Sidebar on iPhone**: a swipe from the left edge now opens it every time, and the button of the bottom bar it covers is no longer read by VoiceOver.
+- **Interface review**: the empty Archive, the reading list and the contrast list say clearer things, "Archive" is capitalized, the profile chip shows only for another profile and the state of an extension stands at the right of its card.
+- **Settings**: a section no longer repeats the name of its first row, the languages always translated and the sites never translated each have their own list, and a missing shortcut no longer looks like a key.
+- **Window sharing and Settings**: the same six colors as annotation, a filled stop button, the filter syntax behind "i".
+- **History and bookmarks in a narrow sheet**: the header goes on a second line instead of running past the sheet. In the history, the choice between titles and page text now sits under the header, with the other filters, and stays in reach.
+- **Edit › Undo**: on macOS it could still act on a hidden tab in a space without a tab, with the developer tools, or with a video call floating window.
+- **YouTube playback**: YouTube stopped the video with its message about ad blockers, because Lucium's own YouTube rules gave the blocker away. They no longer answer the checks that stop the playback. YouTube changes these checks often, so the message may come back.
+- **Ads on YouTube**: in the first video of a page, Lucium emptied only one of the three lists of ads that YouTube writes there. It now empties all three. More generally, when several extended rules wait for the same object of a page, all of them apply, not only the last one.
+
 ## [1.1.31] - 2026-12-29
 
 The fixes of a full audit: the address bar, site permissions, scripts, imported spaces and extensions are better protected. A new profile now starts with the dangerous-site warning and third-party cookie blocking. Tabs with unsent text are no longer closed without asking, and menus, Settings and the address field are simpler. The browser engine is still Electron 45.5.0: Chromium security fixes released since 24 November 2026 are not included.

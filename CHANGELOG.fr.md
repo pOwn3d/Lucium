@@ -2,6 +2,66 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.32] - 2026-12-31
+
+La revue de l’interface de la 1.1.31, appliquée : les exceptions par site en un seul endroit, des feuilles, des Réglages et un partage de fenêtre plus clairs. Un téléchargement coupé peut être relancé, le plein écran ne reste plus coincé sous une question, et YouTube ne devrait plus couper une vidéo à cause des règles de Lucium. Le moteur reste Electron 45.5.0 : les correctifs de sécurité de Chromium parus depuis le 24 novembre 2026 n’y sont pas.
+
+### Ajouts
+
+- **Relancer un téléchargement** : un téléchargement coupé qui ne peut pas continuer a maintenant un bouton « Relancer », qui le redemande depuis son lien ; quand seule la page du site peut le relancer, la ligne le dit.
+
+### Changements
+
+- **Exceptions par site** : un seul champ ajoute un site, avec le choix de l’exception, et seuls les types qui ont un site s’affichent, chacun avec sa note (sept groupes et sept champs avant). Les fenêtres surgissantes s’y ajoutent aussi à la main.
+- **Annoter une page, en français** : les lettres des formes sont celles de leur nom : R (Rectangle), L (Losange), O (Ovale), F (Flèche) et T (Trait). D et A ne font plus rien ; en anglais et en espagnol, rien ne change.
+- **Quitter cette page** : la feuille a l’icône et le pied des autres feuilles.
+- **Découvrir** : l’en-tête est sur un fond neutre ; la couleur d’accent reste sur l’icône, le champ actif et le filtre choisi.
+- **Liste des espaces** : la pastille de couleur ne reste que pour un espace sans icône.
+- **Fenêtre vidéo** : « Recherche de la vidéo… » a le dessin des autres avis.
+- **Réglages** : « Retirer », dans les listes, est en gris. Dans « Outils et extensions », le groupe « Outils web » s’appelle « Performances ». La pastille « Nouveau » part après la première visite de la page, et ne dure qu’une version.
+- **Bandeaux de cookies sur iPhone et iPad** : l’application dit « bandeaux », comme les réglages du Mac.
+- **Bandeaux de cookies sur Mac** : tous les textes français disent « bandeaux », comme sur iPhone et iPad.
+
+### Corrections
+
+- **Réglages › À propos en colonne étroite** : l’adresse d’un lien est raccourcie au lieu d’écraser son libellé.
+- **Bouton « Privé » de la barre de commandes** : il revient au bout de la rangée des filtres, dans une fenêtre normale où les onglets privés sont autorisés. La version 1.1.30 n’avait laissé que sa commande et son raccourci.
+- **Sites qui préparent le fichier dans le navigateur** : quand la mise à jour d’un tel site restait inachevée, ses téléchargements pouvaient rester bloqués jusqu’au vidage du cache du site ; Lucium termine maintenant cette mise à jour à la visite suivante.
+- **Avis du plein écran** : quand l’ordinateur est chargé, l’avis qui nomme le site et la touche Échap apparaît quand même et reste ses cinq secondes, et il ne reste plus à l’écran une fois son temps passé.
+- **Plein écran sous une question** : un site qui demande le plein écran pendant qu’une question ou une boîte d’enregistrement est ouverte sur la fenêtre (macOS) y passe désormais une fois cette boîte fermée. Avant, la page se croyait en plein écran, la fenêtre n’y était pas, et ni Échap ni un nouvel essai ne l’en sortaient.
+- **Partage d’une fenêtre annotée** : le bouton principal a son libellé dès l’ouverture de la palette (il était vide jusqu’au premier partage), et reste désactivé tant qu’il n’y a aucune fenêtre à choisir.
+- **Partage d’une fenêtre annotée** : le choix de la fenêtre se fait dans une feuille de 560 px, avec « Annuler » et « Partager la fenêtre » ; la palette de dessin prend sa place pendant le partage.
+- **Demande d’autorisation d’un site** : le contour de « Bloquer » et d’« Autoriser » se voit mieux.
+- **Que partager avec un site** : la phrase sous les trois choix ne passe plus sous le champ de recherche.
+- **Raccourcis essentiels** : ⌘T s’appelle « Nouvel onglet », comme dans les menus ; la barre de commandes, c’est ⌘L.
+- **Gestionnaire de tâches** : la mémoire et le processeur affichent « — » tant qu’ils ne sont pas mesurés, au lieu de 0.
+- **Certificat demandé par un site** : un certificat dont l’émetteur n’a pas de nom indique « émetteur inconnu ».
+- **Partage d’une fenêtre annotée** : pendant le partage, un bandeau en tête de la palette dit quelle fenêtre choisir dans la visioconférence.
+- **Certificat demandé par un site** : sa date d’expiration est la vraie (un jour de 1970 s’affichait).
+- **Feuilles et panneaux** : ouverts à la souris, ils ne montrent plus d’anneau de focus sur un bouton ; il revient à la première touche du clavier.
+- **Feuilles** : le bouton principal qui attend un choix garde la couleur d’accent, atténuée ; l’icône d’un avertissement est en ambre et « Le supprimer partout » en rouge.
+- **Historique, Archive, Fichiers** : les filtres ont le même dessin.
+- **Traduction, Synchronisation, Signaler un problème** : un échec dit quoi faire (« Réessayer », les Réglages, le détail).
+- **Traduire un texte** : les listes et la case ont le dessin de Lucium, et le texte sa taille.
+- **Nouveautés** : la feuille ne s’ouvre plus quand une version n’a pas de notes.
+- **Réglages** : « Rétablir » est toujours à côté de « Modifié » ; les choix ont un seul dessin ; les sections de « Plus de réglages » se replient ; « Nouveau » ne dure qu’une version ; les lignes de synchronisation disent leur état ; les notes des raccourcis passent derrière un ⓘ ; les filtres de coût sont à part.
+- **Réglages › Clavier et souris** : ⌥⌘P (dessin ou passage, pendant un partage annoté) a son interrupteur, gardé d’un lancement à l’autre (macOS).
+- **Annotation et partage** : le choix en cours est marqué d’une coche ; « Tout effacer » répond à ⇧⌥⌘⌫ dans les deux ; la fenêtre partagée n’est plus nommée deux fois.
+- **Textes** : un seul nom pour l’onglet utilisé juste avant (⌃⇥), les boutons d’actualisation, la partie visible d’une capture et le Chrome Web Store ; « Activé » et « Désactivé » partout ; un seul onglet muet est dit au singulier.
+- **Infos du site** : le contraste de la page se choisit dans une liste, et le bouton a un seul nom, « Infos et réglages du site ».
+- **Effacer certains sites en partant** : interrupteur coupé, la liste et les options qui en dépendent sont grisées et en retrait.
+- **Vérification de sécurité** : la ligne du moteur propose « Rechercher les mises à jour ».
+- **Textes** : un seul nom pour le signal de confidentialité (GPC).
+- **Grands textes sur iPhone et iPad** : les images des espaces grandissent avec le texte, et l’indication du champ d’adresse n’est plus coupée.
+- **Barre latérale sur iPhone** : un balayage depuis le bord gauche l’ouvre désormais à chaque fois, et VoiceOver ne lit plus le bouton de la barre du bas qu’elle recouvre.
+- **Revue de l’interface** : l’Archive vide, la liste de lecture et la liste des contrastes sont plus claires, « Archive » prend sa majuscule, la pastille de profil ne paraît que pour un autre profil et l’état d’une extension se range à droite de sa carte.
+- **Réglages** : une section ne répète plus le nom de sa première ligne, les langues toujours traduites et les sites jamais traduits ont chacun leur liste, et un raccourci absent ne ressemble plus à une touche.
+- **Partage de fenêtre et réglages** : mêmes six couleurs qu’à l’annotation, bouton d’arrêt plein, syntaxe des filtres derrière « i ».
+- **Historique et signets à l’étroit** : l’en-tête passe à la ligne au lieu de sortir de la feuille. Dans l’Historique, le choix entre titres et texte des pages est désormais sous l’en-tête, avec les autres filtres, et reste accessible.
+- **Édition › Annuler** : sur macOS, l’action pouvait encore viser un onglet masqué dans un espace sans onglet, avec les outils de développement ou avec la fenêtre flottante d’un appel.
+- **Lecture sur YouTube** : YouTube coupait la vidéo avec son message sur les bloqueurs de publicité, parce que les règles de Lucium pour YouTube trahissaient le bloqueur. Elles ne déclenchent plus les contrôles qui coupent la lecture. YouTube change souvent ces contrôles : le message peut revenir.
+- **Publicités sur YouTube** : pour la première vidéo d'une page, Lucium ne vidait qu'une des trois listes de publicités que YouTube y écrit. Il vide maintenant les trois. Plus largement, quand plusieurs règles étendues attendent le même objet d'une page, toutes s'appliquent, et plus seulement la dernière.
+
 ## [1.1.31] - 2026-12-29
 
 Les corrections d’un audit complet : la barre d’adresse, les autorisations des sites, les scripts, les espaces importés et les extensions sont mieux protégés. Un nouveau profil commence avec l’avertissement des sites dangereux et le blocage des cookies tiers. Un onglet qui garde un texte non envoyé ne se ferme plus sans demander, et les menus, les Réglages et le champ d’adresse sont plus simples. Le moteur reste Electron 45.5.0 : les correctifs de sécurité de Chromium parus depuis le 24 novembre 2026 n’y sont pas.
