@@ -83,6 +83,24 @@ describe('the head of « Vie privée et sécurité »', () => {
   })
 })
 
+describe('the two buttons that clear the data', () => {
+  it('have one name, the head and the row asking the same question, and « Effacer » alone is the one of a period', async () => {
+    const root = await open('#protection')
+    const named = [...root.querySelectorAll<HTMLButtonElement>('main button')].filter((one) => one.textContent === t('settings.effacer-les-donnees'))
+    expect(named.map((one) => one.closest('[data-search]')?.getAttribute('data-search') ?? 'head')).toEqual(['head', 'clearProfileData'])
+    for (const one of named) {
+      await click(one)
+      expect(document.body.textContent).toContain(t('settings-profiles.effacer-les-donnees-de-navigation-2'))
+      await click(button(document.body, t('settings.confirmer-l-effacement')))
+      await settle()
+    }
+    expect(cleared).toHaveLength(2)
+    expect(cleared[0]).toBe(cleared[1])
+    const period = [...root.querySelectorAll('main button')].filter((one) => one.textContent === t('history-days.effacer-periode-bouton'))
+    expect(period.map((one) => one.closest('[data-search]')?.getAttribute('data-search'))).toEqual(['clearHistoryRange'])
+  })
+})
+
 describe('the answers kept for the sites', () => {
   it('are grouped by site, by name without « www. », each site with its count', async () => {
     const root = await open('#protection/permissions', MANY)

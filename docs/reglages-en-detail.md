@@ -80,7 +80,7 @@ Désactivé par défaut. Quand le dernier onglet d’un site de la liste se ferm
 
 ## Masquer les emplacements publicitaires
 
-Cache ce que les listes désignent (emplacements publicitaires, bannières), en plus d’annuler leurs requêtes. Les scripts que certaines listes demandent (scriptlets, toujours ceux de Lucium) ne s’appliquent que si l’option « Règles étendues du bloqueur » (plus bas) est activée. Seule exception : sur YouTube, Lucium retire les publicités que le lecteur reçoit avec la vidéo par ses propres scripts dans la page, dès que le blocage des publicités est actif.
+Cache ce que les listes désignent (emplacements publicitaires, bandeaux), en plus d’annuler leurs requêtes. Les scripts que certaines listes demandent (scriptlets, toujours ceux de Lucium) ne s’appliquent que si l’option « Règles étendues du bloqueur » (plus bas) est activée. Seule exception : sur YouTube, Lucium retire les publicités que le lecteur reçoit avec la vidéo par ses propres scripts dans la page, dès que le blocage des publicités est actif.
 
 ## Nombre d’onglets éveillés
 

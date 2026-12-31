@@ -420,7 +420,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .shortcut-row.has-clash .shortcut-label { overflow: visible; white-space: normal; }
 .shortcut-clash-note { display: block; margin-top: 1px; color: var(--warn); font-size: 11px; line-height: 14px; }
 /* « Aucun » is written on a tile: the secondary text, since the grey of a help text is under 4.5:1 there in the dark appearance. */
+/* A command with no shortcut: the word alone, since a tile would draw it as a key. The tile comes back under the pointer and while recording. */
 .shortcut-key.off { color: var(--text-2); }
+.shortcut-key.off:not(:hover, .recording) { background: transparent; box-shadow: none; }
 .shortcut-reset { flex: none; color: var(--accent-text); font-size: 11px; }
 .shortcut-empty { margin: 24px 0; text-align: center; }
 .shortcuts-aside { display: flex; flex-direction: column; min-height: 0; gap: 4px; padding-top: 0; }

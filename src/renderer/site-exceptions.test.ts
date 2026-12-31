@@ -4,7 +4,7 @@
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BLOCK_EXCEPTIONS_MAX } from '@shared/blocker'
+import { BLOCK_EXCEPTIONS_MAX, isBlockingExempt } from '@shared/blocker'
 import { FINGERPRINT_EXCEPTIONS_MAX } from '@shared/fingerprint'
 import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
@@ -119,6 +119,18 @@ describe('« Exceptions par site »', () => {
     expect(group.hidden).toBe(false)
     expect(group.querySelector('.pref-title')!.textContent).toBe(t('blocking-settings.fenetres-autorisees'))
     expect(page(root).querySelector('input')).toBeNull()
+  })
+})
+
+describe('« Fenêtres autorisées »', () => {
+  // The rule of the engine (setPopupPolicy in main/shell/browser.ts) and what the page says of it, in each language.
+  it('covers the subdomains of a site, and says so', () => {
+    expect(isBlockingExempt('https://bourse.exemple.org/', ['exemple.org'])).toBe(true)
+    for (const [language, word] of [['fr', 'sous-domaines'], ['en', 'subdomains'], ['es', 'subdominios']] as const) {
+      setLanguage(language)
+      expect(t('blocking-settings.ces-sites-peuvent-ouvrir-une-fenetre'), language).toContain(word)
+    }
+    setLanguage('fr')
   })
 })
 

@@ -1,6 +1,6 @@
 // Settings › Extensions et outils › Traduction locale: the switch of the function, the language pages are translated into, the folder the models are kept in and the models
 // that are there. The models themselves are looked up and downloaded in the panel of Page › Traduire cette page…, where the address and size are shown first.
-// « Traduction automatique »: the languages always translated and the sites never translated, which the toolbar button's popover fills; here they are removed.
+// « Langues et sites »: the languages always translated and the sites never translated, which the toolbar button's popover fills; here they are removed.
 
 import { systemOffers } from '@shared/settings-platform'
 import { useEffect } from 'react'
@@ -71,33 +71,42 @@ export function TranslateSettings({ snapshot, update }: { snapshot: UiSnapshot; 
   )
 }
 
-/** « Traduction automatique »: the two lists, each entry with « Retirer ». They are filled from the toolbar button's popover, never typed here. */
+/** « Langues et sites »: the two lists, each in a group of its own that says when it is empty, each entry with « Retirer ». They are filled from the toolbar button's popover, never typed here. */
 export function AutoTranslateLists({ settings, update }: { settings: Pick<Settings, 'translateAlways' | 'translateNeverSites'>; update: (patch: Partial<Settings>) => void }) {
   const { translateAlways: languages, translateNeverSites: sites } = settings
   return (
-    <Group keys={['translateAlways', 'translateNeverSites']} title={t('translate.settings-auto-title')} footnote={t('translate.un-site-de-la-liste-n-est-jamais-traduit-de')} more={t('translate.settings-auto-footnote')}>
-      {languages.length === 0 && sites.length === 0 && (
-        <div className="pref-row pref-message" role="status">
-          {t('translate.settings-auto-none')}
-        </div>
-      )}
-      {languages.map((code) => {
-        const label = t('translate.quick-always', { language: languagePhrase(code, 'the') })
-        return (
-          <Row key={`language:${code}`} label={label}>
-            <button className="link-button remove" onClick={() => update({ translateAlways: languages.filter((entry) => entry !== code) })} aria-label={t('settings.retirer-name', { name: label })}>
+    <>
+      <Group keys={['translateAlways']} title={t('translate.always-title')}>
+        {languages.length === 0 && (
+          <div className="pref-row pref-message" role="status">
+            {t('translate.always-none')}
+          </div>
+        )}
+        {languages.map((code) => {
+          const label = t('translate.quick-always', { language: languagePhrase(code, 'the') })
+          return (
+            <Row key={`language:${code}`} label={label}>
+              <button className="link-button remove" onClick={() => update({ translateAlways: languages.filter((entry) => entry !== code) })} aria-label={t('settings.retirer-name', { name: label })}>
+                {t('settings.retirer')}
+              </button>
+            </Row>
+          )
+        })}
+      </Group>
+      <Group keys={['translateNeverSites']} title={t('translate.never-title')} footnote={t('translate.un-site-de-la-liste-n-est-jamais-traduit-de')} more={t('translate.settings-auto-footnote')}>
+        {sites.length === 0 && (
+          <div className="pref-row pref-message" role="status">
+            {t('settings.aucun-site')}
+          </div>
+        )}
+        {sites.map((host) => (
+          <Row key={`site:${host}`} label={t('translate.settings-never', { host })}>
+            <button className="link-button remove" onClick={() => update({ translateNeverSites: sites.filter((entry) => entry !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
               {t('settings.retirer')}
             </button>
           </Row>
-        )
-      })}
-      {sites.map((host) => (
-        <Row key={`site:${host}`} label={t('translate.settings-never', { host })}>
-          <button className="link-button remove" onClick={() => update({ translateNeverSites: sites.filter((entry) => entry !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
-            {t('settings.retirer')}
-          </button>
-        </Row>
-      ))}
-    </Group>
+        ))}
+      </Group>
+    </>
   )
 }

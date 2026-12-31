@@ -4,10 +4,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { commandLabel } from '@shared/shortcut-view'
 import { ShortcutNotice, ShortcutsPane } from './SettingsShortcuts'
 import { frenchSpaces } from '@shared/french-typography'
+import settingsCss from './settings.css?raw'
 
 afterEach(() => setLanguage('fr'))
 
@@ -19,6 +20,20 @@ const rowOf = (markup: string, label: string): string => {
   if (!row) throw new Error(`no row for ${label}`)
   return row
 }
+
+describe('the head of the pane', () => {
+  it('says before the list which keys are taken from macOS', () => {
+    const markup = pane({})
+    const note = markup.indexOf(t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que'))
+    expect(note).toBeGreaterThan(-1)
+    expect(note).toBeLessThan(markup.indexOf('class="shortcuts-layout"'))
+  })
+
+  it('draws no tile behind « Aucun », except under the pointer and while recording', () => {
+    expect(settingsCss).toContain('.shortcut-key.off:not(:hover, .recording) { background: transparent; box-shadow: none; }')
+    expect(pane({ newWindow: '' })).toMatch(/<button class="shortcut-key {3}off"[^>]*>Aucun</)
+  })
+})
 
 describe('a shortcut that two commands share', () => {
   it('shows nothing about a clash when there is none (the default shortcuts do not clash)', () => {
@@ -164,7 +179,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
     expect(pane({})).not.toContain('Sur ce clavier')
   })
 
-  it('names in the note at the foot the shortcut of the annotation, which takes a key of macOS and cannot be changed', () => {
+  it('names in the note above the list the shortcut of the annotation, which takes a key of macOS and cannot be changed', () => {
     expect(pane({})).toContain('⌥⌘M annote la page au lieu de réduire toutes les fenêtres, et ne se change pas.')
     setLanguage('en')
     expect(pane({})).toContain('⌥⌘M annotates the page instead of minimizing all windows, and cannot be changed.')

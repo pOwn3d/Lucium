@@ -328,7 +328,7 @@ export function ClearDataRow({ snapshot, profileId, place }: Omit<ProfileRowProp
     <>
       <Row label={t('settings-profiles.effacer-les-donnees-de-navigation')} hint={t('settings-profiles.cookies-connexions-stockage-cache-et-historique', { label })} searchKey="clearProfileData" {...marksOf(snapshot, profileId, place)}>
         <button className="button" disabled={snapshot.private === true} onClick={() => setAsking(true)}>
-          {t('settings.effacer')}
+          {t('settings.effacer-les-donnees')}
         </button>
       </Row>
       {message && (

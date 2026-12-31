@@ -275,6 +275,8 @@
 .lu-empty-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-grand); background: var(--surface-2); color: var(--texte-2); }
 .lu-empty h3 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-empty p { max-width: 300px; color: var(--texte-2); }
+/* Several ways to start, one under the other: all as wide as the widest. */
+.lu-empty-actions { display: grid; gap: var(--e-2); }
 
 /* 4.9 Messages: bottom left of the page area (never over the sidebar), 12 px from the edge, one line each, the newest at the bottom. */
 .lu-messages { position: fixed; z-index: 40; left: var(--page-l, 0px); right: var(--page-r, 0px); bottom: 16px; width: fit-content; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: var(--e-2); max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - 24px); pointer-events: none; }

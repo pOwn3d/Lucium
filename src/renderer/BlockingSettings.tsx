@@ -42,7 +42,7 @@ export function BlockingSettings({ snapshot, update }: Props) {
 
   return (
     <>
-      <Group title={t('blocking-settings.mode-de-blocage')} keys={['blockMode']} footnote={t('blocking-settings.le-mode-ne-change-pas-le-masquage-des')} more={t('blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode')}>
+      <Group title={t('blocking-settings.section-mode')} keys={['blockMode']} footnote={t('blocking-settings.le-mode-ne-change-pas-le-masquage-des')} more={t('blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode')}>
         {/* The mode judges the requests of both kinds of lists (ads and cookie banners, see service.ts `judge`): it stays a working choice while either is on. */}
         <Row settingKey="blockMode" label={t('blocking-settings.mode-de-blocage')} hint={MODE_HINTS[settings.blockMode]} className={anyOn ? '' : 'shields-dim'}>
           <Select<BlockMode>

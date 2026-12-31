@@ -1,6 +1,6 @@
 # Recherche : barre de commandes et recherche dans la page
 
-Tout se règle dans *Réglages › Navigation* (groupes Moteur de recherche, Propositions de la barre de commandes, Recherche rapide… ; un interrupteur par ligne, certains dans « Plus de réglages », en bas de la page) ; les réglages propres à un profil y sont aussi repris dans *Réglages › Profils*.
+Tout se règle dans *Réglages › Navigation* (groupes Recherche, Propositions de la barre de commandes, Recherche rapide… ; un interrupteur par ligne, certains dans « Plus de réglages », en bas de la page) ; les réglages propres à un profil y sont aussi repris dans *Réglages › Profils*.
 
 ## Sources des propositions
 

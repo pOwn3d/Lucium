@@ -206,6 +206,15 @@ describe('"Gérer les espaces"', () => {
     expect(markup).toContain('0 onglet')
   })
 
+  it('names the profile of a space, archived or not, only when it is not the default one', () => {
+    // The chip « Actuel » has a second class: these are the ones of the profiles.
+    const chips = (state: SidebarState): string[] => panel(state).split('<h3>Mis de côté</h3>').map((part) => [...part.matchAll(/<span class="sm-chip">([^<]*)<\/span>/g)].map((m) => m[1]).join('|'))
+    expect(chips(f.state)).toEqual(['', ''])
+    let state = run(f.state, { type: 'space/create', name: 'Pro', emoji: '💼', hue: 10, profileId: 'client-a' }, { type: 'space/create', name: 'Ancien', emoji: '📦', hue: 20, profileId: 'client-b' })
+    state = run(state, { type: 'space/aside', id: state.spaces.at(-1)!.id })
+    expect(chips(state)).toEqual(['client-a', 'client-b'])
+  })
+
   it('draws a space that wears letters by its letters', () => {
     expect(panel()).toMatch(/space-letter manage round"[^>]*aria-hidden="true">AC</)
   })

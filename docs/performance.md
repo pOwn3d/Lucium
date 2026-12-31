@@ -132,7 +132,7 @@ Limites à connaître avant de lire un chiffre :
 
 ## Le bloqueur avec ses listes : mesuré hors de l'application
 
-`pnpm perf` tourne sans Internet, donc sans liste : ni le temps que le moteur du bloqueur prend au lancement ni sa mémoire n'y sont. Ces chiffres ont été pris à part le 10 novembre 2026, en lecture seule sur les fichiers d'un profil réel (10 listes, 8,47 millions de caractères ; moteurs compilés de 8,2 Mo pour les publicités et 1,9 Mo pour les bannières de cookies), avec `@ghostery/adblocker` 2.20.3 sous Node 26.13 (pas Electron), Apple M4 Max, fichiers déjà dans le cache du système. Médianes de 15 passages (5 pour la compilation).
+`pnpm perf` tourne sans Internet, donc sans liste : ni le temps que le moteur du bloqueur prend au lancement ni sa mémoire n'y sont. Ces chiffres ont été pris à part le 10 novembre 2026, en lecture seule sur les fichiers d'un profil réel (10 listes, 8,47 millions de caractères ; moteurs compilés de 8,2 Mo pour les publicités et 1,9 Mo pour les bandeaux de cookies), avec `@ghostery/adblocker` 2.20.3 sous Node 26.13 (pas Electron), Apple M4 Max, fichiers déjà dans le cache du système. Médianes de 15 passages (5 pour la compilation).
 
 | Ce qui est fait | Quand | Durée sur le fil principal |
 |---|---|---|

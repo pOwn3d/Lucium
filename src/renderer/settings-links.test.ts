@@ -51,7 +51,7 @@ const LINKS: Readonly<Record<string, Link>> = {
   'files/sync': { from: 'Fichier › Importer et exporter › Synchronisation entre appareils…', labels: ['menu.synchronisation-entre-appareils'], page: 'files', title: 'settings.sub-sync' },
   'files/backups': { from: 'la feuille Sessions (« Réglages des copies… »)', page: 'files', title: 'backup-settings.copies-automatiques' },
   'files/downloads': { from: 'chrome://settings/downloads ; le clic droit du bouton des téléchargements', labels: ['ctx.reglages-des-telechargements'], page: 'files', title: 'download-settings.telechargements-et-lecture' },
-  'navigation/engine': { from: 'chrome://settings/search, chrome://settings/searchengines', page: 'navigation', title: 'settings-profiles.moteur-de-recherche' }
+  'navigation/engine': { from: 'chrome://settings/search, chrome://settings/searchengines', page: 'navigation', title: 'settings.section-recherche' }
 }
 
 // The document of the tests has its own `URL`, which `fileURLToPath` refuses: the path is read from the string.

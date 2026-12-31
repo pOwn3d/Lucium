@@ -272,7 +272,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await openPane('protection', undefined, false)
     const fold = () => evaluate<{ expanded: string | null; hidden: boolean | null; line: string }>(wc, `(() => { const b = document.querySelector('.settings-content .more-settings-toggle'); return { expanded: b?.getAttribute('aria-expanded') ?? null, hidden: document.querySelector('.settings-content .more-settings-body')?.hidden ?? null, line: b?.querySelector('.more-settings-what')?.textContent ?? '' } })()`)
     const closed = await fold()
-    check('« Plus de réglages » is closed at first, and its line names what it holds', closed.expanded === 'false' && closed.hidden === true && closed.line.startsWith('Contient') && closed.line.includes('Mode de blocage'), JSON.stringify(closed))
+    check('« Plus de réglages » is closed at first, and its line names what it holds', closed.expanded === 'false' && closed.hidden === true && closed.line.startsWith('Contient') && closed.line.includes('Blocage des requêtes'), JSON.stringify(closed))
     await clickOn(wc, '.settings-content .more-settings-toggle')
     check('a click opens it, and its rows are shown', await waitFor(async () => (await fold()).expanded === 'true' && (await fold()).hidden === false && (await rectIn(wc, '[data-setting~="httpsUpgrade"]')) !== null, 3000), JSON.stringify(await fold()))
     await clickOn(wc, '.settings-content .more-settings-toggle')
@@ -504,7 +504,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
     wc = await openPane('protection')
     const titles = await groupTitles(wc)
-    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Sites et mots de passe', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
+    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Blocage des requêtes', 'Pistage et HTTPS', 'Sites et mots de passe', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
     wc = await openPane('protection', 'permissions')
     check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '[data-subpage="permissions"]'), 3000)) && (await textOf(wc, '#pane-heading')) === t('settings.autorisations-memorisees'))
   })

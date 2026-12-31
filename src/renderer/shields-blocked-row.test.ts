@@ -7,13 +7,14 @@ import { createInitialState } from '@shared/sidebar'
 import { click, mount, type Mounted } from './dom.test-support'
 import { Shields } from './Shields'
 
-const holder = vi.hoisted(() => ({ snapshot: null as unknown, report: { page: [] as unknown[], site: [] as unknown[] } }))
-vi.mock('./api', () => ({ api: () => ({ blockedCount: async () => 12, blockedHosts: async () => holder.report, dispatch: async () => {} }), useSnapshot: () => holder.snapshot }))
+const holder = vi.hoisted(() => ({ snapshot: null as unknown, count: 12, report: { page: [] as unknown[], site: [] as unknown[] } }))
+vi.mock('./api', () => ({ api: () => ({ blockedCount: async () => holder.count, blockedHosts: async () => holder.report, dispatch: async () => {} }), useSnapshot: () => holder.snapshot }))
 
 let mounted: Mounted | null = null
 afterEach(() => {
   mounted?.unmount()
   mounted = null
+  holder.count = 12
 })
 
 async function open(report: typeof holder.report) {
@@ -41,5 +42,17 @@ describe('the row of the blocked sites', () => {
   it('counts those of the site while the page has none', async () => {
     const { row } = await open({ page: [], site: hosts('c.example') })
     expect(row.textContent).toBe('Sites bloqués1')
+  })
+
+  it('stays when requests were blocked and no site is known for them', async () => {
+    const { row } = await open({ page: [], site: [] })
+    expect(row?.textContent).toBe('Sites bloqués0')
+  })
+
+  it('is not drawn when nothing was blocked', async () => {
+    holder.count = 0
+    const { root, row } = await open({ page: [], site: [] })
+    expect(root.querySelector('.shields-row')).not.toBeNull()
+    expect(row).toBeNull()
   })
 })

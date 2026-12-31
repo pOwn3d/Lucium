@@ -1107,7 +1107,7 @@ export class PageAnnotate {
     this.popoverAnchor = { x: request.x, y: request.y }
     // Focusable, unlike the hint: the person asked for it, the keyboard goes through its choices, and losing the focus closes it.
     const popover = new BrowserWindow({
-      ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area),
+      ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area, this.letterKeys()),
       frame: false,
       resizable: false,
       maximizable: false,

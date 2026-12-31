@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import { HINT_BUBBLE, hintBounds,
+import { COLOR_KEYS_LINE, HINT_BUBBLE, POPOVER_SIZES, hintBounds, popoverBounds,
   BAR_DRAG_THRESHOLD,
   BAR_INSET,
   BAR_METRICS,
@@ -561,5 +561,16 @@ describe('where the bubble of the first-use hint stands', () => {
     const at = hintBounds(corner, 'column', { x: 1200, y: 700, width: 240, height: 200 }, screen)
     expect(at.x + at.width).toBeLessThanOrEqual(screen.width)
     expect(at.y + at.height).toBeLessThanOrEqual(screen.height)
+  })
+})
+
+describe('the window of a popover', () => {
+  const bar = { x: 312, y: 200, width: 44, height: 400 }
+  const at = (popover: 'colors' | 'shapes', letterKeys?: boolean) => popoverBounds(popover, { x: 20, y: 100 }, bar, 'column', WINDOW, AREA, letterKeys)
+
+  it('leaves out the line of the letter keys when they are off, in the colours only', () => {
+    expect(at('colors')).toMatchObject(POPOVER_SIZES.colors)
+    expect(at('colors', false)).toMatchObject({ width: POPOVER_SIZES.colors.width, height: POPOVER_SIZES.colors.height - COLOR_KEYS_LINE })
+    expect(at('shapes', false)).toMatchObject(POPOVER_SIZES.shapes)
   })
 })
