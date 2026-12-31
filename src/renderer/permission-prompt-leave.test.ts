@@ -2,6 +2,8 @@
 // The permission popover (§ 10), mounted: leaving it by Escape or by a press outside refuses the request, as the bubble did before the redesign.
 // The popover itself is proven to leave on both in ui/components.test.ts; what is proven here is that leaving it answers « no » for the site.
 
+import { AA_CONTROL, contrastRatio } from '@shared/contrast'
+import { colorOf, tokenValues } from '@shared/design-tokens'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, createElement } from 'react'
@@ -61,6 +63,22 @@ describe('the permission popover, as drawn (mock-up W02)', () => {
     expect(buttons).toHaveLength(2)
     expect(buttons.map((button) => button.className)).toEqual(['lu lu-btn secondary', 'lu lu-btn secondary'])
     expect(host.querySelector('.lu-popover-foot .primary')).toBeNull()
+  })
+
+  it.each(['light', 'dark'] as const)('draws the contour of both answers at 3:1 or more, on the popover and on the button (%s)', (scheme) => {
+    const sheet = (name: string): string => readFileSync(join(__dirname, name), 'utf8')
+    // The line comes from the rule that wins on the buttons as mounted: the last of the most specific ones that match and draw a contour.
+    const rules = [...sheet('ui/ui.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const weight = (selector: string): number => (selector.match(/[.:[]/g) ?? []).length
+    const values = tokenValues([sheet('tokens.css'), sheet('ui/ui-tokens.css')], { scheme, hue: 222, scopes: ['.lu'] })
+    for (const button of host.querySelectorAll('.lu-popover-foot button')) {
+      const lines = rules
+        .flatMap((rule) => rule[1]!.split(',').map((one) => ({ selector: one.trim(), line: /box-shadow:\s*inset 0 0 0 1px (var\([^)]*\))/.exec(rule[2]!)?.[1] })))
+        .filter(({ selector, line }) => line !== undefined && /^\.[\w. -]+$/.test(selector) && button.matches(selector))
+        .sort((a, b) => weight(a.selector) - weight(b.selector))
+      const line = colorOf(values, lines.at(-1)!.line!, scheme)
+      for (const ground of ['--surface', '--surface-2']) expect(contrastRatio(line, colorOf(values, `var(${ground})`, scheme)), ground).toBeGreaterThanOrEqual(AA_CONTROL)
+    }
   })
 })
 

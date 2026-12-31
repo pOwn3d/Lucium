@@ -209,7 +209,7 @@ describe('the command window as it opens, before the main process has told anyth
 
   it('names its main button and its pill, and can start the share of the window listed', async () => {
     await page()
-    expect(toggle().textContent).toBe(t('window-share.demarrer-partage'))
+    expect(toggle().textContent).toBe(t('window-share.partager-la-fenetre'))
     expect(document.getElementById('window-share-pill')!.textContent).toBe(t('window-share.pastille-arrete'))
     expect(document.getElementById('window-share-windows')!.textContent).toBe('Notes')
     expect(toggle().disabled).toBe(false)
@@ -222,6 +222,35 @@ describe('the command window as it opens, before the main process has told anyth
     api.list.mockImplementation(gone)
     await page()
     expect(toggle().disabled).toBe(true)
+  })
+})
+
+describe('the two forms of the command window', () => {
+  const hidden = (id: string): boolean => document.getElementById(id)!.hidden === true
+  const form = (): string | undefined => document.getElementById('window-share-form')!.dataset['form']
+
+  it('is a sheet before a share: « Annuler » and « Partager la fenêtre », without the tools of the drawing', async () => {
+    await page()
+    expect(form()).toBe('sheet')
+    expect(document.getElementById('window-share-cancel')!.textContent).toBe(t('window-share.annuler-partage'))
+    expect(['window-share-cancel', 'window-share-toggle', 'window-share-draw', 'window-share-keys'].map(hidden)).toEqual([false, false, true, true])
+  })
+
+  it('is the palette while a window is shared, and the sheet again after it', async () => {
+    await page()
+    tell(SHARING)
+    expect(form()).toBe('palette')
+    expect(['window-share-cancel', 'window-share-toggle', 'window-share-draw', 'window-share-keys'].map(hidden)).toEqual([true, false, false, false])
+    tell(IDLE)
+    expect(form()).toBe('sheet')
+    expect(hidden('window-share-cancel')).toBe(false)
+  })
+
+  it('closes without a share on « Annuler »', async () => {
+    await page()
+    await press('window-share-cancel')
+    expect(api.close).toHaveBeenCalledTimes(1)
+    expect(api.start).not.toHaveBeenCalled()
   })
 })
 

@@ -83,7 +83,7 @@ describe('the permission popover', () => {
   it('is a popover under the toolbar that says « {site} veut… », with "Bloquer" before "Autoriser" and the page left undimmed', () => {
     const markup = ask()
     expect(markup).toMatch(/^<div class="ab ab-bottom"/)
-    expect(markup).toContain('class="lu lu-popover wide with-icon tiled"')
+    expect(markup).toContain('class="lu lu-popover wide with-icon tiled site-ask"')
     expect(markup).not.toContain('scrim')
     expect(markup).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
     expect(markup.indexOf('Bloquer')).toBeLessThan(markup.indexOf('Autoriser'))

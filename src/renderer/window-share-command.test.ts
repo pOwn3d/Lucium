@@ -51,7 +51,7 @@ function rulesOf(html: string): Array<{ selector: string; body: string }> {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1]!.trim(), body: match[2]! }))
 }
 
-describe('the annotation palette (design handoff § 14: a popover of 280 px, controls of 26 px at least, text of 12 px at least)', () => {
+describe('the annotation palette (design handoff § 14: a popover of 280 px; its sheet before a share; controls of 26 px at least, text of 12 px at least)', () => {
   const rules = rulesOf(commandHtml)
   /** The pixel sizes a declaration gives, read through the type tokens of the new interface. */
   const TYPE: Record<string, number> = { '--t-etiquette': 11, '--t-aide': 12, '--t-texte': 13, '--t-dialogue': 15, '--t-xs': 11, '--t-s': 12, '--t-m': 13, '--t-l': 15 }

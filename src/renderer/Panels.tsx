@@ -415,6 +415,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       tile
       title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site, site === address ? undefined : address)}
       onClose={() => answer(false)}
+      className="site-ask"
       foot={
         <>
           {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}

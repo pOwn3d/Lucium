@@ -28,6 +28,7 @@ document.title = t('window-share.titre-commande')
 
 const api = (window as unknown as { luciumShare: WindowShareApi }).luciumShare
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
+const form = $<HTMLElement>('window-share-form')
 const title = $<HTMLHeadingElement>('window-share-title')
 const pill = $<HTMLParagraphElement>('window-share-pill')
 const closeButton = $<HTMLButtonElement>('window-share-close')
@@ -38,12 +39,14 @@ $<HTMLDivElement>('window-share-windows-host').append(select.element)
 const status = $<HTMLParagraphElement>('window-share-status')
 const refresh = $<HTMLButtonElement>('window-share-refresh')
 const toggle = $<HTMLButtonElement>('window-share-toggle')
+const cancel = $<HTMLButtonElement>('window-share-cancel')
 const switchButton = $<HTMLButtonElement>('window-share-switch')
 const current = $<HTMLParagraphElement>('window-share-current')
 const guide = $<HTMLParagraphElement>('window-share-guide')
 const notice = $<HTMLDivElement>('window-share-notice')
 const noticeText = $<HTMLParagraphElement>('window-share-notice-text')
 const draw = $<HTMLFieldSetElement>('window-share-draw')
+const keys = $<HTMLDivElement>('window-share-keys')
 const capMode = $<HTMLElement>('window-share-cap-mode')
 const capTools = $<HTMLElement>('window-share-cap-tools')
 const capColor = $<HTMLElement>('window-share-cap-color')
@@ -195,11 +198,16 @@ function renderDraw(): void {
  * nothing shared and no window to choose, the button has nothing to start.
  */
 function renderShare(pass: boolean): void {
-  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.demarrer-partage')
+  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.partager-la-fenetre')
   toggle.dataset['action'] = sharing ? 'stop' : 'start'
   toggle.disabled = sharing === null && select.count === 0
   pill.textContent = sharing ? t(pass ? 'window-share.pastille-passage' : 'window-share.pastille-en-cours') : t('window-share.pastille-arrete')
   pill.dataset['state'] = sharing ? 'on' : 'off'
+  // The sheet that asks for a window, or the palette of the one shared: the tools and their keys have nothing to act on before a share.
+  form.dataset['form'] = sharing ? 'palette' : 'sheet'
+  cancel.hidden = sharing !== null
+  draw.hidden = sharing === null
+  keys.hidden = sharing === null
   // The window to pick in the call is named by its own title, and exists only while something is shared.
   guide.hidden = sharing === null
   guide.textContent = sharing ? t('window-share.consigne', { window: t('window-share.fenetre-annotee') }) : ''
@@ -319,6 +327,8 @@ refresh.addEventListener('click', () => void listWindows())
 labelled(closeButton, 'close', t('window-share.fermer-palette'), true)
 closeButton.addEventListener('click', () => void closePalette())
 toggle.addEventListener('click', () => void startOrStop())
+cancel.textContent = t('window-share.annuler-partage')
+cancel.addEventListener('click', () => void closePalette())
 switchButton.textContent = t('window-share.changer-fenetre')
 switchButton.addEventListener('click', () => void showWindow())
 buildDraw()

@@ -42,7 +42,7 @@ Tout reste sur le Mac. Rien n'est envoyé à un service ; la capture n'est ni en
 
 - Liste des fenêtres capturables : `desktopCapturer.getSources({ types: ['window'] })`, sans vignettes (identifiant et titre seulement). Les écrans sont exclus, ainsi que les fenêtres du partage elles-mêmes (pas de boucle).
 - Fenêtre de vue (« Fenêtre annotée », 960 × 600) : elle affiche le flux de la fenêtre choisie, par `getDisplayMedia` dans une session en mémoire dédiée (`window-share-view`). Ni bouton ni texte de l'interface dans le flux : seulement l'image et les traits.
-- Fenêtre de commande (« Partage de fenêtre ») : liste des fenêtres, actualiser, démarrer ou arrêter. Elle a son propre préload (`window.luciumShare`). Fermer la commande arrête le partage ; le verrouillage de l'application aussi.
+- Fenêtre de commande (« Partage de fenêtre ») : liste des fenêtres, actualiser, partager ou arrêter. Elle a son propre préload (`window.luciumShare`). Fermer la commande arrête le partage ; le verrouillage de l'application aussi.
 - Une fenêtre privée de Lucium n'est jamais listée, et elle est refusée si son identifiant est demandé.
 - Aucune donnée n'est écrite : le flux reste en mémoire, la session de la vue n'est pas persistée.
 
@@ -101,7 +101,7 @@ Limites du mode passage :
 
 ### Fenêtre de commande
 
-Fenêtre de 400 × 560, non redimensionnable : en-tête avec une pastille d'état (Arrêté, En cours, Passage) ; **Source** (liste, actualiser, bandeau, Démarrer / Arrêter le partage, Changer de fenêtre) ; **Mode** (Dessin, Passage) ; **Outils** ; **Couleur** ; **Épaisseur** ; **Modifier** (Annuler, Rétablir, Tout effacer) ; raccourcis et interrupteur ⌥⌘P au bas. Elle n'utilise que les jetons de `src/renderer/tokens.css` (clair, sombre, « Augmenter le contraste »), des icônes SVG dans le script, des libellés visibles ou `aria-label`, `aria-pressed` pour les choix et un anneau de focus visible. Les textes sont dans `src/shared/i18n-fr.ts` et `i18n-en.ts`.
+Une seule fenêtre sans cadre, non redimensionnable à la main, à deux formes (`src/main/shell/share-palette-window.ts`). **Avant un partage**, une feuille de 560 px : la liste des fenêtres, actualiser, « Annuler » et « Partager la fenêtre » (désactivé s'il n'y a aucune fenêtre). **Pendant un partage**, la palette de 280 px, qui redevient la feuille à l'arrêt : en-tête avec une pastille d'état (En cours, Passage) ; bandeau de la fenêtre à choisir dans la visioconférence ; **Source** (liste, actualiser, bandeau, Arrêter le partage, Changer de fenêtre) ; **Mode** (Dessin, Passage) ; **Outils** ; **Couleur** ; **Épaisseur** ; **Modifier** (Annuler, Rétablir, Tout effacer) ; raccourcis et interrupteur ⌥⌘P au bas. Elle n'utilise que les jetons de `src/renderer/tokens.css` (clair, sombre, « Augmenter le contraste »), des icônes SVG dans le script, des libellés visibles ou `aria-label`, `aria-pressed` pour les choix et un anneau de focus visible. Les textes sont dans `src/shared/i18n-fr.ts` et `i18n-en.ts`.
 
 ### Dépendance native : koffi
 
