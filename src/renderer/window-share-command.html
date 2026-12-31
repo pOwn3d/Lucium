@@ -9,7 +9,7 @@
     <title>Lucium</title>
   </head>
   <body class="settings-window window-share-body lu">
-    <main class="window-share-command">
+    <main id="window-share-form" class="window-share-command" data-form="sheet">
       <header class="ws-head">
         <h1 id="window-share-title" class="ws-title"></h1>
         <p id="window-share-pill" class="ws-pill"></p>
@@ -28,13 +28,15 @@
         <div id="window-share-notice" class="ws-notice" role="alert" hidden>
           <p id="window-share-notice-text"></p>
         </div>
+        <p id="window-share-status" class="ws-message" role="status"></p>
         <div class="ws-row ws-row-actions">
+          <button id="window-share-cancel" type="button" class="ws-button"></button>
           <button id="window-share-switch" type="button" class="ws-button" hidden></button>
           <button id="window-share-toggle" type="button" class="ws-button ws-primary"></button>
         </div>
       </section>
 
-      <fieldset id="window-share-draw" class="ws-group" disabled>
+      <fieldset id="window-share-draw" class="ws-group" disabled hidden>
         <legend id="window-share-cap-mode" class="ws-caption"></legend>
         <div class="ws-segment" role="group" aria-labelledby="window-share-cap-mode">
           <button id="window-share-mode-draw" type="button" aria-pressed="true"></button>
@@ -64,19 +66,21 @@
         </div>
       </fieldset>
 
-      <p id="window-share-status" class="ws-message" role="status"></p>
-      <p id="window-share-hint" class="ws-hint"></p>
+      <div id="window-share-keys" class="ws-section" hidden>
+        <p id="window-share-hint" class="ws-hint"></p>
 
-      <label class="ws-check">
-        <input id="window-share-shortcut" type="checkbox" checked />
-        <span id="window-share-shortcut-label"></span>
-      </label>
-      <p id="window-share-shortcut-hint" class="ws-message" role="status"></p>
+        <label class="ws-check">
+          <input id="window-share-shortcut" type="checkbox" checked />
+          <span id="window-share-shortcut-label"></span>
+        </label>
+        <p id="window-share-shortcut-hint" class="ws-message" role="status"></p>
+      </div>
     </main>
     <style>
-      /* The annotation palette of the share (design handoff § 14): a Lucium popover of 280 px (§ 4.7) in a window of its own, drawn with the tokens of the
+      /* Before a share, the sheet that asks for a window (560 px, § 4.6); while one is shared, its annotation palette (design handoff § 14): a Lucium popover
+         of 280 px (§ 4.7). Both in the same window, whose size main/shell/window-share.ts sets, drawn with the tokens of the
          new interface (ui/ui-tokens.css, read inside `.lu`), never a colour of its own. Every control is at least 26 px high, every text at least 12 px:
-         window-share-command.test.ts reads these rules. The window is 280 px wide (main/shell/window-share.ts). */
+         window-share-command.test.ts reads these rules. */
       body.window-share-body {
         margin: 0;
         background: var(--surface);
@@ -97,6 +101,34 @@
         flex-direction: column;
         gap: var(--e-3);
         padding: 0 var(--e-3) var(--e-3);
+      }
+      /* The sheet: the title of a sheet, and the two answers in a foot at the bottom right. */
+      .window-share-command[data-form='sheet'] {
+        box-sizing: border-box;
+        min-height: calc(100vh - 2px);
+        padding: 0 var(--e-4) var(--e-3);
+      }
+      [data-form='sheet'] > .ws-head {
+        min-height: 52px;
+        margin: 0 calc(-1 * var(--e-4));
+        padding: 0 var(--e-4);
+      }
+      [data-form='sheet'] .ws-title {
+        flex: 1;
+        font-size: var(--t-dialogue);
+      }
+      [data-form='sheet'] > .ws-section {
+        flex: 1;
+      }
+      [data-form='sheet'] .ws-row-actions {
+        justify-content: flex-end;
+        margin: auto calc(-1 * var(--e-4)) 0;
+        padding: var(--e-3) var(--e-4) 0;
+        border-top: 1px solid var(--ligne);
+      }
+      [data-form='sheet'] .ws-row-actions > .ws-button {
+        flex: none;
+        min-height: 32px;
       }
       .ws-head {
         display: flex;

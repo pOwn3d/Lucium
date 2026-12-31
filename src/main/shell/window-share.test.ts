@@ -47,10 +47,18 @@ vi.mock('electron', () => {
     destroyed = false
     private listeners = new Map<string, Array<() => void>>()
     setMenuBarVisibility(): void {}
+    bounds = { x: 400, y: 100, width: 0, height: 0 }
+    getBounds(): object {
+      return this.bounds
+    }
+    setBounds(bounds: { x: number; y: number; width: number; height: number }): void {
+      this.bounds = bounds
+    }
     static getFocusedWindow(): unknown {
       return electron.focused.win
     }
-    constructor(options: { title?: string; width?: number }) {
+    constructor(options: { title?: string; width?: number; height?: number }) {
+      this.bounds = { ...this.bounds, width: options.width ?? 0, height: options.height ?? 0 }
       this.options = options
       this.title = options.title
       this.width = options.width
@@ -107,6 +115,7 @@ vi.mock('electron', () => {
     },
     app: { focus: electron.focus },
     BaseWindow: { getFocusedWindow: () => null, getAllWindows: () => [] },
+    screen: { getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
     webContents: { getFocusedWebContents: () => electron.focused.contents },
     globalShortcut: { register: electron.register, unregister: electron.unregister, isRegistered: () => electron.own.value },
     session: { fromPartition: () => ({ setDisplayMediaRequestHandler: electron.setDisplayMediaRequestHandler, setPermissionRequestHandler: () => undefined, setPermissionCheckHandler: () => undefined }) },
@@ -179,9 +188,43 @@ beforeEach(() => {
 })
 
 describe('the command window', () => {
-  it('opens as the annotation palette of the share, 280 px wide (design handoff § 14)', () => {
-    openShare()
-    expect((electron.windows[0] as unknown as { width?: number }).width).toBe(280)
+  const width = (): number => (electron.windows[0] as unknown as { bounds: { width: number } }).bounds.width
+
+  it('opens as the sheet that asks for a window, 560 px wide, and is the palette of 280 px (design handoff § 14) only while one is shared', async () => {
+    const { call } = openShare()
+    expect(width()).toBe(560)
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    expect(width()).toBe(280)
+    await call(WINDOW_SHARE_CHANNEL.stop)
+    expect(width()).toBe(560)
+  })
+
+  it('stays the sheet when the start is refused', async () => {
+    const { call } = openShare()
+    expect(await call(WINDOW_SHARE_CHANNEL.start, 'window:202:1')).toMatchObject({ ok: false })
+    expect(width()).toBe(560)
+  })
+
+  it('is left where the hand put it when the share only moves to another window', async () => {
+    electron.getSources.mockResolvedValue([...sources, { id: 'window:303:1', name: 'Notes' }])
+    const { call } = openShare()
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    const command = electron.windows[0] as unknown as { bounds: object }
+    const moved = { x: 5, y: 6, width: 280, height: 640 }
+    command.bounds = moved
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:303:1')
+    expect(command.bounds).toBe(moved)
+  })
+
+  it('opens again as the sheet after its window was closed by the system during a share, and still becomes the palette', async () => {
+    const { share, call } = openShare()
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    electron.windows[0]!.close()
+    electron.windows.length = 0
+    share.open()
+    expect(width()).toBe(560)
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    expect(width()).toBe(280)
   })
 
   it('is a popover without a frame (§ 14): no title bar, not in the taskbar, not minimizable, above the other windows', () => {
