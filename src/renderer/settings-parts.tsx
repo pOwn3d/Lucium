@@ -633,7 +633,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newSince, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; newSince?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newSince, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; /** For a row with a `settingKey`: that key is what is kept as seen, never a text of the interface. */ newSince?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -645,7 +645,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   const text = (
     <>
       {label}
-      {newSince && <NewMark id={settingKey ?? label} since={newSince} />}
+      {newSince && settingKey && <NewMark id={settingKey} since={newSince} />}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
       {reset}
@@ -672,7 +672,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            {newSince && <NewMark id={settingKey ?? label} since={newSince} />}
+            {newSince && settingKey && <NewMark id={settingKey} since={newSince} />}
             <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />

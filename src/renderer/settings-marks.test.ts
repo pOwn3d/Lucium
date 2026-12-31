@@ -85,6 +85,18 @@ describe('« Nouveau »', () => {
     }
   })
 
+  it('keeps the key of a switch as seen, never its label: without a key there is no mark and nothing is written', async () => {
+    running('1.1.32')
+    const check = { label: 'Un libellé', checked: false, onChange: () => undefined, newSince: '1.1.31' }
+    await drawn(createElement(Check, check))
+    expect(mounted!.container.querySelector('.pref-new')).toBeNull()
+    expect(localStorage.getItem(NEW_SEEN_KEY)).toBeNull()
+    mounted?.unmount()
+    await drawn(createElement(Check, { ...check, settingKey: 'offerRecentFiles' }))
+    expect(mounted!.container.querySelector('.pref-new')).not.toBeNull()
+    expect(localStorage.getItem(NEW_SEEN_KEY)).toBe('["offerRecentFiles"]')
+  })
+
   it('stays, and says why in the log, when what was seen cannot be read', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     running('1.1.32')
