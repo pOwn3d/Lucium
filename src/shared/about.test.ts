@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle, aboutShowsCheckNote } from './about'
+import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, aboutShownDetail, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle, aboutShowsCheckNote } from './about'
 import { isNavigableUrl } from './url'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
@@ -257,5 +257,12 @@ describe('the card of the updates and the report of a bug', () => {
 describe('a newer version that waits', () => {
   it('is named by the card of the updates', () => {
     expect(aboutStatusTitle({ kind: 'available', version: '1.1.31' })).toMatch(/1\.1\.31/)
+  })
+})
+
+describe('what a row shows of where it leads', () => {
+  it('names the list of the licences instead of the path of its file, and leaves an address alone', () => {
+    expect(aboutShownDetail(LICENSES_DOC)).toBe('Voir la liste')
+    expect(aboutShownDetail('consilioweb.fr')).toBe('consilioweb.fr')
   })
 })

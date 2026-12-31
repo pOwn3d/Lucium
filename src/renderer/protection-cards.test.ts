@@ -47,13 +47,13 @@ describe('the card of the security', () => {
   it('names what is on, with no figure of what was stopped, even when the main process has some', async () => {
     const said = (await card(true)).replace(/\s/g, ' ')
     expect(said).toContain('Protections actives')
-    expect(said).toContain('publicités et traqueurs · bannières de cookies')
+    expect(said).toContain('publicités et traqueurs · bandeaux de cookies')
     expect(said).not.toMatch(/1 ?284|312/)
   })
 
   it('leaves the blocker out of the names while it is off', async () => {
     const said = await card(false)
     expect(said).not.toContain('publicités et traqueurs')
-    expect(said).not.toContain('bannières de cookies')
+    expect(said).not.toContain('bandeaux de cookies')
   })
 })

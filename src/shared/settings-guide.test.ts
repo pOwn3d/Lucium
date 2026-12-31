@@ -191,7 +191,7 @@ describe('« Ce qui va changer »', () => {
     const blocker = guidePlan(guideQuestionsOf('protection'), defaults(), { bloqueur: 'rien' })
     expect(blocker.items[0]!.changes).toEqual([
       { row: 'blockAds', label: 'Bloquer les publicités et les traqueurs', before: 'oui', after: 'non' },
-      { row: 'blockCookieBanners', label: 'Bloquer les bannières de cookies', before: 'oui', after: 'non' }
+      { row: 'blockCookieBanners', label: 'Bloquer les bandeaux de cookies', before: 'oui', after: 'non' }
     ])
     expect(blocker.patch).toEqual({ blockAds: false, blockTrackers: false, blockCookieBanners: false })
     // The alias alone out of step changes nothing a person sees: nothing is listed, nothing written.

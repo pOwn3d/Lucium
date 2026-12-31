@@ -210,3 +210,13 @@ describe('a system without a keyring', () => {
     expect(row(securityCheck(facts()), 'vault-keyring')).toBeUndefined()
   })
 })
+
+describe('how the level of protection is marked', () => {
+  it('is in order at the recommended level and above, and only information below', () => {
+    const status = (over: Partial<Settings>) => securityCheck(facts(over)).find((each) => each.id === 'prot-level')?.status
+    const at = (id: 'standard' | 'renforcee' | 'stricte') => presetChange(PRESETS.protection, defaultSettings(), id)?.patch ?? {}
+    expect(status(at('renforcee'))).toBe('good')
+    expect(status(at('stricte'))).toBe('good')
+    expect(status(at('standard'))).toBe('info')
+  })
+})

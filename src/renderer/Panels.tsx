@@ -731,7 +731,7 @@ export function ArchivePanel() {
       count={archive.length}
       search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
       // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
-      filters={<Segmented<ArchiveSource | 'all'> label={t('panels.origine-de-l-archive')} value={source} onChange={setSource} options={archiveSources().map(([value, label]) => ({ value, label }))} />}
+      filters={archive.length === 0 ? undefined : <Segmented<ArchiveSource | 'all'> label={t('panels.origine-de-l-archive')} value={source} onChange={setSource} options={archiveSources().map(([value, label]) => ({ value, label }))} />}
       footStart={
         archive.length === 0 ? undefined : confirmClear ? (
           <span className="archive-foot-start">

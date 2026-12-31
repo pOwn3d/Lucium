@@ -944,7 +944,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
             {filters.map(({ id, label, count }) => (
               <button key={id ?? 'all'} type="button" aria-pressed={barScope === id} onMouseDown={(e) => e.preventDefault()} onClick={() => chooseFilter(id)}>
                 {label}
-                {count > 0 && <span className="cb-n">{` · ${count}`}</span>}
+                {count > 0 && <span className="cb-n">{count}</span>}
               </button>
             ))}
           </div>

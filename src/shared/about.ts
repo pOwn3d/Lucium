@@ -69,6 +69,9 @@ export const ABOUT_ROWS: readonly AboutRow[] = [
   { target: 'licenses', get label() { return t('about.licences-des-composants') }, detail: LICENSES_DOC }
 ]
 
+/** What a row of « À propos » shows of where it leads: the file of the licences is named for what it holds, not by its path in the repository. */
+export const aboutShownDetail = (detail: string): string => (detail === LICENSES_DOC ? t('about.voir-la-liste') : detail)
+
 const VERSION = /^\d+(?:\.\d+){0,3}(?:[-+][0-9A-Za-z.-]{1,32})?$/
 
 /** The version of the application ("0.1.0"), or '' when what the main process reported is not a version. */

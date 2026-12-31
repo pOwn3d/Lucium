@@ -27,7 +27,7 @@ describe('the rows of "Gérer les espaces"', () => {
     expect(rows.map((row) => row.name)).toEqual([state.spaces[0]!.name, 'Perso', 'Études', 'Client ACME'])
     expect(rows.map((row) => row.tabs)).toEqual([2, 0, 1, 3])
     expect(rows.map((row) => row.current)).toEqual([true, false, false, false])
-    expect(rows.every((row) => row.profile === 'Profil par défaut' || row.profile.length > 0)).toBe(true)
+    expect(rows.map((row) => row.profile)).toEqual(['', '', '', ''])
   })
 
   it('name the icon of a space in plain text: the letters of a letter icon, else the emoji', () => {
@@ -51,6 +51,15 @@ describe('the rows of "Gérer les espaces"', () => {
     expect(manageCounts(state, new Set([a!]), everyWindow)).toEqual({ spaces: 3, tabs: 5, archived: 0 })
     // A space the counts do not name (it came after them) is counted from the window's own tabs.
     expect(managedSpaces(state, { [a!]: 5 }).map((row) => row.tabs)).toEqual([5, 0, 1, 3])
+  })
+})
+
+describe('the chip of the profile', () => {
+  it('is left out for the default profile and written for another one', () => {
+    const state = run(fourSpaces(), { type: 'space/create', name: 'Pro', emoji: '💼', hue: 10, profileId: 'work' })
+    const rows = managedSpaces(state)
+    expect(rows[0]!.profile).toBe('')
+    expect(rows.at(-1)!.profile).toBe('work')
   })
 })
 

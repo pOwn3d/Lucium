@@ -121,7 +121,7 @@ body:is(.overlay, .little) .palette .cb-chips { display: flex; align-items: cent
 body:is(.overlay, .little) .palette .cb-genres { display: flex; flex: 0 1 auto; flex-wrap: wrap; min-width: 0; gap: var(--e-1); }
 /* The filters are pills of 26 px; the chosen one is raised, as a segment elsewhere: the accent stays for the focus and the chosen line (mockup N10). */
 body:is(.overlay, .little) .palette .cb-genres button {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; border: 0; border-radius: 13px;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 9px; border: 0; border-radius: 13px;
   background: transparent; color: var(--texte-2); font-size: var(--t-texte); font-weight: var(--g-normal);
 }
 body:is(.overlay, .little) .palette .cb-genres button:hover { background: var(--survol); color: var(--texte); }

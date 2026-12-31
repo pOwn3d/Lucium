@@ -20,7 +20,7 @@ export function CertificateChoicesSettings({ snapshot }: { snapshot: UiSnapshot 
       {/* Linux keeps its certificates in an NSS base that has no manager to open. */}
       {snapshot.platform !== 'linux' && (
         <Row label={t('certificates.gestionnaire-du-systeme')}>
-          <button className="link-button" onClick={() => api().openCertificateManager()}>
+          <button className="button" onClick={() => api().openCertificateManager()}>
             {t('certificates.ouvrir')}
           </button>
         </Row>

@@ -71,7 +71,9 @@
 .settings-window .xp-glyph img { display: block; width: 36px; height: 36px; object-fit: contain; }
 .settings-window .xp-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: var(--w-semibold); }
 /* The name, its version and the state stay on one row: a long name wraps inside its own box, the pill does not leave it. The other pills may go below. */
-.settings-window .xp-lead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.settings-window .xp-lead { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+/* The state stands at the right of the card, however short the name. */
+.settings-window .xp-lead > .xp-chip { margin-left: auto; }
 .settings-window .xp-called { min-width: 0; overflow-wrap: anywhere; }
 .settings-window .xp-lead .xp-chip { flex: none; white-space: nowrap; }
 .settings-window .xp-ver { font-weight: var(--w-regular); font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }

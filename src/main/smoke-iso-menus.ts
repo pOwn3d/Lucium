@@ -59,7 +59,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Onglets › Espaces': ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
   Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Onglet utilisé juste avant', 'Onglet utilisé juste avant, en sens inverse', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Espaces', 'Fermer les onglets d’Aujourd’hui', 'Réinitialiser tous les onglets épinglés de cet espace'],
   'Onglets › Aller à un élément': ['Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale'],
-  Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive', 'Tout effacer…', 'Nouvelle identité…'],
+  Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’Archive…', 'Vider l’Archive', 'Tout effacer…', 'Nouvelle identité…'],
   Extensions: ['Ajouter une extension…', 'Gérer les extensions…'],
   Aide: ['Découvrir Lucium', 'Prise en main', 'Documentation de Lucium', 'Nouveautés', 'Signaler un problème…', 'Dépannage'],
   'Aide › Prise en main': ['Premiers pas', 'Raccourcis clavier essentiels', 'Premier lancement…'],

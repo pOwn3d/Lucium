@@ -133,7 +133,7 @@ describe('what a card does', () => {
     click(cards()[1]!.querySelector('.tg-close'))
     expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
     expect(calls('closeOverlay')).toEqual([])
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » fermé, rangé dans l’archive'))
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » fermé, rangé dans l’Archive'))
     expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Fermer l’onglet « Courrier »'))
   })
 

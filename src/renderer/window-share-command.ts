@@ -53,7 +53,6 @@ const capColor = $<HTMLElement>('window-share-cap-color')
 const capWidth = $<HTMLElement>('window-share-cap-width')
 const capEdit = $<HTMLElement>('window-share-cap-edit')
 const toolsBox = $<HTMLDivElement>('window-share-tools')
-const toolName = $<HTMLParagraphElement>('window-share-tool-name')
 const colorsBox = $<HTMLDivElement>('window-share-colors')
 const widthsBox = $<HTMLDivElement>('window-share-widths')
 const undo = $<HTMLButtonElement>('window-share-undo')
@@ -189,7 +188,6 @@ function renderDraw(): void {
   for (const button of widthsBox.querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(Number(button.dataset['value']) === brush.width))
   modeDraw.setAttribute('aria-pressed', String(!passing))
   modePass.setAttribute('aria-pressed', String(passing))
-  toolName.textContent = `${t('window-share.outil-actif')} ${TOOL_LABEL[brush.tool]()}`
   draw.disabled = sharing === null
 }
 

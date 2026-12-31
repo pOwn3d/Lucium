@@ -544,7 +544,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await waitFor(() => evaluate<boolean>(sw, `!!${contrastRow}`), 6000)
     await evaluate(sw, `${contrastRow}?.click()`)
     const onContrast = await waitFor(async () => (await heading()) === 'Sites avec un contraste à part', 6000)
-    check('a11y dark: …and the list of the sites with a mode of their own is there, empty, even where the mode is on', onContrast && (await evaluate<boolean>(sw, `document.body.textContent.includes('Sites avec un contraste de la page à part') && document.body.textContent.includes('Aucun site n’a de mode à part')`)), await heading())
+    check('a11y dark: …and the list of the sites with a mode of their own is there, empty, even where the mode is on', onContrast && (await evaluate<boolean>(sw, `document.body.textContent.includes('Sites avec un contraste à part') && document.body.textContent.includes('Aucun site n’a de contraste à part')`)), await heading())
     // The list takes a site typed in, edits it, and gives it up with “Retirer”.
     const typed = await evaluate<boolean>(sw, `(() => { const field = document.querySelector('input[aria-label="Site à régler"]'); if (!field) return false; field.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'exemple.org'); field.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
     const added = typed && (await waitFor(() => evaluate<boolean>(sw, `(() => { const add = [...document.querySelectorAll('.pref-form .button')].find((b) => b.textContent.trim() === 'Ajouter' && !b.disabled && b.closest('.pref-form')?.querySelector('input[aria-label="Site à régler"]')); if (!add) return false; add.click(); return true })()`), 4000))
@@ -793,7 +793,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     }
 
     // ---- a subpage of Settings opens from the keyboard with the focus on its name, and Escape gives the focus back to its row ----
-    // The routes of the links (Navigation): their row is at the top of the page, and opens the subpage « Diriger les liens de certains sites vers un espace ».
+    // The routes of the links (Navigation): their row is at the top of the page, and opens the subpage « Diriger les liens venus d’autres applications vers un espace ».
     browser.openOverlay({ panel: 'settings', pane: 'navigation' })
     const sw2 = await settingsWindow()
     await waitFor(() => onCategory(sw2, 'navigation', 'Navigation'), 6000)
@@ -802,7 +802,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y subpage: (control) the row that opens the routes is shown', await waitFor(() => evaluate<boolean>(sw2, `${entry}?.offsetParent != null`), 4000))
     await evaluate(sw2, `${entry}?.focus()`)
     await press(sw2, 'Space')
-    check('a11y subpage: the row opens its subpage from the keyboard, and the focus goes to its name', await waitFor(() => evaluate<boolean>(sw2, `document.activeElement?.id === 'pane-heading' && document.activeElement.textContent === 'Diriger les liens de certains sites vers un espace'`), 3000))
+    check('a11y subpage: the row opens its subpage from the keyboard, and the focus goes to its name', await waitFor(() => evaluate<boolean>(sw2, `document.activeElement?.id === 'pane-heading' && document.activeElement.textContent === 'Diriger les liens venus d’autres applications vers un espace'`), 3000))
     check('a11y subpage: its way back names the page it leads to', (await evaluate<string>(sw2, `document.querySelector('.subpage-back')?.getAttribute('aria-label') ?? ''`)) === 'Revenir à Navigation')
     await press(sw2, 'Escape')
     check('a11y subpage: Escape leads back to the page, the focus on the row that opened it', await waitFor(() => evaluate<boolean>(sw2, `document.activeElement === ${entry} && document.querySelector('#pane-heading')?.textContent === 'Navigation'`), 3000), await evaluate<string>(sw2, `document.activeElement?.outerHTML.slice(0, 120) ?? ''`))

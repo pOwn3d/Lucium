@@ -7,6 +7,7 @@
 // No request leaves the machine: the tabs the links open are sent to a local page instead of the real addresses (the address the
 // interface asked for is recorded before that).
 
+import { t } from '@shared/i18n'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join, sep } from 'node:path'
@@ -17,7 +18,6 @@ import {
   ABOUT_ROWS,
   COMPANY_URL,
   ISSUES_URL,
-  LICENSES_DOC,
   REPOSITORY_URL,
   aboutCopyright,
   aboutFootnote,
@@ -208,7 +208,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       check('the first says “Lucium” and the version the main process reports', rows[0]?.label === ABOUT_NAME && rows[0].control === `Version ${app.getVersion()}`, JSON.stringify(rows[0]))
       check('the second says it is free and community-made, free of charge and open source, under GPL-3.0-or-later', rows[1]?.label === 'Navigateur libre et communautaire, gratuit, code ouvert — licence GPL-3.0-or-later' && rows[1].label === aboutTagline(), rows[1]?.label)
       check('the links read “Un projet de ConsilioWeb”, “Code source et contributions”, “Signaler un problème”, “Nouveautés”, “Licences des composants”', JSON.stringify(rows.slice(2).map((r) => r.label)) === JSON.stringify(['Un projet de ConsilioWEB', 'Code source et contributions', 'Signaler un problème', 'Nouveautés', 'Licences des composants']), JSON.stringify(rows.slice(2)))
-      check('each shows where it leads: consilioweb.fr, the repository, its issues, its releases, the licences file', JSON.stringify(rows.slice(2).map((r) => r.control)) === JSON.stringify(['consilioweb.fr', displayAddress(REPOSITORY_URL), displayAddress(ISSUES_URL), displayAddress(RELEASES_URL), LICENSES_DOC]), JSON.stringify(rows.slice(2).map((r) => r.control)))
+      check('each shows where it leads: consilioweb.fr, the repository, its issues, its releases, the licences file', JSON.stringify(rows.slice(2).map((r) => r.control)) === JSON.stringify(['consilioweb.fr', displayAddress(REPOSITORY_URL), displayAddress(ISSUES_URL), displayAddress(RELEASES_URL), t('about.voir-la-liste')]), JSON.stringify(rows.slice(2).map((r) => r.control)))
       check('its note says nothing is sent to ConsilioWeb', (await evaluate<string>(wc, `document.querySelector('.about-group').parentElement.querySelector('.pref-note')?.textContent ?? ''`)) === aboutFootnote())
 
       const updatesText = SYSTEM === 'linux' ? 'Cette version ne se met pas à jour toute seule' : 'Rechercher les mises à jour automatiquement'

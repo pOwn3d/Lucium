@@ -65,6 +65,8 @@ export interface IconPickerProps {
    * then no emoji either: the recent ones and a pasted value are checked as one emoji, not as the mark of a space. `choice.emoji` may be empty (nothing chosen yet).
    */
   emojiOnly?: boolean
+  /** Told the tab on screen, for the sheet that says something about one of them only. */
+  onTab?: (tab: SpaceIconKind) => void
   /** « Symboles » (planche A10): a first tab with the symbols of Lucium. With `emojiOnly`, the two tabs of the planche, symbols and emoji. */
   symbols?: boolean
   /** The drawing on the right (a SidebarThumb wearing the icon); without it the picker is one column. */
@@ -105,11 +107,12 @@ const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'fr' ? entry.f
 /** Without the letters and the picture there is no tab for them: a space that wears one opens on the emoji, and keeps what it wears. */
 const tabOf = (kind: SpaceIconKind, emojiOnly: boolean): SpaceIconKind => (emojiOnly && (kind === 'letter' || kind === 'image') ? 'emoji' : kind)
 
-export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, symbols = false, preview, onNone, className }: IconPickerProps) {
+export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, symbols = false, preview, onNone, className, onTab }: IconPickerProps) {
   // The keys of the types are drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
   const [mode, setMode] = useState<SpaceIconKind>(emojiOnly && !symbols ? 'emoji' : tabOf(choice.kind, emojiOnly))
   const [query, setQuery] = useState('')
+  useEffect(() => onTab?.(mode), [mode, onTab])
   const accepts = emojiOnly ? isSpaceEmoji : isSpaceMark
   const [recent, setRecent] = useState<string[]>(() => loadRecents(accepts))
   const [category, setCategory] = useState('')

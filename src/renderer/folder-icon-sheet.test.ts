@@ -82,6 +82,8 @@ describe('the icon sheet of a folder', () => {
     const container = await sheet()
     expect(container.querySelector('h2')?.textContent).toBe(t('folder-icon.icone-du-dossier'))
     expect(container.textContent).toContain('Clients')
+    expect(container.textContent).not.toContain(t('folder-icon.aide'))
+    await emojiTab(container)
     expect(container.textContent).toContain(t('folder-icon.aide'))
   })
 
