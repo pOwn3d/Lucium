@@ -40,6 +40,7 @@ const refresh = $<HTMLButtonElement>('window-share-refresh')
 const toggle = $<HTMLButtonElement>('window-share-toggle')
 const switchButton = $<HTMLButtonElement>('window-share-switch')
 const current = $<HTMLParagraphElement>('window-share-current')
+const guide = $<HTMLParagraphElement>('window-share-guide')
 const notice = $<HTMLDivElement>('window-share-notice')
 const noticeText = $<HTMLParagraphElement>('window-share-notice-text')
 const draw = $<HTMLFieldSetElement>('window-share-draw')
@@ -189,6 +190,21 @@ function renderDraw(): void {
   draw.disabled = sharing === null
 }
 
+/**
+ * The main button and the pill. Also drawn when the page opens: the main process tells changes only, and none comes before the first share. With
+ * nothing shared and no window to choose, the button has nothing to start.
+ */
+function renderShare(pass: boolean): void {
+  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.demarrer-partage')
+  toggle.dataset['action'] = sharing ? 'stop' : 'start'
+  toggle.disabled = sharing === null && select.count === 0
+  pill.textContent = sharing ? t(pass ? 'window-share.pastille-passage' : 'window-share.pastille-en-cours') : t('window-share.pastille-arrete')
+  pill.dataset['state'] = sharing ? 'on' : 'off'
+  // The window to pick in the call is named by its own title, and exists only while something is shared.
+  guide.hidden = sharing === null
+  guide.textContent = sharing ? t('window-share.consigne', { window: t('window-share.fenetre-annotee') }) : ''
+}
+
 /** The passage mode is asked of the main process, which decides (it refuses without the Accessibility permission). */
 function choosePass(on: boolean): void {
   if (sharing) void request('the passage mode', () => api.setPass(on))
@@ -312,20 +328,16 @@ api.onState((state: ShareState) => {
   sharing = state.sharing
   missing = state.missing
   const verdict = shareNoticeOf(state)
-  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.demarrer-partage')
-  toggle.dataset['action'] = sharing ? 'stop' : 'start'
+  renderShare(state.pass)
   // The list stays usable while sharing: choosing another window moves the picture to it, in the same shared window.
   current.textContent = sharing ? `${t('window-share.fenetre-partagee')}${NBSP}: ${sharing.name || sharing.id}` : ''
   switchButton.hidden = sharing === null
-  pill.textContent = sharing ? t(state.pass ? 'window-share.pastille-passage' : 'window-share.pastille-en-cours') : t('window-share.pastille-arrete')
-  pill.dataset['state'] = sharing ? 'on' : 'off'
   notice.hidden = verdict !== 'away'
   if (verdict === 'closed') {
     // The window shared is gone: say so, and refresh the list so that it no longer offers that window.
     say(t('window-share.source-fermee'))
     void listWindows()
   } else say(sharing ? t(state.pass ? 'window-share.passage-actif' : 'window-share.en-cours') : t('window-share.arrete'))
-  toggle.disabled = sharing === null && select.count === 0
   passing = state.pass
   passNote = state.passNote
   // The switch keeps the choice of the user: a shortcut that is not held says who has it, it does not untick the switch.
@@ -349,5 +361,6 @@ document.addEventListener('keydown', (event) => {
     edit(action)
   }
 })
+renderShare(false)
 renderDraw()
 void listWindows()

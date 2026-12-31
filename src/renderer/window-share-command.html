@@ -16,6 +16,8 @@
         <button id="window-share-close" type="button" class="ws-icon-button"></button>
       </header>
 
+      <p id="window-share-guide" class="ws-guide" role="status" hidden></p>
+
       <section class="ws-section" aria-labelledby="window-share-label">
         <p id="window-share-label" class="ws-caption"></p>
         <div class="ws-row">
@@ -252,6 +254,15 @@
         background: var(--surface);
         box-shadow: inset 0 0 0 1px var(--danger);
         color: var(--danger);
+      }
+      /* What to pick in the video call: the one thing to do once the share is on, so it stands first and in the ink of the text. */
+      .ws-guide {
+        margin: 0;
+        padding: var(--e-2) var(--e-3);
+        border-radius: var(--r-moyen);
+        background: var(--accent-doux);
+        color: var(--texte);
+        font-size: var(--t-texte);
       }
       .ws-notice {
         display: flex;

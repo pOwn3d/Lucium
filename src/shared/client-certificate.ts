@@ -51,6 +51,9 @@ export function certificateSiteOf(hostAndPort: string): string {
   return site.length <= SITE_MAX ? site : ''
 }
 
+/** A field as the sheet may show it: empty when the system gave none (`String(undefined)` would be read as a name). */
+const textOf = (field: unknown): string => (typeof field === 'string' ? field.trim().slice(0, TEXT_MAX) : '')
+
 /** The lines of the sheet: the certificates that can be chosen first, then the others, each once. */
 export function certificateChoicesOf(certificates: readonly OfferedCertificate[], now: number): CertificateChoice[] {
   const seen = new Set<string>()
@@ -61,7 +64,7 @@ export function certificateChoicesOf(certificates: readonly OfferedCertificate[]
     seen.add(fingerprint)
     const state = validExpiry * 1000 < now ? 'expired' : validStart * 1000 > now ? 'early' : 'valid'
     // Only these fields: what Electron gives besides (the PEM, the chain) has nothing to do in the interface.
-    choices.push({ fingerprint, subjectName: String(subjectName).slice(0, TEXT_MAX), issuerName: String(issuerName).slice(0, TEXT_MAX), serialNumber: String(serialNumber).slice(0, TEXT_MAX), validStart, validExpiry, state })
+    choices.push({ fingerprint, subjectName: textOf(subjectName), issuerName: textOf(issuerName), serialNumber: textOf(serialNumber), validStart, validExpiry, state })
   }
   return [...choices.filter((c) => c.state === 'valid'), ...choices.filter((c) => c.state !== 'valid')]
 }

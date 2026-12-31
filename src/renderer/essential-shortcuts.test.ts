@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { act } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { frenchSpaces } from '@shared/french-typography'
 import { essentialCards, essentialPressed } from '@shared/essential-shortcuts'
 import { shortcutSheet } from '@shared/shortcut-help'
@@ -48,9 +48,17 @@ const tried = (root: HTMLElement): string[] => [...root.querySelectorAll('.es-ca
 describe('the six essential shortcuts', () => {
   it('are six cards in the order of the plate, with the keys in force', () => {
     const root = open()
-    expect(cardsOf(root)).toEqual(['⌘T Barre de commandes', '⌃⇥ Onglet d’avant', '⌥⌘→ Espace suivant', '⌘W Fermer l’onglet', '⌘S Masquer la barre', '⌥⌘N Mini-fenêtre'])
+    expect(cardsOf(root)).toEqual(['⌘T Nouvel onglet', '⌃⇥ Onglet d’avant', '⌥⌘→ Espace suivant', '⌘W Fermer l’onglet', '⌘S Masquer la barre', '⌥⌘N Mini-fenêtre'])
     expect(root.querySelector('h2')!.textContent!.replace(/\s/g, ' ')).toBe('Les 6 raccourcis essentiels')
     expect(tried(root)).toEqual([])
+  })
+
+  // ⌘L is the key of the command bar in the menus, the landmarks and the sheet of ⌘/: one name for two keys told the reader two things.
+  it.each(['fr', 'en', 'es'] as const)('name ⌘T as its command is named, and not as the bar of ⌘L (%s)', (language) => {
+    setLanguage(language)
+    const label = t(essentialCards(undefined, { tabCycleRecent: true }, 'darwin').find((card) => card.id === 'newTab')!.label)
+    expect(label.toLowerCase()).toBe(t('menu.nouvel-onglet').replace('…', '').toLowerCase())
+    expect(label).not.toBe(t('landmarks.barre'))
   })
 
   it('light the card of the key pressed, and keep the press from the menu', () => {
