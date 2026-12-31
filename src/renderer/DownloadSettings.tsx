@@ -82,7 +82,7 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
       <Group title={t('settings.section-demande-fichier')}>
         <Check
           settingKey="offerRecentFiles"
-          newIn="1.1.29"
+          newSince="1.1.31"
           wholeHint
           label={t('download-settings.proposer-mes-derniers-fichiers')}
           hint={t('download-settings.une-liste-de-vos-derniers-telechargements')}

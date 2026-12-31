@@ -11,6 +11,7 @@ import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
 import { isModified, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { placementOf, type RowPlacement } from '@shared/settings-placement'
 import { subpageById, subpageSummary, subpageTitle } from '@shared/settings-subpages'
+import { newMarkRuns } from '@shared/new-mark'
 import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
 import { t, type MessageKey } from '@shared/i18n'
@@ -233,11 +234,26 @@ export function Place({ at, children }: { at: RowPlacement; children: ReactNode 
 const CHEVRON_RIGHT = <SizedIcon name="chevron-right" size={14} className="subpage-chevron" />
 export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="subpage-chevron" />
 
+/** The rows « Nouveau » that were on screen once, kept for the next visit. */
+export const NEW_SEEN_KEY = 'lucium.settings.new-seen'
+
+const readNewSeen = (): string[] => {
+  try {
+    const kept: unknown = JSON.parse(window.localStorage.getItem(NEW_SEEN_KEY) ?? '[]')
+    return Array.isArray(kept) ? kept.filter((id): id is string => typeof id === 'string') : []
+  } catch (error) {
+    console.warn('[settings] the rows already seen as new cannot be read:', error)
+    return []
+  }
+}
+
 /**
- * « Nouveau », on a row that came with the version named: outlined, so that it is not taken for « Modifié », and shown while that version runs. The next
- * one takes it away by itself, with nothing to remove here.
+ * « Nouveau », outlined, so that it is not taken for « Modifié ». `since` is the version the row was marked on: the mark is for the one that follows
+ * (`newMarkRuns`), and gone at the visit after the first one. A row drawn by a search, or in the fold while it is closed, was not visited.
  */
-export function NewMark({ version }: { version: string }) {
+export function NewMark({ id, since }: { id: string; since: string }) {
+  const { searching } = useContext(SearchingContext)
+  const [unseen] = useState(() => !readNewSeen().includes(id))
   const [running, setRunning] = useState<string | null>(null)
   useEffect(() => {
     let live = true
@@ -249,7 +265,18 @@ export function NewMark({ version }: { version: string }) {
       live = false
     }
   }, [])
-  if (running !== version) return null
+  const shown = unseen && running !== null && newMarkRuns(since, running)
+  useEffect(() => {
+    if (!shown || searching) return
+    const seen = readNewSeen()
+    if (seen.includes(id)) return
+    try {
+      window.localStorage.setItem(NEW_SEEN_KEY, JSON.stringify([...seen, id]))
+    } catch (error) {
+      console.warn('[settings] a row seen as new cannot be kept:', error)
+    }
+  }, [id, searching, shown])
+  if (!shown) return null
   return (
     <span className="pref-new">
       <Tag>{t('settings.nouveau')}</Tag>
@@ -280,7 +307,7 @@ export function KeyCaps({ keys, id }: { keys: readonly string[]; id?: string }) 
  * Drawn on the page and in its fold only (in a part drawn whole there too, the catalogue of « Fonctions en option »); a page drawn whole (a search,
  * « Réglages modifiés ») shows what the subpage holds instead.
  */
-export function SubpageEntry({ id, snapshot, summary, label, hint, newIn }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; newIn?: string }) {
+export function SubpageEntry({ id, snapshot, summary, label, hint, newSince }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; newSince?: string }) {
   const pass = useContext(FoldPassContext)
   const { open } = useContext(SubpageContext)
   if (pass !== 'page' && pass !== 'more' && pass !== 'whole') return null
@@ -291,7 +318,7 @@ export function SubpageEntry({ id, snapshot, summary, label, hint, newIn }: { id
       <button type="button" className="subpage-open" onClick={() => open(id)}>
         <span className="pref-label">
           {label ?? t(subpage.title)}
-          {newIn && <NewMark version={newIn} />}
+          {newSince && <NewMark id={id} since={newSince} />}
           <ChangedMark keys={subpage.keys} />
           {hint && <span className="pref-hint">{hint}</span>}
         </span>
@@ -606,7 +633,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newIn, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; newIn?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newSince, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; newSince?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -618,7 +645,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   const text = (
     <>
       {label}
-      {newIn && <NewMark version={newIn} />}
+      {newSince && <NewMark id={settingKey ?? label} since={newSince} />}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
       {reset}
@@ -645,7 +672,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            {newIn && <NewMark version={newIn} />}
+            {newSince && <NewMark id={settingKey ?? label} since={newSince} />}
             <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />

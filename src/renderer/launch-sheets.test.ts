@@ -78,7 +78,7 @@ describe('"Quitter cette page ?"', () => {
   it('asks the question, with the host in bold, « Rester sur la page » as the primary button and no key badge', () => {
     const markup = view()
     // The frame of every other sheet: an icon in its head, the buttons in its foot.
-    expect(markup).toMatch(/role="dialog"[^>]*data-sheet="leave"|data-sheet="leave"[^>]*role="dialog"/)
+    expect(markup).toMatch(/role="alertdialog"[^>]*data-sheet="leave"|data-sheet="leave"[^>]*role="alertdialog"/)
     expect(markup).toMatch(/<header class="lu-sheet-head"><span class="lu-gravity attention"><span class="lu-icon"/)
     expect(markup).toMatch(/<footer class="lu-sheet-foot[^>]*>.*Rester sur la page/)
     expect(markup).toContain(frenchSpaces('Quitter cette page ?'))

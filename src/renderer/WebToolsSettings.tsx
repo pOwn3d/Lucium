@@ -175,11 +175,11 @@ function WatchRow({ watch, update, all, now }: { watch: PageWatch; update: Props
   )
 }
 
-/** The battery saver (Outils et extensions): the one row left of the web tools, whose switches are lines of « Fonctions en option ». */
+/** « Performances » (Outils et extensions): saving energy, and how the pages are drawn. The switches of the web tools are lines of « Fonctions en option ». */
 export function WebToolsSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
   return (
-    <Group title={t('web-tools-settings.outils-web')} footnote={t('web-tools-settings.ces-outils-sont-facultatifs-tous-sont')}>
+    <Group title={t('web-tools-settings.performances')} footnote={t('web-tools-settings.ces-outils-sont-facultatifs-tous-sont')}>
       <Check
         settingKey="batterySaver"
         label={t('menu.mode-economie-de-batterie')}

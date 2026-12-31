@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// « Exceptions par site » (SiteExceptionsSettings.tsx): one field for the seven kinds of exception, each written in its own setting, and one list.
+// « Exceptions par site » (SiteExceptionsSettings.tsx): one field for the seven kinds of exception, each written in its own setting, and one group for each kind that
+// holds a site.
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -48,18 +49,32 @@ afterEach(() => {
 })
 
 describe('« Exceptions par site »', () => {
-  it('has one field and one group for every list of the subpage', async () => {
+  const titles = (root: HTMLElement) => [...page(root).querySelectorAll('.pref-section .pref-title')].map((title) => title.textContent)
+
+  it('is the field alone while no site is an exception', async () => {
     const root = await open()
     expect(page(root).querySelectorAll('input')).toHaveLength(1)
-    expect(page(root).querySelectorAll('.pref-section')).toHaveLength(1)
+    expect(titles(root)).toEqual(['Ajouter une exception'])
+    expect(field(root).placeholder).toBe('Par exemple banque.example')
     expect(EXCEPTION_KINDS.map((kind) => kind.key)).toEqual(subpageById('exceptions').keys)
-    expect(page(root).textContent).toContain('Aucun site')
+    // A link to any of the seven lists still lands somewhere.
+    for (const { key } of EXCEPTION_KINDS) expect(page(root).querySelector(`[data-setting~="${key}"]`), key).not.toBeNull()
   })
 
-  it.each(EXCEPTION_KINDS.map((kind) => [kind.key, kind] as const))('writes the site typed in %s when its exception is chosen, and says what it does', async (key, kind) => {
+  it('shows the kinds that hold a site, each with its title and its own note, whatever the menu says', async () => {
+    const root = await open({ popupExceptions: ['b.example'], safeBrowsingExceptions: ['c.example'], httpsOnlyExceptions: ['a.example'] })
+    expect(titles(root)).toEqual(['Ajouter une exception', t('blocking-settings.fenetres-autorisees'), t('privacy-settings.sites-ou-la-navigation-sure-ne-previent-pas'), t('privacy-settings.sites-autorises-en-http')])
+    expect([...page(root).querySelectorAll('.pref-section .pref-note')].map((note) => note.textContent)).toEqual([t('blocking-settings.ces-sites-peuvent-ouvrir-une-fenetre'), t('privacy-settings.un-site-de-la-liste-couvre-aussi-ses-sous'), t('privacy-settings.https-seul-liste-note')])
+  })
+
+  it.each(EXCEPTION_KINDS.map((kind) => [kind.key, kind] as const))('gives %s its note', async (key, kind) => {
+    const root = await open({ [key]: ['a.example'] })
+    expect(page(root).querySelector(`.pref-section[data-setting="${key}"] .pref-note`)!.textContent).toBe(t(kind.note))
+  })
+
+  it.each(EXCEPTION_KINDS.map((kind) => [kind.key, kind] as const))('writes the site typed in %s when its exception is chosen', async (key, kind) => {
     const root = await open({ [key]: ['ancien.example'] })
     if (key !== 'blockExceptions') await choose(root, t(kind.name))
-    expect(page(root).querySelector('.exception-note')!.textContent).toBe(t(kind.note))
     type(field(root), 'https://www.nouveau.example/page')
     await settle()
     await click(button(page(root), 'Ajouter'))
@@ -88,13 +103,13 @@ describe('« Exceptions par site »', () => {
     expect(new Set([BLOCK_EXCEPTIONS_MAX, FINGERPRINT_EXCEPTIONS_MAX, HTTPS_ONLY_EXCEPTIONS_MAX, THIRD_PARTY_COOKIE_EXCEPTIONS_MAX]).size).toBe(1)
   })
 
-  it('lists the exceptions of one site together, each with its own « Retirer », which takes that one out', async () => {
+  it('gives each site its own « Retirer », which takes it out of that kind only', async () => {
     const root = await open({ blockExceptions: ['b.example', 'a.example'], httpsOnlyExceptions: ['a.example'] })
     const rows = [...page(root).querySelectorAll('.pref-row[data-setting]')]
-    expect(rows.map((row) => [row.querySelector('code')!.textContent, row.getAttribute('data-setting')])).toEqual([['a.example', 'blockExceptions'], ['a.example', 'httpsOnlyExceptions'], ['b.example', 'blockExceptions']])
+    expect(rows.map((row) => [row.querySelector('code')!.textContent, row.getAttribute('data-setting')])).toEqual([['b.example', 'blockExceptions'], ['a.example', 'blockExceptions'], ['a.example', 'httpsOnlyExceptions']])
     const removers = rows.map((row) => row.querySelector('button')!)
     expect(new Set(removers.map((one) => one.getAttribute('aria-label'))).size).toBe(3)
-    await click(removers[1]!)
+    await click(removers[2]!)
     expect(patches()).toEqual([{ httpsOnlyExceptions: [] }])
   })
 
@@ -103,7 +118,7 @@ describe('« Exceptions par site »', () => {
     const group = root.querySelector<HTMLElement>('main .pref-section[data-setting="popupExceptions"]')!
     expect(group.hidden).toBe(false)
     expect(group.querySelector('.pref-title')!.textContent).toBe(t('blocking-settings.fenetres-autorisees'))
-    expect(page(root).querySelector('.exception-note')).toBeNull()
+    expect(page(root).querySelector('input')).toBeNull()
   })
 })
 
