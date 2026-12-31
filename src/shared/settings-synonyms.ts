@@ -30,6 +30,8 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   archive: ['autoArchiveHours', 'suggestArchive'],
   archiver: ['autoArchiveHours', 'littleArcArchiveHours'],
   backup: ['autoBackup', 'autoBackupMinutes', 'autoBackupKeep'],
+  bandeau: ['blockCookieBanners'],
+  bandeaux: ['blockCookieBanners'],
   bang: ['searchBangs'],
   banniere: ['blockCookieBanners'],
   // The sidebar docked to a column of icons is chosen window by window (right click on the sidebar, ⌃⌘S): the row of the side of new windows tells how.

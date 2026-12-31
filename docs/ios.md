@@ -548,7 +548,7 @@ C'est une étape de préparation d'une build, **sur le Mac du mainteneur** : l'a
 
 ### 6.4 YouTube, bandeaux de cookies et scriptlets : le garde de page (fait)
 
-Écrit par la carte « YouTube et bannières de cookies ». Ce qui est dit « prouvé » l'est par Vitest, `swift test` ou XCTest sur simulateur (§11) ; le dernier alinéa dit ce qui ne l'est pas.
+Écrit par la carte « YouTube et bandeaux de cookies ». Ce qui est dit « prouvé » l'est par Vitest, `swift test` ou XCTest sur simulateur (§11) ; le dernier alinéa dit ce qui ne l'est pas.
 
 **Ce que c'est.** Un **garde de page** : du code qui tourne dans la page, dans son monde principal, avant ses propres scripts (`WKUserScript`, `atDocumentStart`, page principale seulement). Trois entrées, un seul mécanisme :
 
@@ -1064,7 +1064,7 @@ Les tests ne se lancent pas à plusieurs sur une charge artificielle : `xcodebui
 
 **Mutations de la preuve sur simulateur** (la liste d'essai est reconvertie avec la faute, le test de WebKit échoue) : pas de bouclier ; blocages `$important` avant les exceptions ; exceptions de masquage ignorées ; `$generichide` qui arrête tout le masquage ; drapeau `third-party` perdu ; exception de page limitée aux chargements de document ; `domain=` ignoré. **Mutations du code de l'application** : listes d'un ancien exemplaire gardées dans le magasin ; listes recompilées à chaque lancement ; une liste en échec qui emporte les autres ; vues sans les listes ; registre illisible non signalé ; texte de la licence absent de l'application ; seul le masquage rendu au lieu des deux fichiers ; et, dans `LuciumKit` : sources `http` acceptées, schéma inconnu accepté, nom de liste sans l'empreinte du contenu, licence absente acceptée.
 
-**Garde de page (carte « YouTube et bannières de cookies »)** : chaque garde a sa mutation, appliquée puis retirée, et le test échoue.
+**Garde de page (carte « YouTube et bandeaux de cookies »)** : chaque garde a sa mutation, appliquée puis retirée, et le test échoue.
 
 | Garde | Mutation | Test qui échoue |
 |---|---|---|
