@@ -25,6 +25,7 @@ win.setTimeout = function setTimeout(fn, ms) { win.__timeouts.push([fn, ms]); re
 win.setInterval = function setInterval(fn, ms) { win.__intervals.push([fn, ms]); return win.__intervals.length };
 win.__reply = null;
 win.fetch = function fetch(input) { const address = typeof input === 'string' ? input : input.url; win.__fetched.push(address); return win.__reply ? win.__reply(address) : Promise.resolve({ native: true }) };
+win.Request = class Request { #url; constructor(url) { this.#url = url } get url() { return this.#url } };
 win.Response = class Response { constructor(body, init) { this.body = body; this.init = init } json() { return Promise.resolve(this.body === '' ? { ads: [1], keep: 1 } : JSON.parse(this.body)) } text() { return Promise.resolve(this.body) } };
 win.XMLHttpRequest = class XMLHttpRequest { open(method, url) { this.__url = url } get responseText() { return this.__body } get response() { return this.responseType === 'json' ? JSON.parse(this.__body) : this.__body } };
 win.open = function open(url) { win.__opened.push(url); return { native: true } };
@@ -281,15 +282,34 @@ describe('the scriptlets', () => {
     expect(page.logs.warn).toEqual([])
   })
 
-  it('the YouTube rules: a player response loses its ad entries, a JSON that is not one is left alone (fictive data, no network)', async () => {
-    const page = world()
-    page.run({ scriptlets: YOUTUBE_SCRIPTLETS.map((c) => ({ id: c.id, args: [...c.args] })) })
-    const player = page.eval<Record<string, unknown>>(
-      `JSON.parse('{"videoDetails":{"title":"t"},"adPlacements":[{"x":1}],"playerAds":[{"y":1}],"adSlots":[{"z":1}],"streamingData":{"formats":[]}}')`
-    )
-    expect(player).toEqual({ videoDetails: { title: 't' }, streamingData: { formats: [] } })
-    const otherJson = page.eval<Record<string, unknown>>(`JSON.parse('{"adPlacements":[{"x":1}],"items":[]}')`)
-    expect(otherJson).toEqual({ adPlacements: [{ x: 1 }], items: [] })
+  // YouTube looks for a blocker by reading answers it wrote itself and comparing them with what it expects: through `JSON.parse`, through a Response it
+  // built, and through a request whose address it disguised as the player's. A rule that changes one of them stops the playback (LUC-1157).
+  describe('the YouTube rules leave alone what the page made to look for a blocker (fictive data, no network)', () => {
+    const BAIT = '{"videoDetails":{"title":"t"},"adPlacements":[{"x":1}],"playerAds":[{"y":1}],"adSlots":[{"z":1}],"playerResponse":{"adPlacements":[1],"playerAds":[1]}}'
+    const guarded = (): World => {
+      const page = world()
+      page.run({ scriptlets: YOUTUBE_SCRIPTLETS.map((c) => ({ id: c.id, args: [...c.args] })) })
+      return page
+    }
+
+    it('JSON.parse of a text that looks like a player answer', () => {
+      expect(guarded().eval(`JSON.parse('${BAIT}')`)).toEqual(JSON.parse(BAIT))
+    })
+
+    it('json() and text() of a Response the page built', async () => {
+      const page = guarded()
+      expect(await page.eval<Promise<unknown>>(`new Response('${BAIT}').json()`)).toEqual(JSON.parse(BAIT))
+      expect(await page.eval<Promise<unknown>>(`new Response('${BAIT}').text()`)).toBe(BAIT)
+    })
+
+    it('a request whose `url` the page redefined: its real address is the one that counts', async () => {
+      const page = guarded()
+      page.eval(`__reply = () => Promise.resolve(new Response('${BAIT}'))`)
+      page.eval(`__disguised = new Request('data:application/json,x'); Object.defineProperty(__disguised, 'url', { get: () => 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false' })`)
+      expect(await page.eval<Promise<unknown>>(`fetch(__disguised).then((r) => r.json())`)).toEqual(JSON.parse(BAIT))
+      // The witness: a real request to the player is still cleaned, given as a Request.
+      expect(await page.eval<Promise<unknown>>(`fetch(new Request('https://www.youtube.com/youtubei/v1/player')).then((r) => r.json())`)).not.toHaveProperty('adPlacements')
+    })
   })
 
   describe('prune-response: the answers of the player, through fetch and XHR (fictive answers, no network)', () => {
@@ -316,6 +336,15 @@ describe('the scriptlets', () => {
       answering(page, ADS)
       const value = await page.eval<Promise<unknown>>(`fetch('https://m.youtube.com/youtubei/v1/next').then((r) => r.json())`)
       expect(value).toEqual(PRUNED)
+    })
+
+    it('every host of youtube.com is covered (YouTube Music too), since nothing else removes the entries there', async () => {
+      const page = world()
+      page.run({ scriptlets: rule })
+      answering(page, ADS)
+      for (const host of ['www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'tv.youtube.com', 'youtube.com']) {
+        expect(await page.eval<Promise<unknown>>(`fetch('https://${host}/youtubei/v1/player').then((r) => r.json())`), host).toEqual(PRUNED)
+      }
     })
 
     it('an answer with no ad entry is returned as it was, byte for byte (nothing is re-serialised)', async () => {
@@ -348,7 +377,7 @@ describe('the scriptlets', () => {
       const page = world()
       page.run({ scriptlets: rule })
       answering(page, ADS)
-      for (const address of ['https://news.test/youtubei/v1/player', 'https://www.youtube.com/api/stats/qoe', 'https://evilyoutube.com/watch', 'https://www.youtube.com/watch_fragments']) {
+      for (const address of ['https://news.test/youtubei/v1/player', 'https://youtube.com.evil.test/youtubei/v1/player', 'https://www.youtube.com/api/stats/qoe', 'https://evilyoutube.com/watch', 'https://www.youtube.com/watch_fragments']) {
         expect(await page.eval<Promise<string>>(`fetch('${address}').then((r) => r.text())`), address).toBe(ADS)
       }
     })
