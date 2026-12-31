@@ -491,19 +491,17 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await openSiteSections((script) => evaluate(ui, script))
     const readableRow = `[...document.querySelectorAll('.scc-setting')].find((row) => row.textContent.includes('Contraste de la page'))`
     check('a11y dark: the control centre has a row « Contraste de la page » for the site, with the default it follows', await waitFor(async () => (await evaluate<string>(ui, `${readableRow}?.textContent ?? ''`)).includes('Par défaut · Sombre'), 4000))
-    // The row picks the next mode from the state it shows: each click waits for the row to show the mode of the click before (the panel is told by the main
-    // process a moment after the setting changes, and a click before the new state reached it would pick the same mode again).
-    const rowSays = (mode: string) => waitFor(async () => (await evaluate<string>(ui, `${readableRow}?.querySelector('.scc-setting-text > span')?.textContent ?? ''`)) === mode, 4000)
+    // The row holds a drop-down (ui/Select.tsx): a mode is chosen in its list, and the list is then waited to show it (the panel is told by the main process
+    // a moment after the setting changes).
+    const readableList = '.scc-contrast [role="combobox"]'
+    const rowSays = (mode: string) => waitFor(async () => (await evaluate<string>(ui, `document.querySelector(${JSON.stringify(readableList)})?.querySelector('.lu-select-value')?.textContent ?? ''`)) === mode, 4000)
+    const chooseForSite = async (value: string) => (await evaluate<string>(ui, chooseInDropDown(readableList, value))) === 'ok'
     // What the panel and the page say, for the details of the checks below.
-    const readableFacts = async () => JSON.stringify({ mode: settings().siteReadableMode, scheme: await schemeOf(light), panel: browser.currentPanel(), row: await evaluate<string>(ui, `${readableRow}?.textContent ?? null`) })
-    await evaluate(ui, `${readableRow}?.click()`)
-    check('a11y dark: …a click gives the site Sombre of its own', (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'dark', 4000)) && (await rowSays('Sombre')), await readableFacts())
-    await evaluate(ui, `${readableRow}?.click()`)
-    check('a11y dark: …the next one gives it Clair, and a light page is then left as it is', (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'light', 4000)) && (await rowSays('Clair')) && (await waitFor(async () => !(await isRecoloured(light)), 6000)), await readableFacts())
-    await evaluate(ui, `${readableRow}?.click()`)
-    check('a11y dark: …then Original, which leaves the page as it is', (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'original', 4000)) && (await rowSays('Original')) && (await waitFor(async () => !(await isRecoloured(light)), 6000)), await readableFacts())
-    await evaluate(ui, `${readableRow}?.click()`)
-    check('a11y dark: …then back to the default: the site is recoloured again', (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === undefined, 4000)) && (await rowSays('Par défaut · Sombre')) && (await waitFor(async () => await isRecoloured(light), 6000)), await readableFacts())
+    const readableFacts = async () => JSON.stringify({ mode: settings().siteReadableMode, scheme: await schemeOf(light), panel: browser.currentPanel(), row: await evaluate<string>(ui, `${readableRow}?.textContent ?? null`), value: await evaluate<string | null>(ui, dropDownValueOf(readableList)) })
+    check('a11y dark: …choosing Sombre in its list gives the site Sombre of its own', (await chooseForSite('dark')) && (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'dark', 4000)) && (await rowSays('Sombre')), await readableFacts())
+    check('a11y dark: …choosing Clair gives it Clair, and a light page is then left as it is', (await chooseForSite('light')) && (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'light', 4000)) && (await rowSays('Clair')) && (await waitFor(async () => !(await isRecoloured(light)), 6000)), await readableFacts())
+    check('a11y dark: …then Original, which leaves the page as it is', (await chooseForSite('original')) && (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === 'original', 4000)) && (await rowSays('Original')) && (await waitFor(async () => !(await isRecoloured(light)), 6000)), await readableFacts())
+    check('a11y dark: …then back to the default: the site is recoloured again', (await chooseForSite('')) && (await waitFor(() => settings().siteReadableMode['127.0.0.1'] === undefined, 4000)) && (await rowSays('Par défaut · Sombre')) && (await waitFor(async () => await isRecoloured(light), 6000)), await readableFacts())
     browser.closeOverlay()
     patch({ siteReadableMode: {} })
 
