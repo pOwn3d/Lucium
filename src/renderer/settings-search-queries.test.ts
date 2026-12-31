@@ -91,7 +91,7 @@ const ANALYSIS_QUERIES: readonly QueryCase[] = [
   { query: 'rouvrir les onglets', first: ['restoreWindows'] },
   { query: 'caméra', first: ['sitePermissions'] },
   { query: 'barre latérale à droite', first: ['sidebarRight'] },
-  { query: 'confidentialité', first: ['blockAds'] },
+  { query: 'confidentialité', first: ['blockAds', 'sendGpc'] },
   { query: 'sauvegarde', first: ['autoBackup', 'exportData'] },
   { query: 'mise à jour', first: ['autoUpdate'] },
   { query: 'traqueurs', first: ['blockAds'] },

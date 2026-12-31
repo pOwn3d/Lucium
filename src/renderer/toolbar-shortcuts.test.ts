@@ -63,7 +63,7 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.get('Suivant')).toEqual(['⌘', ']'])
     expect(tips.get('Actualiser')).toEqual(['⌘', 'R'])
     expect(tips.get('Copier l’adresse')).toEqual(['⇧', '⌘', 'C'])
-    expect(tips.get('Infos et protection du site')).toEqual(['⇧', '⌘', 'I'])
+    expect(tips.get('Infos et réglages du site')).toEqual(['⇧', '⌘', 'I'])
   })
 
   it('follow a shortcut changed in the Settings, and show none for a command left without one', () => {
@@ -73,7 +73,7 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.get('Copier l’adresse')).toBeUndefined()
     expect(tips.has('Copier l’adresse')).toBe(true)
     expect(tips.get('Afficher la barre latérale')).toEqual(['⇧', '⌘', 'L'])
-    expect(tips.get('Infos et protection du site')).toEqual(['⌥', '⌘', 'Y'])
+    expect(tips.get('Infos et réglages du site')).toEqual(['⌥', '⌘', 'Y'])
     // A command that was not touched keeps its own.
     expect(tips.get('Suivant')).toEqual(['⌘', ']'])
   })
@@ -138,7 +138,7 @@ describe('the buttons of the bar (design handoff § 6.1)', () => {
     for (const platform of ['darwin', 'linux']) {
       const markup = windowOf({ notes: true, notesListButton: true, translateLocal: true }, platform).markup
       for (const text of ['Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Traduction de la page', 'Ajouter une vue scindée']) expect(label(markup, text), `${platform}: ${text}`).toBe(false)
-      for (const text of ['Extensions', 'Infos et protection du site']) expect(label(markup, text), `${platform}: ${text}`).toBe(true)
+      for (const text of ['Extensions', 'Infos et réglages du site']) expect(label(markup, text), `${platform}: ${text}`).toBe(true)
     }
   })
 

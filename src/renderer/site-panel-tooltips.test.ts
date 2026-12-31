@@ -88,10 +88,10 @@ describe('the lines of the site panel whose name is written', () => {
     expect(attribute(forget[0]!, 'aria-label')).toContain(t('site-panel.oublier'))
   })
 
-  it('keep a tooltip that says more than the line: what the readable mode row does at a click, the name of an icon', () => {
+  it('keep a tooltip that says more than the line: what the chosen readable mode does, the name of an icon', () => {
     const buttons = buttonsOf(panel())
-    const readable = buttons.find((button) => button.text.startsWith(t('site-panel.contraste-de-la-page')))
-    expect(attribute(readable!, 'title') ?? '').toMatch(/^Contraste de la page pour ce site/)
+    // The readable mode is a row with a list: its tooltip says what the chosen mode does.
+    expect(panel()).toMatch(/<div class="scc-setting" title="Contraste de la page pour ce site[^"]+"/)
     const edit = buttons.find((button) => attribute(button, 'aria-label') === t('site-panel.modifier-name', { name: boost.name }))
     expect(attribute(edit!, 'title'), 'the pencil of a Tweak is an icon: its tooltip is its name').toBe(t('site-panel.modifier-name', { name: boost.name }))
   })

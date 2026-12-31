@@ -652,7 +652,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   if (paragraphsOf(more).length > 0)
     return (
       <>
-        <div className="pref-row pref-check pref-check-split" {...attributes}>
+        <div className={`pref-row pref-check pref-check-split${sub ? ' pref-sub' : ''}`} {...attributes}>
           {icon}
           <div className="pref-label">
             <label htmlFor={id} id={`${id}-name`}>

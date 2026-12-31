@@ -19,3 +19,7 @@
 - **Réglages › Clavier et souris** : ⌥⌘P (dessin ou passage, pendant un partage annoté) a son interrupteur, gardé d’un lancement à l’autre (macOS).
 - **Annotation et partage** : le choix en cours est marqué d’une coche ; « Tout effacer » répond à ⇧⌥⌘⌫ dans les deux ; la fenêtre partagée n’est plus nommée deux fois.
 - **Textes** : un seul nom pour l’onglet utilisé juste avant (⌃⇥), les boutons d’actualisation, la partie visible d’une capture et le Chrome Web Store ; « Activé » et « Désactivé » partout ; un seul onglet muet est dit au singulier.
+- **Infos du site** : le contraste de la page se choisit dans une liste, et le bouton a un seul nom, « Infos et réglages du site ».
+- **Effacer certains sites en partant** : interrupteur coupé, la liste et les options qui en dépendent sont grisées et en retrait.
+- **Vérification de sécurité** : la ligne du moteur propose « Rechercher les mises à jour ».
+- **Textes** : un seul nom pour le signal de confidentialité (GPC).
