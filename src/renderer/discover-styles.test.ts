@@ -42,7 +42,9 @@ describe('the pairs of colours the panel relies on', () => {
   })
 
   it('are the ones the sheet draws: the header has no gradient behind it, the status is `text`, the contour is `text-3`', () => {
-    expect(rule('.dv-head')?.body).not.toMatch(/gradient/)
+    // The accent is a thin line under the header, not its ground: a saturated band tires the eye in the dark scheme.
+    expect(rule('.dv-head')?.body).toContain('background: var(--surface)')
+    expect(rule('.dv-body')?.body).toContain('border-top: 1px solid var(--accent)')
     expect(rule('.dv-status')?.body).toContain('color: var(--text)')
     expect(rule('.dv-chips .dv-label')?.body).toContain('color: var(--text)')
     expect(rule('.dv .tk-field')?.body).toContain('var(--text-3)')

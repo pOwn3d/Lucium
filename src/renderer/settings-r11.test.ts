@@ -13,6 +13,7 @@ import { GuardSettings } from './GuardSettings'
 import { eraseFailureText } from '@shared/history-scope'
 import { PrivacyExtraSettings } from './PrivacyExtraSettings'
 import { PrivacySettings } from './PrivacySettings'
+import { SiteExceptionsSettings } from './SiteExceptionsSettings'
 import { ProxyEditor } from './ProxyEditor'
 import { SYSTEM_PROXY } from '@shared/proxy'
 import { Choice } from './settings-parts'
@@ -108,7 +109,7 @@ describe('Settings › Vie privée et sécurité › Plus de réglages › Scrip
 
 describe('Settings › Vie privée et sécurité › Exceptions par site › Sites sans blocage', () => {
   it('says that these sites also lose the fingerprint protection, which reads the same list', () => {
-    const markup = render({ blockExceptions: ['exemple.org'] })
+    const markup = renderToStaticMarkup(createElement(SiteExceptionsSettings, { snapshot: snapshotWith({ blockExceptions: ['exemple.org'] }), update: () => undefined }))
     expect(markup).toContain('la protection contre l’empreinte numérique est aussi désactivée')
   })
 })

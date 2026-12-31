@@ -545,7 +545,7 @@ describe('the letters of the keys, in the bar', () => {
   })
 
   it('is read from the state the main process sends, for the tools and for the two ways to clear', () => {
-    expect(script).toContain('letterKeysOf(TOOL_LETTER[tool], state.letterKeys)')
+    expect(script).toContain('letterKeysOf(pageToolLetter(tool, getLanguage()), state.letterKeys)')
     expect(script).toContain('clearKeys(state.letterKeys)')
   })
 })
@@ -592,6 +592,15 @@ describe('the popovers and the tooltips', () => {
     expect(press('O', 'shapes').done).toEqual([{ tool: 'ellipse' }, 'close'])
     expect(press('e', 'options').done).toEqual(['clear', 'close'])
     expect(press('Backspace', 'options', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+  })
+
+  // Guard: the letters follow the language of the interface, as the bar names them: L is the diamond in French and the line in English.
+  it('takes the letters of the language on screen', () => {
+    expect(press('l', 'shapes').done).toEqual([{ tool: 'diamond' }, 'close'])
+    expect(press('f', 'shapes').done).toEqual([{ tool: 'arrow' }, 'close'])
+    setLanguage('en')
+    expect(press('l', 'shapes').done).toEqual([{ tool: 'line' }, 'close'])
+    expect(press('f', 'shapes')).toEqual({ taken: false, done: [] })
   })
 
   it('clears every page from the options with the offer to undo, not by closing them', async () => {

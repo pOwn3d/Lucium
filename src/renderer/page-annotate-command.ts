@@ -8,10 +8,10 @@
 import './styles.css'
 import './settings.css'
 import './forced-colors.css'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
 import { languageFromAddress } from './document-language'
 import type { BarPopover, LaserStyle, PageAnnotateApi, PageAnnotateState, PageBrush, PageColor, PageEdit, PageNote, PageTool } from '@shared/page-annotate'
-import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_COLORS, PAGE_SHAPES, isPageShape, barHue } from '@shared/page-annotate'
+import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_COLORS, PAGE_SHAPES, isPageShape, barHue, pageToolLetter } from '@shared/page-annotate'
 import { DRAW_WIDTHS, type DrawWidth } from '@shared/window-share-draw'
 import { TOOLTIP } from '@shared/ipc'
 import type { AutoClear } from '@shared/annotate-auto-clear'
@@ -43,7 +43,7 @@ const stop = $<HTMLButtonElement>('page-annotate-stop')
 /** The state the main process holds. The window only shows it and asks for changes. */
 let state: PageAnnotateState = { on: false, mode: 'draw', brush: DEFAULT_PAGE_BRUSH, note: null, laser: DEFAULT_LASER_STYLE, layout: 'row', hint: false, hue: DEFAULT_BAR_HUE, autoClear: 0, edge: 'top', letterKeys: true }
 
-/** The icons of the tools (24 px grid, thin strokes), and the letter of each shortcut. */
+/** The icons of the tools (24 px grid, thin strokes). */
 const TOOL_ICON: Record<PageTool, string> = {
   pen: 'M4 20l4-1L19 8l-3-3L5 16z',
   highlighter: 'M4 20h16M7 16l8-8 3 3-8 8H7z',
@@ -56,8 +56,6 @@ const TOOL_ICON: Record<PageTool, string> = {
   laser: 'M5 19l7-7M14 6a2 2 0 1 1 0 4a2 2 0 1 1 0-4',
   pointer: 'M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M12 9v6M9 12h6'
 }
-/** The letter of each shortcut of a tool. The eraser has none. */
-const TOOL_LETTER: Partial<Record<PageTool, string>> = { pen: 'P', highlighter: 'H', rectangle: 'R', diamond: 'D', ellipse: 'O', arrow: 'A', line: 'L', laser: 'K', pointer: 'Q' }
 
 const TOOL_LABEL: Record<PageTool, () => string> = {
   pen: () => t('page-annotate.outil-crayon'),
@@ -170,7 +168,7 @@ function buildTips(): void {
 
 /** The button of a tool: its icon; its name and key are its tooltip. */
 function nameTool(button: HTMLButtonElement, tool: PageTool): void {
-  setTip(button, TOOL_LABEL[tool](), letterKeysOf(TOOL_LETTER[tool], state.letterKeys))
+  setTip(button, TOOL_LABEL[tool](), letterKeysOf(pageToolLetter(tool, getLanguage()), state.letterKeys))
   button.setAttribute('aria-label', TOOL_LABEL[tool]())
   button.replaceChildren(strokedIcon(document, TOOL_ICON[tool]))
 }
@@ -283,7 +281,7 @@ function renderPopover(kind: BarPopover): void {
   box.replaceChildren()
   if (kind === 'shapes') {
     for (const shape of PAGE_SHAPES) {
-      const item = menuItem(TOOL_LABEL[shape](), letterKeysOf(TOOL_LETTER[shape], state.letterKeys), () => {
+      const item = menuItem(TOOL_LABEL[shape](), letterKeysOf(pageToolLetter(shape, getLanguage()), state.letterKeys), () => {
         choose({ tool: shape })
         closePopover()
       })

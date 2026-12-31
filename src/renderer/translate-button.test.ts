@@ -152,7 +152,7 @@ describe('the lists of Réglages › Traduction locale', () => {
   it('list each language and each site with « Retirer », which takes that one out', () => {
     const patches: unknown[] = []
     const elements = elementsOf(createElement(AutoTranslateLists, { settings: { translateAlways: ['en', 'de'], translateNeverSites: ['news.example', 'other.example'] }, update: (patch) => void patches.push(patch) }))
-    const removers = elements.filter((element) => element.props['className'] === 'link-button')
+    const removers = elements.filter((element) => element.props['className'] === 'link-button remove')
     expect(removers.map((element) => element.props['aria-label'])).toEqual(['Retirer Toujours traduire l’anglais', 'Retirer Toujours traduire l’allemand', 'Retirer news.example', 'Retirer other.example'])
     ;(removers[0]!.props['onClick'] as () => void)()
     ;(removers[3]!.props['onClick'] as () => void)()

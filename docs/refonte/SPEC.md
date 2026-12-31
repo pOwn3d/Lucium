@@ -301,7 +301,7 @@ Rayon 10, rembourrage 10 px 12 px, texte 13 px `--texte`. Les trois niveaux sont
 
 ### 5.5 Barre du bas
 Rangée 1, l'espace :
-- Bouton du nom de l'espace : flexible, 32 px, rayon 8, fond `--espace-plein` à 24 %, tuile 24 px `--espace-plein` avec l'icône de l'espace en `--sur-espace-plein`, nom 13/600, `chevron`. Ouvre la liste des espaces (popover-menu : icône 16 px de l'espace, nom, pastille de sa couleur, raccourci ⌃n, coche sur l'actif, puis « Nouvel espace… », « Gérer les espaces… »).
+- Bouton du nom de l'espace : flexible, 32 px, rayon 8, fond `--espace-plein` à 24 %, tuile 24 px `--espace-plein` avec l'icône de l'espace en `--sur-espace-plein`, nom 13/600, `chevron`. Ouvre la liste des espaces (popover-menu : icône 16 px de l'espace (pastille de sa couleur s'il n'en a pas), nom, raccourci ⌃n, coche sur l'actif, puis « Nouvel espace… », « Gérer les espaces… »).
 - À droite : un point par espace (8 px, couleur `--espace-glyphe` de chaque espace), cible 14 × 28 px ; le point actif est une capsule de 18 × 8 en `--espace-plein`. Au-delà de **6 espaces**, les points sont remplacés par un compteur « 1 / 10 » qui ouvre la même liste.
 - Balayage à deux doigts, ⌃1…9 et ⌥⌘←/→ inchangés.
 

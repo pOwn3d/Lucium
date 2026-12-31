@@ -90,7 +90,7 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
         )}
         {hosts.map((host) => (
           <Row key={host} label={<code>{host}</code>}>
-            <button className="link-button" onClick={() => update({ sleepExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+            <button className="link-button remove" onClick={() => update({ sleepExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
               {t('settings.retirer')}
             </button>
           </Row>
@@ -220,7 +220,7 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
               <code>{host}</code>
             </div>
             <div className="pref-control">
-              <button className="link-button" onClick={() => update({ videoPillHiddenSites: settings.videoPillHiddenSites.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+              <button className="link-button remove" onClick={() => update({ videoPillHiddenSites: settings.videoPillHiddenSites.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
                 {t('settings.retirer')}
               </button>
             </div>

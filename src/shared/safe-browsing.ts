@@ -7,16 +7,13 @@
 // a list names hosts, and widening a name to its parents would flag every site of a hosting service). Never an internal page (`lucium:`, `file:`,
 // `about:`), a name of the local network, or an address with a port on `localhost`.
 
-import { BLOCK_EXCEPTIONS_MAX, isBlockingExempt, cleanBlockExceptions } from './blocker'
+import { isBlockingExempt, cleanBlockExceptions } from './blocker'
 import type { Settings } from './model'
 import { hasLocalOnlySuffix } from './url'
 
 export type SafeCategory = 'phishing' | 'malware'
 
-/** The sites where the warning is never shown: more than anyone writes by hand, and a bound for a hand-edited file. */
-export const SAFE_BROWSING_EXCEPTIONS_MAX = BLOCK_EXCEPTIONS_MAX
-
-/** The sites of the list as a saved file or a message may carry them: valid hosts, each once, at most `SAFE_BROWSING_EXCEPTIONS_MAX`. */
+/** The sites of the list as a saved file or a message may carry them: valid hosts, each once, at most `BLOCK_EXCEPTIONS_MAX`. */
 export const cleanSafeBrowsingExceptions = (raw: unknown): string[] => cleanBlockExceptions(raw)
 
 /** What a verdict needs to look a host up: the two lists (each is a `has`), kept apart so that the page can say which kind of danger it is. */

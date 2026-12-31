@@ -15,7 +15,7 @@
 - **Translation, Synchronization, Report a problem**: a failure says what to do (“Try again”, Settings, the details).
 - **Translate a text**: the lists and the box have the drawing of Lucium, and the text its size.
 - **What’s new**: the sheet no longer opens when a version has no notes.
-- **Settings**: “Restore” always stands beside “Changed”; the choices have one drawing; the sections of “More settings” fold; “New” goes after the first visit; the synchronization rows say their state; the notes of the shortcuts are behind an ⓘ; the cost filters stand apart.
+- **Settings**: “Restore” always stands beside “Changed”; the choices have one drawing; the sections of “More settings” fold; “New” lasts for one version; the synchronization rows say their state; the notes of the shortcuts are behind an ⓘ; the cost filters stand apart.
 - **Settings › Keyboard and mouse**: ⌥⌘P (drawing or passing clicks, during an annotated share) has its switch, kept from one launch to the next (macOS).
 - **Annotation and sharing**: the current choice has a check mark; “Clear all” answers ⇧⌥⌘⌫ in both; the shared window is no longer named twice.
 - **Texts**: one name for the tab used just before (⌃⇥), the reload buttons, the visible part of a capture and the Chrome Web Store; a single tab that does not answer is said in the singular.

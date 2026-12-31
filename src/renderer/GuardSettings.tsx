@@ -2,26 +2,14 @@
 // resources, $removeparam, $csp) and the fingerprint protection with the sites it leaves alone. Each switch is real: off, nothing is added to a
 // page and nothing runs for it. Rendered by the Advanced pane (SettingsWindow.tsx) before "À propos".
 
-import { useId, useState } from 'react'
-import { fieldError } from './field-error'
-import { blockerIsOn, checkBlockException } from '@shared/blocker'
-import { FINGERPRINT_EXCEPTIONS_MAX } from '@shared/fingerprint'
+import { blockerIsOn } from '@shared/blocker'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Check, Group, SubpageEntry } from './settings-parts'
 import { t } from '@shared/i18n'
 
 export function GuardSettings({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
   const { settings } = snapshot.state
-  const exceptions = settings.fingerprintExceptions
-  const [draft, setDraft] = useState('')
-  const verdict = draft.trim() === '' ? null : exceptions.length >= FINGERPRINT_EXCEPTIONS_MAX ? { error: t('guard-settings.la-liste-est-pleine') } : checkBlockException(draft, exceptions)
-  const error = fieldError(useId(), verdict !== null && 'error' in verdict)
-  const add = () => {
-    if (!verdict || !('host' in verdict)) return
-    update({ fingerprintExceptions: [...exceptions, verdict.host] })
-    setDraft('')
-  }
   const blocking = blockerIsOn(settings)
   return (
     <>
@@ -84,43 +72,6 @@ export function GuardSettings({ snapshot, update }: { snapshot: UiSnapshot; upda
           onChange={(roundedWindowFullscreen) => update({ roundedWindowFullscreen })}
         />
       </Group>
-
-      <Subpage id="exceptions">
-      <Group keys={['fingerprintExceptions']} title={t('guard-settings.sites-sans-protection-contre-l-empreinte')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')} more={t('guard-settings.un-site-de-la-liste-couvre-aussi-ses-sous-domaines')}>
-        {exceptions.length === 0 && <Row label={<span className="muted">{t('settings.aucun-site')}</span>} />}
-        {exceptions.map((host) => (
-          <div key={host} className="pref-row">
-            <div className="pref-label">
-              <code>{host}</code>
-            </div>
-            <div className="pref-control">
-              <button className="link-button" onClick={() => update({ fingerprintExceptions: exceptions.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
-                {t('settings.retirer')}
-              </button>
-            </div>
-          </div>
-        ))}
-        <div className="pref-row pref-form">
-          <input
-            className="field"
-            placeholder={t('settings.exemple-org')}
-            aria-label={t('guard-settings.site-a-exclure-de-la-protection-contre-l')}
-            {...error.field}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && add()}
-          />
-          <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
-            {t('settings.ajouter')}
-          </button>
-        </div>
-        {verdict && 'error' in verdict && (
-          <div className="pref-row pref-message pref-error" {...error.message}>
-            {verdict.error}
-          </div>
-        )}
-      </Group>
-      </Subpage>
     </>
   )
 }

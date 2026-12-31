@@ -1,61 +1,15 @@
 // The privacy options borrowed from other browsers (Settings › Protection): HTTPS first, Global Privacy Control, tracking
 // parameters in the addresses and in the copied links. HTTPS first is on for a new profile, the others are off.
 
-import { useId, useState } from 'react'
-import { checkBlockException } from '@shared/blocker'
-import { HTTPS_ONLY_EXCEPTIONS_MAX, THIRD_PARTY_COOKIE_EXCEPTIONS_MAX, trackingParamList } from '@shared/privacy'
-import { SAFE_BROWSING_EXCEPTIONS_MAX } from '@shared/safe-browsing'
-import { fieldError } from './field-error'
+import { trackingParamList } from '@shared/privacy'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { Check, Group, Row, Subpage } from './settings-parts'
+import { Check, Group } from './settings-parts'
 import { t } from '@shared/i18n'
 import { api } from './api'
 import { Button } from './ui/controls'
 
 const SHOWN_PARAMS = 8
-
-/** A list of sites (a host and its subdomains) with a field to add one: what the exceptions of an option are. */
-function SiteList({ settingKey, sites, max, title, footnote, label, onChange }: { settingKey: 'thirdPartyCookieExceptions' | 'safeBrowsingExceptions' | 'unwrapExceptions' | 'httpsOnlyExceptions'; sites: readonly string[]; max: number; title: string; footnote: string; label: string; onChange: (sites: string[]) => void }) {
-  const [draft, setDraft] = useState('')
-  const verdict = draft.trim() === '' ? null : sites.length >= max ? { error: t('guard-settings.la-liste-est-pleine') } : checkBlockException(draft, sites)
-  const error = fieldError(useId(), verdict !== null && 'error' in verdict)
-  const add = () => {
-    if (!verdict || !('host' in verdict)) return
-    onChange([...sites, verdict.host])
-    setDraft('')
-  }
-  return (
-    <Group keys={[settingKey]} title={title} footnote={footnote}>
-      <>
-        {sites.length === 0 && <Row label={<span className="muted">{t('settings.aucun-site')}</span>} />}
-        {sites.map((host) => (
-          <div key={host} className="pref-row">
-            <div className="pref-label">
-              <code>{host}</code>
-            </div>
-            <div className="pref-control">
-              <button className="link-button" onClick={() => onChange(sites.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
-                {t('settings.retirer')}
-              </button>
-            </div>
-          </div>
-        ))}
-        <div className="pref-row pref-form">
-          <input className="field" placeholder={t('settings.exemple-org')} aria-label={label} {...error.field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
-            {t('settings.ajouter')}
-          </button>
-        </div>
-        {verdict && 'error' in verdict && (
-          <div className="pref-row pref-message pref-error" {...error.message}>
-            {verdict.error}
-          </div>
-        )}
-      </>
-    </Group>
-  )
-}
 
 export function PrivacySettings({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
   const { settings } = snapshot.state
@@ -191,46 +145,6 @@ export function PrivacySettings({ snapshot, update }: { snapshot: UiSnapshot; up
         onChange={(warnInsecureForm) => update({ warnInsecureForm })}
       />
     </Group>
-
-    {/* The sites where third-party cookies are accepted, where the warning of safe browsing is not shown, and whose links are left as they are: on the subpage of the other exceptions, drawn whether the option is on or not. */}
-    <Subpage id="exceptions">
-      <SiteList
-        settingKey="thirdPartyCookieExceptions"
-        sites={settings.thirdPartyCookieExceptions}
-        max={THIRD_PARTY_COOKIE_EXCEPTIONS_MAX}
-        title={t('privacy-settings.sites-ou-les-cookies-tiers-sont-acceptes')}
-        footnote={t('privacy-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}
-        label={t('privacy-settings.site-ou-accepter-les-cookies-tiers')}
-        onChange={(thirdPartyCookieExceptions) => update({ thirdPartyCookieExceptions })}
-      />
-      <SiteList
-        settingKey="safeBrowsingExceptions"
-        sites={settings.safeBrowsingExceptions}
-        max={SAFE_BROWSING_EXCEPTIONS_MAX}
-        title={t('privacy-settings.sites-ou-la-navigation-sure-ne-previent-pas')}
-        footnote={t('privacy-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}
-        label={t('privacy-settings.site-ou-ne-pas-prevenir')}
-        onChange={(safeBrowsingExceptions) => update({ safeBrowsingExceptions })}
-      />
-      <SiteList
-        settingKey="unwrapExceptions"
-        sites={settings.unwrapExceptions}
-        max={THIRD_PARTY_COOKIE_EXCEPTIONS_MAX}
-        title={t('privacy-settings.sites-dont-les-liens-restent-tels-quels')}
-        footnote={t('privacy-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}
-        label={t('privacy-settings.site-dont-les-liens-restent-tels-quels')}
-        onChange={(unwrapExceptions) => update({ unwrapExceptions })}
-      />
-      <SiteList
-        settingKey="httpsOnlyExceptions"
-        sites={settings.httpsOnlyExceptions}
-        max={HTTPS_ONLY_EXCEPTIONS_MAX}
-        title={t('privacy-settings.sites-autorises-en-http')}
-        footnote={t('privacy-settings.https-seul-liste-note')}
-        label={t('privacy-settings.site-a-ouvrir-en-http')}
-        onChange={(httpsOnlyExceptions) => update({ httpsOnlyExceptions })}
-      />
-    </Subpage>
     </>
   )
 }

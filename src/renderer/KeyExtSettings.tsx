@@ -49,7 +49,7 @@ export function SiteList({ title, footnote, hosts, label, onChange, settingKey, 
       )}
       {hosts.map((host) => (
         <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" onClick={() => onChange(hosts.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
+          <button className="link-button remove" onClick={() => onChange(hosts.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
             {t('settings.retirer')}
           </button>
         </Row>

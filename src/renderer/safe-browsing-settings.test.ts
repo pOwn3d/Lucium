@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// The settings of safe browsing (PrivacySettings.tsx): the switch in Protection writes `safeBrowsing`, and the list of sites on the subpage of the exceptions
-// adds, removes and refuses a site.
+// The settings of safe browsing (PrivacySettings.tsx): the switch in Protection writes `safeBrowsing`. The sites it does not warn about: site-exceptions.test.ts.
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +7,7 @@ import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState, type Action } from '@shared/sidebar'
-import { button, click, installBridge, mount, settle, type, type Mounted } from './dom.test-support'
+import { click, installBridge, mount, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 
 let mounted: Mounted | null = null
@@ -65,28 +64,5 @@ describe('the lists of safe browsing missing or unreadable', () => {
       mounted?.unmount()
       mounted = null
     }
-  })
-})
-
-describe('the sites safe browsing does not warn about', () => {
-  it('lists them, adds a valid one, refuses a bad one and removes one', async () => {
-    const window = await open('#protection/exceptions', { safeBrowsingExceptions: ['old.example'] })
-    const group = window.querySelector('[data-setting="safeBrowsingExceptions"]') as HTMLElement
-    expect(group.textContent).toContain('old.example')
-    const field = group.querySelector('input') as HTMLInputElement
-    type(field, 'new.example')
-    await settle()
-    await click(button(group, 'Add'))
-    expect(patches()).toContainEqual({ safeBrowsingExceptions: ['old.example', 'new.example'] })
-    await click(button(group, 'Remove'))
-    expect(patches()).toContainEqual({ safeBrowsingExceptions: [] })
-  })
-
-  it('does not add an address that is not a site', async () => {
-    const window = await open('#protection/exceptions', {})
-    const group = window.querySelector('[data-setting="safeBrowsingExceptions"]') as HTMLElement
-    type(group.querySelector('input') as HTMLInputElement, 'not a site')
-    await settle()
-    expect(button(group, 'Add').disabled).toBe(true)
   })
 })

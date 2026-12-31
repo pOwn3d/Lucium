@@ -9,7 +9,7 @@
 /* 820 px (board DC01): the path and the tip side by side, the grid of cards in two columns. */
 .dv { display: flex; flex-direction: column; width: min(820px, calc(100% - 2 * var(--sp-4))); max-height: calc(100vh - 12vh - var(--sp-5)); overflow: hidden; border-radius: var(--r-xl); }
 
-.dv-head { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3); background: var(--accent-soft); }
+.dv-head { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3); background: var(--surface); }
 .dv-title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .dv-title h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--t-2xl); line-height: 1.15; font-weight: var(--w-semibold); }
 .dv-lead { margin: 0; max-width: 64ch; font-size: var(--t-m); line-height: 1.5; color: var(--text); }
@@ -37,7 +37,7 @@
 .dv .dv-n { font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
 .dv-status { min-height: 1.4em; margin: 0; font-size: var(--t-s); color: var(--text); }
 
-.dv-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-2) var(--sp-5) var(--sp-4); border-top: 1px solid var(--line); background: var(--surface-2); }
+.dv-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-2) var(--sp-5) var(--sp-4); border-top: 1px solid var(--accent); background: var(--surface-2); }
 .dv-body:focus-visible { outline-offset: -2px; }
 .dv-group { padding-top: var(--sp-3); }
 .dv-group h3 { margin: 0 0 var(--sp-3); font-size: var(--t-xl); font-weight: var(--w-semibold); }

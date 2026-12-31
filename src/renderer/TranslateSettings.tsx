@@ -85,7 +85,7 @@ export function AutoTranslateLists({ settings, update }: { settings: Pick<Settin
         const label = t('translate.quick-always', { language: languagePhrase(code, 'the') })
         return (
           <Row key={`language:${code}`} label={label}>
-            <button className="link-button" onClick={() => update({ translateAlways: languages.filter((entry) => entry !== code) })} aria-label={t('settings.retirer-name', { name: label })}>
+            <button className="link-button remove" onClick={() => update({ translateAlways: languages.filter((entry) => entry !== code) })} aria-label={t('settings.retirer-name', { name: label })}>
               {t('settings.retirer')}
             </button>
           </Row>
@@ -93,7 +93,7 @@ export function AutoTranslateLists({ settings, update }: { settings: Pick<Settin
       })}
       {sites.map((host) => (
         <Row key={`site:${host}`} label={t('translate.settings-never', { host })}>
-          <button className="link-button" onClick={() => update({ translateNeverSites: sites.filter((entry) => entry !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+          <button className="link-button remove" onClick={() => update({ translateNeverSites: sites.filter((entry) => entry !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
             {t('settings.retirer')}
           </button>
         </Row>

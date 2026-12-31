@@ -294,6 +294,17 @@ describe('the bar before the video is read', () => {
     expect(button('Revenir à l’onglet')!.props['disabled']).toBeUndefined()
   })
 
+  it('says it as the other notices of Lucium: the same ground, ink, height and size of text', () => {
+    const css = readFileSync(new URL('./floating-video.css', import.meta.url), 'utf8')
+    const own = /\.fv-search \{([^}]*)\}/.exec(css)![1]!
+    const message = /\.lu-message \{([^}]*)\}/.exec(readFileSync(new URL('./ui/ui.css', import.meta.url), 'utf8'))![1]!
+    for (const same of ['background: var(--avis)', 'color: var(--avis-texte)', 'border-radius: 10px', 'box-shadow: var(--ombre), inset 0 0 0 1px var(--avis-contour)']) {
+      expect(message, same).toContain(same)
+      expect(own, same).toContain(same)
+    }
+    expect(own).toContain('font-size: var(--t-texte)')
+  })
+
   it('is hidden until the pointer moves: no « shown » class', () => {
     expect(draw(state(recorded()), 640, false).markup).toContain('class="fv"')
   })

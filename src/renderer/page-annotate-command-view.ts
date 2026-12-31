@@ -1,7 +1,7 @@
 // What the command bar of the page annotation shows, worked out from the state the main process holds. page-annotate-command.ts puts it in the page; it is
 // kept apart from that script, which runs against the page as soon as it is loaded, so that it can be tested without a window.
 
-import { getKeyPlatform, t, tp } from '@shared/i18n'
+import { getKeyPlatform, getLanguage, t, tp } from '@shared/i18n'
 import { BAR_EDGES, dragStarted, type BarEdge, type NudgeDirection } from '@shared/annotate-bar'
 import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
@@ -254,7 +254,7 @@ export function popoverKey(
   actions: PopoverKeyActions
 ): boolean {
   const input = { type: 'keyDown', key: event.key, shift: event.shiftKey, meta: event.metaKey, control: event.ctrlKey, alt: event.altKey } as const
-  const action = pageKeyAction(input, 'draw', letterKeys, system())
+  const action = pageKeyAction(input, 'draw', letterKeys, system(), getLanguage())
   if (!action || action.kind === 'stop') return false
   if (action.kind === 'edit' && (action.command === 'undo' || action.command === 'redo')) {
     actions.edit(action.command)

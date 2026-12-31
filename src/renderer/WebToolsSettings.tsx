@@ -123,7 +123,7 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
         <Group keys={['mouseGestureExcludedHosts']} title={t('web-tools-settings.sites-sans-gestes-de-souris')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}>
           {hosts.map((host) => (
             <Row key={host} label={<code>{host}</code>}>
-              <button className="link-button" onClick={() => update({ mouseGestureExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+              <button className="link-button remove" onClick={() => update({ mouseGestureExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
                 {t('settings.retirer')}
               </button>
             </Row>

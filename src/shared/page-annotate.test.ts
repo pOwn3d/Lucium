@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BAR_HUE, barHue, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, LASER_STYLES, PAGE_EPHEMERAL_TOOLS, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, annotateToolbarFlag, canAnnotateHere, isLaserStyle, isBarDrag, isBarMenuAnchor, BAR_DRAG_PHASES, sameWindow, windowNumber, PAGE_TOOLS, PAGE_TOOL_KEYS, injectableUrl, isPageBrush, isPageEdit, isPageMode, pageKeyAction, sharesOwnWindow, PAGE_COLORS } from './page-annotate'
+import { DEFAULT_BAR_HUE, barHue, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, LASER_STYLES, PAGE_EPHEMERAL_TOOLS, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, annotateToolbarFlag, canAnnotateHere, isLaserStyle, isBarDrag, isBarMenuAnchor, BAR_DRAG_PHASES, sameWindow, windowNumber, PAGE_TOOLS, PAGE_TOOL_KEYS, injectableUrl, isPageBrush, isPageEdit, isPageMode, pageKeyAction as pageKeyRule, pageToolKeys, pageToolLetter, sharesOwnWindow, PAGE_COLORS, type PageMode } from './page-annotate'
+import type { Language } from './i18n'
+import type { PlatformId } from './platform'
+
+/** The rule on a Mac in English, but for what a test is about. */
+const pageKeyAction = (input: Parameters<typeof pageKeyRule>[0], mode: PageMode, letters = true, platform: PlatformId = 'darwin', language: Language = 'en') => pageKeyRule(input, mode, letters, platform, language)
 
 /** A key press of the page, as the rule reads it. */
 const key = (k: string, modifiers: Record<string, boolean> = {}) => ({ type: 'keyDown' as const, key: k, meta: false, control: false, alt: false, shift: false, ...modifiers })
@@ -288,5 +293,30 @@ describe('the colours by their keys', () => {
 
   it('takes black as a colour of the brush', () => {
     expect(isPageBrush({ tool: 'pen', color: '#1b1a24', width: 5 })).toBe(true)
+  })
+})
+
+describe('the letters of the tools in French', () => {
+  it('are the first letters of the French names of the five shapes, and leave the other tools theirs', () => {
+    const letters = (['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const).map((tool) => pageToolLetter(tool, 'fr'))
+    expect(letters).toEqual(['R', 'L', 'O', 'F', 'T'])
+    for (const tool of ['pen', 'highlighter', 'laser', 'pointer'] as const) expect(pageToolLetter(tool, 'fr'), tool).toBe(pageToolLetter(tool, 'en'))
+    expect(pageToolLetter('eraser', 'fr')).toBeUndefined()
+    expect(pageKeyAction(key('l'), 'draw', true, 'darwin', 'fr')).toEqual({ kind: 'tool', tool: 'diamond' })
+    expect(pageKeyAction(key('T'), 'draw', true, 'darwin', 'fr')).toEqual({ kind: 'tool', tool: 'line' })
+    for (const old of ['d', 'a']) expect(pageKeyAction(key(old), 'draw', true, 'darwin', 'fr'), old).toBeNull()
+  })
+
+  it('stay R, D, O, A, L in English and in Spanish', () => {
+    for (const language of ['en', 'es'] as const) expect(pageToolKeys(language)).toBe(PAGE_TOOL_KEYS)
+  })
+
+  // Guard: a letter given to a shape must not take the one that clears.
+  it('name each tool once, and neither E nor X', () => {
+    for (const language of ['fr', 'en', 'es'] as const) {
+      const keys = pageToolKeys(language)
+      expect(new Set(Object.values(keys)).size, language).toBe(Object.keys(PAGE_TOOL_KEYS).length)
+      expect(Object.keys(keys).filter((one) => one === 'e' || one === 'x'), language).toEqual([])
+    }
   })
 })

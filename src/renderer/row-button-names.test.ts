@@ -63,7 +63,7 @@ function textOf(node: unknown): string {
 /** The names of the row buttons of a category: `aria-label` when there is one, else the text. */
 function rowButtons(pane: SettingsPage, snapshot: UiSnapshot): string[] {
   return elementsOf(createElement(CategoryContent, { pane, snapshot, update: noop, goTo: noop }), undefined, underLevel)
-    .filter((element) => element.type === 'button' && element.props['className'] === 'link-button')
+    .filter((element) => element.type === 'button' && String(element.props['className']).split(' ').includes('link-button'))
     .map((element) => (element.props['aria-label'] as string | undefined) ?? textOf(element.props['children']))
 }
 
@@ -116,7 +116,7 @@ describe('the other repeated buttons', () => {
   })
 
   it('« Retirer » of a rule that sends the links of a site to a space says which site', () => {
-    const buttons = elementsOf(createElement(LinkRoutes, { snapshot: filled(), update: noop }), undefined, underLevel).filter((element) => element.type === 'button' && element.props['className'] === 'link-button')
+    const buttons = elementsOf(createElement(LinkRoutes, { snapshot: filled(), update: noop }), undefined, underLevel).filter((element) => element.type === 'button' && String(element.props['className']).split(' ').includes('link-button'))
     expect(buttons.map((element) => element.props['aria-label'])).toEqual(['Retirer a.exemple.fr', 'Retirer b.exemple.fr'])
   })
 

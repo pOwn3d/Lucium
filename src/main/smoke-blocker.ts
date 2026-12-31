@@ -277,7 +277,7 @@ export async function smokeBlocker({ browser, store, overlayView }: SmokeContext
     check('...and on again', await waitFor(() => settingsOf().disabledFilterLists.length === 0))
     await listSwitchIs(true)
     await goSettings('exceptions', 'Exceptions par site')
-    await inSettings(`(() => { const input = document.querySelector('input[aria-label="Site à ne jamais bloquer"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'https://www.exemple.test/page'); input.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+    await inSettings(`(() => { const input = document.querySelector('input[aria-label="Ajouter un site"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'https://www.exemple.test/page'); input.dispatchEvent(new Event('input', { bubbles: true })) })()`)
     await sleep(200)
     await inSettings(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Ajouter' && !b.disabled)?.click()`)
     check('a site typed in the settings joins the list as a host', await waitFor(() => settingsOf().blockExceptions.join() === 'exemple.test'), JSON.stringify(settingsOf().blockExceptions))

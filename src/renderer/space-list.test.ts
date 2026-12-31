@@ -42,24 +42,21 @@ describe('the list of the spaces', () => {
     expect(markup.match(/class="sl-check"[^>]*><span class="lu-icon"/g)).toHaveLength(1)
   })
 
-  it('gives each space a dot of its own colour and its shortcut', () => {
+  it('gives each space its shortcut', () => {
     const markup = list()
-    expect(markup.match(/class="sl-dot tk-hue"/g)).toHaveLength(3)
-    expect(markup.match(/class="sl-dot tk-hue" style="--hue:\d+/g)).toHaveLength(3)
     // ⌃1, ⌃2, ⌃3 (the commands « Aller à l’espace n »).
     for (const key of ['⌃1', '⌃2', '⌃3']) expect(markup, key).toContain(`<kbd class="sm-key">${key}</kbd>`)
   })
 
-  it('shows the icon of each space (emoji, letters or picture) 16 px before its name, and keeps the colour dot', () => {
+  it('shows the icon of each space (emoji, letters or picture) 16 px before its name, and no dot beside it', () => {
     const markup = list()
     expect(markup.match(/class="sl-icon"/g)).toHaveLength(3)
     for (const space of state.spaces) expect(markup, space.name).toContain(`<span class="sl-icon" aria-hidden="true">${space.emoji}</span><span class="sm-label">${space.name}</span>`)
-    // The dot follows the name and still carries the colour.
-    expect(markup.match(/<\/span><span class="sl-dot tk-hue"/g)).toHaveLength(3)
+    expect(markup).not.toContain('sl-dot')
     expect(spaceMenuCss).toMatch(/\.sl-icon \{[^}]*width: 16px; height: 16px/)
   })
 
-  it('draws the coloured letters of a space in its row, and keeps the dot alone for a space with no icon', () => {
+  it('draws the coloured letters of a space in its row, and keeps the dot for a space with no icon, and only for it', () => {
     const lettered = { ...state, spaces: [{ ...state.spaces[0]!, iconKind: 'letter' as const, iconLetter: 'AB', iconColor: '#2255aa' }, { ...state.spaces[1]!, emoji: '' }, state.spaces[2]!] }
     ;(globalThis as Record<string, unknown>)['spaceListSnapshot'] = { ...snapshot, state: lettered }
     const markup = list()
@@ -67,8 +64,8 @@ describe('the list of the spaces', () => {
     expect(markup).toContain('class="space-letter list"')
     expect(markup.match(/class="sl-icon"/g)).toHaveLength(2)
     // The space with no emoji has its dot before its name.
-    expect(markup).toMatch(/<span class="sl-dot tk-hue"[^>]*><\/span><span class="sm-label">Travail/)
-    expect(markup.match(/class="sl-dot tk-hue"/g)).toHaveLength(3)
+    expect(markup).toMatch(/<span class="sl-dot tk-hue" style="--hue:\d+[^>]*><\/span><span class="sm-label">Travail/)
+    expect(markup.match(/class="sl-dot tk-hue"/g)).toHaveLength(1)
   })
 
   it('is the one popover of the space (§ 20.2): the spaces, « Nouvel espace… », a rule, then the four actions of the space on screen, and no « Renommer »', () => {

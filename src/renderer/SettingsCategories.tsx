@@ -28,6 +28,7 @@ import { ExtensionRows } from './ExtensionSettings'
 import { FaviconSettings } from './FaviconSettings'
 import { FeatureSwitch } from './FeaturesSettings'
 import { InterfaceSettings, UpdatesSettings } from './GeneralSettings'
+import { SiteExceptionsSettings } from './SiteExceptionsSettings'
 import { GuardSettings } from './GuardSettings'
 import { HardwareSettings } from './HardwareSettings'
 import { CertificateChoicesSettings } from './CertificateChoicesSettings'
@@ -241,6 +242,7 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
       <BlockingSettings snapshot={snapshot} update={update} />
       <PrivacySettings snapshot={snapshot} update={update} />
       <GuardSettings snapshot={snapshot} update={update} />
+      <SiteExceptionsSettings snapshot={snapshot} update={update} />
     </>
   )
 }
@@ -402,7 +404,7 @@ function ExtensionFolders({ snapshot, update }: PaneProps) {
       {extensionPaths.map((path) => (
         // The main process follows the list (extension-folders.ts): the row going away takes the extension out of every profile at once.
         <Row key={path} label={<code>{path}</code>} hint={t('settings.l-extension-est-aussi-dechargee-tout-de-suite')}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: path })} onClick={() => update({ extensionPaths: extensionPaths.filter((p) => p !== path) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: path })} onClick={() => update({ extensionPaths: extensionPaths.filter((p) => p !== path) })}>
             {t('settings.retirer')}
           </button>
         </Row>

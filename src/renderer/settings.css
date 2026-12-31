@@ -275,6 +275,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-form { flex-wrap: wrap; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .pref-form .field { flex: 1 1 120px; min-width: 0; width: auto; }
 .pref-form .field.narrow { flex: 0 1 110px; }
+/* « Exceptions par site »: the kind of exception beside the site, what it does on the line under them. */
+.pref-form .exception-kind { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.pref-form .exception-note { flex: 1 0 100%; }
 .pref-message { padding: 9px 10px; color: var(--text-3); font-size: 12px; }
 .pref-row.pref-error, .pref-error { color: var(--s-danger); }
 .pref-info { position: relative; display: inline-block; width: 12px; height: 12px; margin: 0 0 -2px 6px; border-radius: 50%; color: var(--text-3); }
@@ -295,6 +298,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
 .settings-window .link-button { margin-right: 0; }
+/* « Retirer », on each row of a list: the quiet ink, always there; the accent is for what leads somewhere. */
+.settings-window .link-button.remove { color: var(--text-2); }
+.settings-window .link-button.remove:hover:not(:disabled) { color: var(--text); }
 .settings-window code { font: 12px ui-monospace, Menlo, monospace; background: var(--tile); padding: 1px 6px; border-radius: 5px; }
 .settings-window .muted { color: var(--text-3); font-size: 12px; }
 
