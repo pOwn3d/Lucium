@@ -27,7 +27,7 @@ const GLYPHS: Record<PlusEntryId, string> = {
   boost: 'brush',
   workview: 'work-view',
   workviews: 'columns',
-  privateWindow: 'mask',
+  privateWindow: 'window',
   privateTab: 'mask',
   split: 'split'
 }

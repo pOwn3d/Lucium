@@ -435,6 +435,7 @@ export function defaultSettings(): Settings {
     webHardware: false,
     annotateCapture: false,
     annotateGlobalShortcut: false,
+    shareModeShortcut: true,
     annotateBar: DEFAULT_BAR_POSITION,
     annotateBarHintSeen: false,
     sidebarKeyNoticeSeen: false,

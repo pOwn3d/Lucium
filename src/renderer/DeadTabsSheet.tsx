@@ -108,7 +108,7 @@ export function DeadTabsSheet({ entries, initialOff }: {
       onCancel={() => act.closeOverlay()}
       onSubmit={() => ticked.length > 0 && archive()}
     >
-      <p className="dt-help">{t('dead-tabs.aide')}</p>
+      <p className="dt-help">{t(rows.length === 1 ? 'dead-tabs.aide-un' : 'dead-tabs.aide')}</p>
       {snapshot.reloadRun && <p className="dt-help dt-running">{t('dead-tabs.en-cours')}</p>}
       <div className="dt-all">
         <label className="dt-all-label">

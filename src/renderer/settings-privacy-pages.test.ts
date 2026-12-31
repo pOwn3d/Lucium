@@ -53,23 +53,19 @@ const MANY: Answers = {
 const heads = (root: HTMLElement) => [...root.querySelectorAll('.site-permissions-head')].map((head) => head.querySelector('.site-permissions-name')!.textContent)
 
 describe('the head of « Vie privée et sécurité »', () => {
-  it('has a chip for each section of the page, then the two pages apart', async () => {
+  it('has a chip for each section of the page, and none for a page a section already leads to', async () => {
     const root = await open('#protection')
     const chips = [...root.querySelectorAll('.settings-summary button')].map((chip) => chip.textContent)
     const titles = [...root.querySelectorAll<HTMLElement>('main .pref-section[id] > h3 .pref-title')].filter((title) => !title.closest('.more-settings')).map((title) => title.textContent)
     expect(titles.length).toBeGreaterThan(3)
-    expect(chips).toEqual([...titles, 'Mots de passe', 'Autorisations des sites'])
+    expect(chips).toEqual(titles)
   })
 
-  it('takes the focus to the section of a chip, and opens a page apart', async () => {
+  it('takes the focus to the section of a chip', async () => {
     const root = await open('#protection')
     await click(button(root.querySelector('.settings-summary')!, t('settings.section-reseau')))
     expect(document.activeElement?.tagName).toBe('H3')
     expect(document.activeElement?.textContent).toContain(t('settings.section-reseau'))
-    await click(button(root.querySelector('.settings-summary')!, 'Mots de passe'))
-    expect(location.hash).toBe('#protection/passwords')
-    await settle(() => void window.dispatchEvent(new Event('hashchange')))
-    expect(root.querySelector('#pane-heading')!.textContent).toBe('Mots de passe')
   })
 
   it('has no summary on the other pages', async () => {

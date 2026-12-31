@@ -9,7 +9,7 @@ import { updatesByHand } from './platform'
 export const ABOUT_NAME = 'Lucium'
 export const ABOUT_LICENSE = 'GPL-3.0-or-later'
 export const ABOUT_YEAR = 2026
-export const ABOUT_COMPANY = 'ConsilioWeb'
+export const ABOUT_COMPANY = 'ConsilioWEB'
 
 /** The company's site, shown as "consilioweb.fr". */
 export const COMPANY_URL = 'https://consilioweb.fr'

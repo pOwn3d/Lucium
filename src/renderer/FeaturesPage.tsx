@@ -206,22 +206,23 @@ function FilterChoice({ filter, counts, onChoose }: { filter: FeatureFilter; /**
   )
 }
 
-/** The sentence that says what each cost tag means; each tag in it is a button that keeps the lines that carry it, and lets them all back pressed again. */
-function CostLegend({ cost, onChoose }: { cost: CostTag | null; onChoose: (cost: CostTag | null) => void }) {
-  // Each variable comes back marked, so that the whole sentence is one text of the catalogue and its tags can stand in it as buttons.
-  const parts = t('settings.fonctions-legende', Object.fromEntries(COST_TAGS.map((tag) => [tag, `\u0001${tag}\u0001`]))).split('\u0001')
+/** What two tags of the costs mean, beyond their word. */
+const COST_HINTS: Partial<Record<CostTag, MessageKey>> = { timer: 'settings.fonctions-cout-timer-aide', program: 'settings.fonctions-cout-program-aide' }
+
+/** The filters by cost, apart from any sentence: a tag keeps the lines that carry it, and lets them all back pressed again. */
+function CostFilters({ cost, onChoose }: { cost: CostTag | null; onChoose: (cost: CostTag | null) => void }) {
   return (
-    <p className="features-costs" role="group" aria-label={t('settings.fonctions-couts')}>
-      {parts.map((part, index) => {
-        if (index % 2 === 0) return part
-        const tag = part as CostTag
+    <div className="features-costs" role="group" aria-label={t('settings.fonctions-couts')}>
+      <span aria-hidden="true">{t('settings.fonctions-couts')}</span>
+      {COST_TAGS.map((tag) => {
+        const hint = COST_HINTS[tag]
         return (
-          <button key={tag} type="button" className="features-cost" aria-pressed={cost === tag} onClick={() => onChoose(cost === tag ? null : tag)}>
+          <button key={tag} type="button" className="features-cost" aria-pressed={cost === tag} title={hint && t(hint)} onClick={() => onChoose(cost === tag ? null : tag)}>
             {t(`settings.fonctions-cout-${tag}`)}
           </button>
         )
       })}
-    </p>
+    </div>
   )
 }
 
@@ -286,7 +287,7 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
             <FilterChoice filter={filter} counts={{ all, on: featuresOn(settings, snapshot.platform), off: all - featuresOn(settings, snapshot.platform) }} onChoose={choose} />
             <SearchField label={t('settings.fonctions-filtrer')} value={view.query} onChange={(query) => setView({ ...view, query })} />
           </div>
-          <CostLegend cost={view.cost} onChoose={(cost) => setView({ ...view, cost })} />
+          <CostFilters cost={view.cost} onChoose={(cost) => setView({ ...view, cost })} />
           <p className="sr-only" aria-live="polite">
             {tp('settings.fonctions-affichees', shown, { all })}
           </p>

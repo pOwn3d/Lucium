@@ -306,13 +306,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
           {searchesText ? (
             <Select<Period> label={t('page-text.periode')} value={period} onChange={setPeriod} options={PERIODS.map((one) => ({ value: one.value, label: t(one.label) }))} />
           ) : (
-            <div className="hist-range" role="radiogroup" aria-label={t('history-days.jour')} onKeyDown={radioGroupKeys}>
-              {(['today', 'all'] as const).map((id) => (
-                <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
-                  {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
-                </button>
-              ))}
-            </div>
+            <Segmented<'today' | 'all'> label={t('history-days.jour')} value={filter} onChange={setChosen} options={[{ value: 'today', label: t('history-days.aujourd-hui') }, { value: 'all', label: t('history-days.tout') }]} />
           )}
         </>
       }

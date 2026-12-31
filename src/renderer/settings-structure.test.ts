@@ -324,8 +324,8 @@ describe('what the categories draw', () => {
     // Its help says what is sent and that it is off by default.
     // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
     expect(win).toContain(`<div class="pref-hint" id="`)
-    expect(win).toContain('>Éteint par défaut.</div>')
-    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    expect(win).toContain('>Désactivé par défaut.</div>')
+    expect(win).toContain(frenchSpaces('<p>Activé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (désactivé par défaut).</p>'))
     expect(win).toContain('sans cookie ni identifiant')
     expect(win).toContain('le serveur voit votre adresse IP et la version de Lucium')
     // The rest of the group is where it was.
@@ -336,8 +336,8 @@ describe('what the categories draw', () => {
     expect(lin).not.toContain('data-setting="autoUpdate"')
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
-    expect(lin).toContain('>Éteint par défaut.</div>')
-    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    expect(lin).toContain('>Désactivé par défaut.</div>')
+    expect(lin).toContain(frenchSpaces('<p>Activé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (désactivé par défaut).</p>'))
     // Each says its own: what an AppImage does on Linux, the click on Windows.
     expect(lin).toContain('Un AppImage se remplace après votre clic')
     expect(win).not.toContain('AppImage')
@@ -397,7 +397,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   const units = (html: string): string[] => {
     // The « i » button of a group (SPEC § 8.3) is one unit wherever it stands: in the title of the group, or, when the title is not drawn (a subpage says it
     // once), on a line of its own. The line is only where it stands, so it is not counted; the button is.
-    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
+    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '')
+      .replace(/<div class="pref-note">/g, '<p class="pref-note">').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
     const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note|pref-learn)[^"]*"[^>]*>/g)].map((match) => match[0])
     const keys = [...clean.matchAll(/data-setting="([^"]*)"/g)].flatMap((match) => match[1]!.split(' ').map((key) => `key ${key}`))
     const searches = [...clean.matchAll(/data-search="([^"]*)"/g)].map((match) => `search ${match[1]}`)
@@ -637,8 +638,9 @@ describe('the optional features', () => {
         const html = markup(pane, snapshot)
         for (const id of CATALOGUE_FEATURES) {
           const feature = featureById(id)
-          // The one mirror of « Mon Lucium » carries the key of its feature, without its label: the line stays in « Fonctions en option ».
+          // The one mirror of « Mon Lucium » carries the key of its feature and its name (one name for one setting): the line stays in « Fonctions en option ».
           if (!(pane === 'appearance' && (APPEARANCE_MIRROR_KEYS as readonly string[]).includes(feature.key))) expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
+          else continue
           expect(html, `${id} dans ${pane}`).not.toContain(`aria-label="${escaped(feature.label)}"`)
         }
       }

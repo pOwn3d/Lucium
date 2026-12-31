@@ -9,6 +9,9 @@
 :where(.lu) button, button:where(.lu), :where(.lu) input { font: inherit; }
 /* The keyboard focus: 2 px, outside a button, inside a row. It is never the mark of a chosen state. */
 .lu:focus-visible, .lu :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+/* A panel opened by a click shows no ring on the button it gives the focus to until a key is pressed (`quietFocus`, templates/useFocusScope.ts). The outline stays, without a
+   colour: forced colours still draw it. */
+.lu[data-quiet-focus] :focus-visible { outline-color: transparent; }
 .lu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lu-icon { display: inline-flex; flex: none; }
 /* The icons of 16 px follow `--icone`: 20 px once « Taille de l'interface » is above 125 % (ui-tokens.css). The 20 and 24 px ones, and the small ones set below, keep their size. */
@@ -36,6 +39,8 @@
 .lu-btn[aria-disabled='true'], .lu-btn[aria-disabled='true']:hover { background: var(--surface-2); background-image: none; border-color: transparent; color: var(--texte-3); cursor: default; }
 /* The lock screen and the bookmarks use the attribute of HTML: the fade of `button:disabled` (styles.css) is taken off. */
 .lu-btn:disabled { opacity: 1; background: var(--surface-2); color: var(--texte-3); cursor: default; }
+/* The main action that waits for a choice keeps its accent, at 45 % of the ground: it is still told apart from « Annuler ». Its words take the ink of the ground (4.5:1). */
+.lu-btn.primary:disabled, .lu-btn.primary[aria-disabled='true'], .lu-btn.primary[aria-disabled='true']:hover { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); color: var(--texte); }
 .lu-btn.text:disabled, .lu-btn.text[aria-disabled='true'], .lu-btn.text-danger[aria-disabled='true'] { background: transparent; }
 .lu-spinner { width: 14px; height: 14px; border: var(--trait) solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lu-spin 0.8s linear infinite; }
 @keyframes lu-spin { to { transform: rotate(360deg); } }
@@ -46,8 +51,8 @@
 .lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
-/* The hint inside an empty field: the second ink, not the browser's light grey (thin on Windows and Linux). */
-.lu input::placeholder, .lu textarea::placeholder { color: var(--texte-2); opacity: 1; }
+/* The hint inside an empty field: the third ink (4.5:1), told apart from what is typed, and not the browser's light grey (thin on Windows and Linux). */
+.lu input::placeholder, .lu textarea::placeholder { color: var(--texte-3); opacity: 1; }
 .lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */

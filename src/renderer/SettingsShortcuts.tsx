@@ -31,7 +31,7 @@ import {
   otherUseNotes,
   type RemovedShortcut
 } from '@shared/shortcut-view'
-import { DOTS, Group, MoreText, Row, SEARCH } from './settings-parts'
+import { DOTS, Group, InfoTip, MoreText, Row, SEARCH } from './settings-parts'
 import { InputTabs } from './InputTabs'
 import { getLanguage, t } from '@shared/i18n'
 import { api } from './api'
@@ -249,9 +249,10 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
     const nameId = `shortcut-name-${key.replace(':', '-')}`
     const keyId = `shortcut-key-${key.replace(':', '-')}`
     return (
-      <div key={key} className={['shortcut-row', note || held ? 'has-clash' : '', uses.length > 0 ? 'has-note' : ''].filter(Boolean).join(' ')}>
+      <div key={key} className={['shortcut-row', note || held ? 'has-clash' : ''].filter(Boolean).join(' ')}>
         <span className="shortcut-label" title={c.group}>
           <span id={nameId}>{c.label}</span>
+          {uses.length > 0 && <InfoTip text={uses.join(' ')} id={usesId} />}
           {note && (
             <span className="shortcut-clash-note" id={noteId}>
               {note}
@@ -293,12 +294,6 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
         >
           {recording === key ? t('settings-shortcuts.appuyez') : accelerator ? formatAccelerator(accelerator, platform) : t('settings-shortcuts.aucun')}
         </button>
-        {/* On a line of its own under the row, outside the name of the command: the name stays the whole text of its label. */}
-        {uses.length > 0 && (
-          <span className="shortcut-use-note" id={usesId}>
-            {uses.join(' ')}
-          </span>
-        )}
       </div>
     )
   }
@@ -337,7 +332,9 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
             {SEARCH}
             <input type="search" data-autofocus placeholder={t('settings-shortcuts.saisissez-une-commande-ou-un-raccourci-comme', { example: SEARCH_EXAMPLES[getLanguage()] })} aria-label={t('settings-shortcuts.rechercher-un-raccourci')} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
-          <p className="pref-note">{t('settings-shortcuts.echap-annule')}</p>
+          <p className="pref-note">
+            {t('settings-shortcuts.echap-annule')} {t('settings-shortcuts.notes-derriere-i')}
+          </p>
           <div className="shortcuts-list">
             {empty ? (
               <p className="muted shortcut-empty">{t('settings-shortcuts.aucun-raccourci')}</p>

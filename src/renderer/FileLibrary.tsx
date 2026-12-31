@@ -9,6 +9,7 @@ import { t, tp } from '@shared/i18n'
 import { platformOf, revealLabel } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { ListEmpty, ListGroup, ListPanel, ListRow, activeSpaceHue } from './templates'
+import { Segmented } from './ui/controls'
 import { Icon as UiIcon } from './ui/Icon'
 import { FileName } from './FileName'
 import { RowMore } from './ui/RowMore'
@@ -74,13 +75,7 @@ export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}
       className="filelibrary lined"
       search={{ value: query, onChange: setQuery, label: t('file-library.rechercher-un-fichier'), onSubmit: () => shown[0] && open(shown[0]) }}
-      filtersRole="radiogroup"
-      filtersLabel={t('file-library.filtrer-par-type')}
-      filters={(['all', ...LIBRARY_KINDS] as const).map((id) => (
-        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={kind === id} tabIndex={kind === id ? 0 : -1} onClick={() => setKind(id)}>
-          {FILTER_LABELS[id]()}
-        </button>
-      ))}
+      filters={<Segmented<LibraryKind | 'all'> label={t('file-library.filtrer-par-type')} value={kind} onChange={setKind} options={(['all', ...LIBRARY_KINDS] as const).map((value) => ({ value, label: FILTER_LABELS[value]() }))} />}
       state={view || failed ? 'ready' : 'loading'}
       statusText={t('templates.chargement')}
       footStart={

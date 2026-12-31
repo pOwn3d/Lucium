@@ -300,3 +300,17 @@ describe('the sheet of the restore after an abnormal exit', () => {
     expect(opened).toEqual([])
   })
 })
+
+describe('a version with no notes', () => {
+  it('opens no empty sheet at the launch, and is noted as seen', async () => {
+    vi.resetModules()
+    vi.doMock('@shared/whats-new', async (original) => ({ ...(await original<Record<string, unknown>>()), whatsNewSheetOf: () => ({ version: '0.2.0', sections: [] }) }))
+    const sheets = await import('./launch-sheets')
+    let settings = { ...defaultSettings(), welcomeDone: true, firstLaunchDone: true, lastSeenVersion: '0.1.0', whatsNewSheet: true }
+    const open = vi.fn()
+    expect(sheets.showLaunchSheet({ newProfile: false, settings: () => settings, update: (next) => void (settings = { ...settings, ...next }), open }, '0.2.0')).toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    expect(settings.lastSeenVersion).toBe('0.2.0')
+    vi.doUnmock('@shared/whats-new')
+  })
+})

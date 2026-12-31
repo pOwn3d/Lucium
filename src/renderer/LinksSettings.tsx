@@ -8,8 +8,9 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { LinkRoute, Settings } from '@shared/model'
 import { routeTargetLabel } from '@shared/sessions'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
-import { pageToggleShortcut } from '@shared/page-annotate'
+import { pageShortcut, pageToggleShortcut } from '@shared/page-annotate'
 import { platformOf } from '@shared/platform'
+import { settingShown } from '@shared/settings-platform'
 import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
@@ -114,6 +115,23 @@ export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
   )
 }
 ;(AnnotateShortcutRow as DrawsRows).rows = ['annotateGlobalShortcut']
+
+/** ⌥⌘P, drawing or passing the clicks while a window is shared: macOS only, as the passage itself. */
+export function ShareModeShortcutRow({ snapshot, update }: PaneProps) {
+  const platform = platformOf(snapshot.platform)
+  if (!settingShown('shareModeShortcut', snapshot.platform)) return null
+  return (
+    <Check
+      settingKey="shareModeShortcut"
+      label={t('settings.dessin-ou-passage')}
+      hint={t('settings.dessin-ou-passage-aide')}
+      shortcut={acceleratorKeys(pageShortcut(platform), platform)}
+      checked={snapshot.state.settings.shareModeShortcut}
+      onChange={(shareModeShortcut) => update({ shareModeShortcut })}
+    />
+  )
+}
+;(ShareModeShortcutRow as DrawsRows).rows = ['shareModeShortcut']
 
 /**
  * The web mail service of the `mailto:` links (shared/mail-handler.ts): the switch, and the address the user gives. What is typed is kept only when it is

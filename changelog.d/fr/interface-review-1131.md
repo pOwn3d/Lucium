@@ -9,3 +9,13 @@
 - **Certificat demandé par un site** : un certificat dont l’émetteur n’a pas de nom indique « émetteur inconnu ».
 - **Partage d’une fenêtre annotée** : pendant le partage, un bandeau en tête de la palette dit quelle fenêtre choisir dans la visioconférence.
 - **Certificat demandé par un site** : sa date d’expiration est la vraie (un jour de 1970 s’affichait).
+- **Feuilles et panneaux** : ouverts à la souris, ils ne montrent plus d’anneau de focus sur un bouton ; il revient à la première touche du clavier.
+- **Feuilles** : le bouton principal qui attend un choix garde la couleur d’accent, atténuée ; l’icône d’un avertissement est en ambre et « Le supprimer partout » en rouge.
+- **Historique, Archive, Fichiers** : les filtres ont le même dessin.
+- **Traduction, Synchronisation, Signaler un problème** : un échec dit quoi faire (« Réessayer », les Réglages, le détail).
+- **Traduire un texte** : les listes et la case ont le dessin de Lucium, et le texte sa taille.
+- **Nouveautés** : la feuille ne s’ouvre plus quand une version n’a pas de notes.
+- **Réglages** : « Rétablir » est toujours à côté de « Modifié » ; les choix ont un seul dessin ; les sections de « Plus de réglages » se replient ; « Nouveau » disparaît après la première visite ; les lignes de synchronisation disent leur état ; les notes des raccourcis passent derrière un ⓘ ; les filtres de coût sont à part.
+- **Réglages › Clavier et souris** : ⌥⌘P (dessin ou passage, pendant un partage annoté) a son interrupteur, gardé d’un lancement à l’autre (macOS).
+- **Annotation et partage** : le choix en cours est marqué d’une coche ; « Tout effacer » répond à ⇧⌥⌘⌫ dans les deux ; la fenêtre partagée n’est plus nommée deux fois.
+- **Textes** : un seul nom pour l’onglet utilisé juste avant (⌃⇥), les boutons d’actualisation, la partie visible d’une capture et le Chrome Web Store ; « Activé » et « Désactivé » partout ; un seul onglet muet est dit au singulier.

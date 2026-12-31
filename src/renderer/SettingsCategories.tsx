@@ -33,7 +33,7 @@ import { HardwareSettings } from './HardwareSettings'
 import { CertificateChoicesSettings } from './CertificateChoicesSettings'
 import { IconLink, IconSettings } from './IconSettings'
 import { VimKeysSettings } from './KeyExtSettings'
-import { AnnotateShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
+import { AnnotateShortcutRow, ShareModeShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
 import { LockSettings } from './LockSettings'
 import { PasswordsSettings } from './PasswordsSettings'
 import { PrivacyDashboard } from './PrivacyDashboard'
@@ -172,8 +172,8 @@ function AppearanceCategory({ snapshot, update }: Omit<CategoryProps, 'goTo'>) {
 }
 
 /**
- * Clavier et souris: the shortcuts valid outside Lucium (⌥⌘N, ⌥⌘M: a shortcut that works in every application is set here), the row of the editor of
- * the shortcuts with ⌃Tab, the mouse gestures and the scroll with the middle button, the swipe of the trackpad, the Vim keys; the editor itself on its
+ * Clavier et souris: the shortcuts valid outside Lucium (⌥⌘N, ⌥⌘M, ⌥⌘P: a shortcut that works in every application is set here), the row of the editor of
+ * the shortcuts with ⌃⇥, the mouse gestures and the scroll with the middle button, the swipe of the trackpad, the Vim keys; the editor itself on its
  * subpage (`#keyboard/shortcuts`; the help of the shortcuts is a feature to add).
  */
 function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
@@ -183,6 +183,7 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
       <Group title={t('settings.section-raccourcis-partout')}>
         <LittleShortcutRow snapshot={snapshot} update={update} />
         <AnnotateShortcutRow snapshot={snapshot} update={update} />
+        <ShareModeShortcutRow snapshot={snapshot} update={update} />
       </Group>
       <Group title={t('settings.section-raccourcis-clavier')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
         <SubpageEntry id="shortcuts" snapshot={snapshot} hint={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} />

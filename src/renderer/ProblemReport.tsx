@@ -17,6 +17,8 @@ export interface ProblemReportSheetProps {
   onCopy: () => void
   onSave: () => void
   onSite: () => void
+  /** Asks for the report again, after a failure. */
+  onRetry: () => void
   onClose: () => void
 }
 
@@ -25,7 +27,7 @@ export interface ProblemReportSheetProps {
  * « Enregistrer… » on the left of the foot, « Fermer » and the main action « Ouvrir la page Communauté » on the right. It opens on the field, where
  * Return writes a line: no button is the submit button of the form, so that Return never copies, saves or leaves for the site by accident.
  */
-export function ProblemReportSheet({ report, words, notice, onWords, onCopy, onSave, onSite, onClose }: ProblemReportSheetProps) {
+export function ProblemReportSheet({ report, words, notice, onWords, onCopy, onSave, onSite, onRetry, onClose }: ProblemReportSheetProps) {
   const ready = report.state === 'ready'
   const field = useId()
   const text = report.state === 'ready' ? reportWithWords(report.text, words) : ''
@@ -74,9 +76,14 @@ export function ProblemReportSheet({ report, words, notice, onWords, onCopy, onS
             {text}
           </pre>
         ) : (
-          <p className="pr-wait" role={report.state === 'failed' ? 'alert' : 'status'}>
-            {report.state === 'failed' ? t('problem-report.le-rapport-n-a-pas-pu-etre-prepare') : t('problem-report.preparation-du-rapport')}
-          </p>
+          <div className="pr-wait">
+            <p role={report.state === 'failed' ? 'alert' : 'status'}>{report.state === 'failed' ? t('problem-report.le-rapport-n-a-pas-pu-etre-prepare') : t('problem-report.preparation-du-rapport')}</p>
+            {report.state === 'failed' && (
+              <Button dataAction="retry" onClick={onRetry}>
+                {t('templates.reessayer')}
+              </Button>
+            )}
+          </div>
         )}
         {notice && (
           <p className={`pr-status${notice.failed ? ' failed' : ''}`} role={notice.failed ? 'alert' : 'status'}>
@@ -131,6 +138,7 @@ export function ProblemReport() {
   const [words, setWords] = useState('')
   const [notice, setNotice] = useState<ReportNotice | null>(null)
   const [copied, setCopied] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -138,7 +146,7 @@ export function ProblemReport() {
     return () => {
       current = false
     }
-  }, [act])
+  }, [act, attempt])
 
   const text = report.state === 'ready' ? reportWithWords(report.text, words) : null
   const copy = () => text !== null && void copyReport(act, text).then(setNotice)
@@ -161,6 +169,10 @@ export function ProblemReport() {
           setCopied(left.copied)
         })
       }
+      onRetry={() => {
+        setReport({ state: 'loading' })
+        setAttempt((count) => count + 1)
+      }}
       onClose={() => act.closeOverlay()}
     />
   )

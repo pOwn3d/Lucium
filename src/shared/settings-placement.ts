@@ -34,7 +34,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Extensions et outils: Retouches · Traduction
   'boostsEnabled', 'translateLocal', 'translateTarget',
   // Clavier et souris: Raccourcis dans toutes les applications · Souris et pavé tactile · Raccourcis clavier
-  'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'tabCycleRecent', 'keyBindings',
+  'littleArcShortcut', 'annotateGlobalShortcut', 'shareModeShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'tabCycleRecent', 'keyBindings',
   // Profils
   'profileNames', 'profiles',
   // Fonctions en option: the page is the catalogue, every line of it at the top (one line a feature, its options under it), and has no fold

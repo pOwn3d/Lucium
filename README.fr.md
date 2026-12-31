@@ -245,7 +245,7 @@ L'interface est en **français**, en **anglais** ou en **espagnol** : elle suit
 | ⌘W · ⇧⌘T | Fermer l'onglet (il est rangé dans l'archive) · rouvrir le dernier onglet fermé |
 | ⌘D · ⌘S | Épingler ou désépingler l'onglet · masquer ou afficher la barre latérale |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Onglet suivant ou précédent · espace suivant ou précédent |
-| ⌃Tab · ⇧⌃Tab | Onglets dans l'ordre d'utilisation |
+| ⌃⇥ · ⇧⌃⇥ | Onglets dans l'ordre d'utilisation |
 | ⌘1–9 · ⌃1–9 | Élément n de la barre latérale · espace n |
 | ⌘[ · ⌘] · ⌘R | Page précédente · page suivante · actualiser |
 | ⌘F · ⌘G / ⇧⌘G | Rechercher dans la page · occurrence suivante / précédente |

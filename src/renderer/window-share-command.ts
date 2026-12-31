@@ -34,7 +34,7 @@ const pill = $<HTMLParagraphElement>('window-share-pill')
 const closeButton = $<HTMLButtonElement>('window-share-close')
 const label = $<HTMLParagraphElement>('window-share-label')
 // The list of the windows is the drop-down of the new interface, named by the caption above it; its value is the id of the window.
-const select = createDomSelect({ id: 'window-share-windows', labelledBy: 'window-share-label' })
+const select = createDomSelect({ id: 'window-share-windows', labelledBy: 'window-share-label', onChange: () => renderCurrent() })
 $<HTMLDivElement>('window-share-windows-host').append(select.element)
 const status = $<HTMLParagraphElement>('window-share-status')
 const refresh = $<HTMLButtonElement>('window-share-refresh')
@@ -238,6 +238,11 @@ function option(container: HTMLElement, value: string, onPick: () => void): HTML
   return button
 }
 
+/** The shared window by its name, only while the list above does not say it already (another window is picked there, or the shared one is gone). */
+function renderCurrent(): void {
+  current.textContent = sharing && (missing || select.value !== sharing.id) ? `${t('window-share.fenetre-partagee')}${NBSP}: ${sharing.name || sharing.id}` : ''
+}
+
 function buildDraw(): void {
   for (const tool of DRAW_TOOLS) {
     const button = option(toolsBox, tool, () => choose({ tool }))
@@ -289,6 +294,7 @@ async function listWindows(): Promise<void> {
     if (!missing) say(result.reason === 'permission' ? t('window-share.permission') : t('window-share.echec'))
   }
   toggle.disabled = sharing === null && select.count === 0
+  renderCurrent()
 }
 
 /** Closes the palette (and so ends the share, as closing its window always did). */
@@ -340,7 +346,7 @@ api.onState((state: ShareState) => {
   const verdict = shareNoticeOf(state)
   renderShare(state.pass)
   // The list stays usable while sharing: choosing another window moves the picture to it, in the same shared window.
-  current.textContent = sharing ? `${t('window-share.fenetre-partagee')}${NBSP}: ${sharing.name || sharing.id}` : ''
+  renderCurrent()
   switchButton.hidden = sharing === null
   notice.hidden = verdict !== 'away'
   if (verdict === 'closed') {

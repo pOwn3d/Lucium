@@ -14,6 +14,7 @@ const changed: Settings = {
   windowVibrancy: 'sidebar',
   sidebarOpacity: 90,
   raiseAllWindows: false,
+  shareModeShortcut: false,
   appIcon: 'sombre',
   dockUnreadBadge: true,
   passwordTouchIdOnFill: true,
@@ -26,6 +27,8 @@ const changed: Settings = {
 describe.each(['win32', 'linux'])('settings without effect on %s', (platform) => {
   it('shows none of them', () => {
     expect(keys.filter((key) => settingShown(key, platform))).toEqual([])
+    // The passage of the clicks needs macOS, so its shortcut has no row elsewhere.
+    expect(settingShown('shareModeShortcut', platform)).toBe(false)
   })
 
   it('counts and resets only what has a row', () => {

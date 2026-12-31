@@ -20,9 +20,9 @@ describe('the About window', () => {
     expect(html).toContain('Copier les informations de version')
     expect(html).toContain('aria-label="Rechercher les mises à jour"')
     expect(html).toContain('>Vérifier</button>')
-    expect(html).toContain('Rien n’est envoyé à ConsilioWeb')
+    expect(html).toContain('Rien n’est envoyé à ConsilioWEB')
     expect(html).toContain('Fourni sans aucune garantie (GPL-3.0, sections 15 et 16).')
-    expect(html).toContain('© 2026 les contributeurs de Lucium — un projet de ConsilioWeb')
+    expect(html).toContain('© 2026 les contributeurs de Lucium — un projet de ConsilioWEB')
     for (const row of ABOUT_ROWS) expect(html).toContain(`aria-label="${row.label} (${row.detail})"`)
     // Nothing to copy before the main process has answered.
     expect(html).toMatch(/<button type="button" class="lu lu-btn secondary" aria-disabled="true" data-action="copy"/)

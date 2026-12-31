@@ -60,7 +60,8 @@
 .tt-window { display: flex; flex-direction: column; gap: var(--e-2); height: 100vh; box-sizing: border-box; padding: var(--e-2); }
 .tt-columns { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); min-height: 0; }
 .tt-column { display: flex; flex-direction: column; gap: var(--e-1); min-height: 0; }
-.tt-column .tt-text { flex: 1; min-height: 0; resize: none; }
+.tt-column .tt-text { flex: 1; min-height: 0; padding: var(--e-2) var(--e-3); resize: none; font-size: var(--t-texte); line-height: 1.45; }
+.tt-column > .lu-select { align-self: flex-start; }
 .tt-column .tt-install { flex: 1; overflow: auto; }
 .tt-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .tt-actions button[aria-pressed='true'] { border-color: var(--accent); font-weight: var(--g-fort); }

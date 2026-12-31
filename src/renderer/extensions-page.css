@@ -80,6 +80,7 @@
 /* what the extension asks for and this version does not do (its network rules): a warning, in the ink of the warnings */
 .settings-window .xp-note { margin: 2px 0 var(--sp-1); color: var(--warn-ink); font-size: var(--t-s); }
 .settings-window .xp-facts { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font: var(--t-xs)/1.4 var(--mono); color: var(--text-3); overflow-wrap: anywhere; }
+.settings-window .xp-facts .tk-btn { margin-left: 6px; font: var(--w-semibold) var(--t-s)/1 var(--font); }
 .settings-window .xp-facts b { font: var(--w-semibold) var(--t-xs)/1.4 var(--font); }
 .settings-window .xp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--sp-2) 14px; border-top: 1px solid var(--line); }
 /* The one destruction of a card: red words, no ground, so that it is not taken for « Détails ». */

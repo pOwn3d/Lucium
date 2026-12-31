@@ -9,7 +9,7 @@ const selectorsOf = (declaration: RegExp): string[] =>
 
 describe('the pressed day of the focus slot', () => {
   it('has the relief of the chosen preset', () => {
-    const relief = selectorsOf(/box-shadow: var\(--shadow-s\)/).join()
+    const relief = selectorsOf(/box-shadow: inset 0 0 0 1px var\(--ligne\);/).join()
     expect(relief).toContain("button[aria-checked='true']")
     expect(relief).toContain("button[aria-pressed='true']")
   })

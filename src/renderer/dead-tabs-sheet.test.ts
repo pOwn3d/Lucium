@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { DeadTabEntry } from '@shared/dead-tabs'
@@ -63,6 +63,13 @@ function sheet(state: SidebarState, entries: DeadTabEntry[], off?: ReadonlySet<s
 }
 
 describe('the sheet of the tabs whose site no longer answers', () => {
+  it('speaks of one tab in the singular', () => {
+    const { state, ids } = fixture()
+    const help = (count: number) => /<p class="dt-help">([^<]*)</.exec(sheet(state, ENTRIES(ids).slice(0, count)).markup)?.[1]
+    expect(help(1)).toBe(t('dead-tabs.aide-un'))
+    expect(help(3)).toBe(t('dead-tabs.aide'))
+  })
+
   it('is a dialog with a row for each tab: its icon, its name, its address, why, its space, and a tick box that is ticked', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
