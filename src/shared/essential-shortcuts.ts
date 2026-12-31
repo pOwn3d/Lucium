@@ -8,7 +8,7 @@ import type { MessageKey } from './i18n'
 
 /** The six of the sheet, in the order it shows them. */
 export const ESSENTIAL_SHORTCUTS: ReadonlyArray<{ id: string; label: MessageKey }> = [
-  { id: 'newTab', label: 'essentials.barre-de-commandes' },
+  { id: 'newTab', label: 'essentials.nouvel-onglet' },
   { id: 'recentTab', label: 'essentials.onglet-d-avant' },
   { id: 'nextSpace', label: 'essentials.espace-suivant' },
   { id: 'closeTab', label: 'essentials.archiver' },

@@ -12,7 +12,7 @@ afterEach(() => setLanguage('fr'))
 
 describe('the processor column of the task manager', () => {
   it('hands both of its figures to the processor formatter of the resource panel, and writes no percent sign of its own', () => {
-    expect(source).toContain('<b>{formatProcessor(summary.cpu)}</b>')
+    expect(source).toContain("<b>{measured ? formatProcessor(summary.cpu) : '—'}</b>")
     expect(source).toContain("row.asleep ? '—' : formatProcessor(row.cpu)")
     expect(source.match(/formatProcessor\(/g)).toHaveLength(2)
     // A percent sign in the file would be a figure formatted by hand again (the width of a column is set in the stylesheet, not here).

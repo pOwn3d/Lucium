@@ -59,6 +59,23 @@ describe('the box of the sound', () => {
   })
 })
 
+describe('the sentence under the three choices', () => {
+  it('keeps its margins although `.lu p` takes them from every paragraph: it stands clear of the search field', () => {
+    const shared = document.createElement('style')
+    // The two steps of tokens.css, written here: the simulated page does not read its scopes.
+    shared.textContent = `:root { --sp-2: 8px; --sp-3: 12px } ${readFileSync('src/renderer/ui/ui.css', 'utf8')}`
+    document.head.append(shared)
+    try {
+      const help = document.body.querySelector('.sp-help')!
+      expect(help.closest('.lu')).not.toBeNull()
+      const { marginTop, marginBottom } = getComputedStyle(help)
+      expect([marginTop, marginBottom]).toEqual(['8px', '12px'])
+    } finally {
+      shared.remove()
+    }
+  })
+})
+
 describe('the badges of a card', () => {
   it('stand on a line of their own under the name, never beside it', () => {
     const card = document.body.querySelector<HTMLElement>('[data-share-id="tab:meet"]')!

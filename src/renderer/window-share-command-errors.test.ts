@@ -203,6 +203,48 @@ describe('closing the palette (it has no title bar)', () => {
   })
 })
 
+// The main process tells changes only: none comes between the opening of the palette and the first share.
+describe('the command window as it opens, before the main process has told anything', () => {
+  const toggle = (): HTMLButtonElement => document.getElementById('window-share-toggle') as HTMLButtonElement
+
+  it('names its main button and its pill, and can start the share of the window listed', async () => {
+    await page()
+    expect(toggle().textContent).toBe(t('window-share.demarrer-partage'))
+    expect(document.getElementById('window-share-pill')!.textContent).toBe(t('window-share.pastille-arrete'))
+    expect(document.getElementById('window-share-windows')!.textContent).toBe('Notes')
+    expect(toggle().disabled).toBe(false)
+  })
+
+  it('offers no share while there is no window to choose: the list on its way, or one that could not be read', async () => {
+    api.list.mockImplementation(() => new Promise(() => undefined))
+    await page()
+    expect(toggle().disabled).toBe(true)
+    api.list.mockImplementation(gone)
+    await page()
+    expect(toggle().disabled).toBe(true)
+  })
+})
+
+describe('what to pick in the video call', () => {
+  const guide = (): HTMLElement => document.getElementById('window-share-guide')!
+
+  it.each(['fr', 'en', 'es'] as const)('stands first in the palette while a window is shared, and names the annotated window, not the one chosen (%s)', async (language) => {
+    const at = (search: string): void => (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost/window-share-command.html${search}`)
+    setLanguage(language)
+    at(`?lang=${language}`)
+    await page()
+    at('')
+    expect(guide().hidden).toBe(true)
+    tell(SHARING)
+    expect(guide().hidden).toBe(false)
+    expect(guide().textContent).toContain(t('window-share.fenetre-annotee'))
+    expect(guide().textContent).not.toContain('Notes')
+    expect(guide().previousElementSibling!.tagName).toBe('HEADER')
+    tell(IDLE)
+    expect(guide().hidden).toBe(true)
+  })
+})
+
 describe('the passage mode, in the command window as its address says the system', () => {
   const controls = (): Array<boolean | 'until-found'> =>
     [

@@ -26,6 +26,19 @@ describe('the certificate sheet as drawn', () => {
     expect(html.match(/<input[^>]*disabled=""/g)).toHaveLength(1)
   })
 
+  it('writes the dates of the certificate, which Electron gives in seconds', () => {
+    const at = (year: number): number => Date.UTC(year, 5, 15, 12) / 1000
+    expect(drawn([offered('one', at(2031))])).toContain('expire le 15 juin 2031')
+    expect(drawn([{ ...offered('one', at(2041)), validStart: at(2040) }])).toContain('15 juin 2040')
+  })
+
+  it.each(['', undefined])('says that the issuer is unknown when the certificate names none (%j)', (issuerName) => {
+    const html = drawn([{ ...offered('one'), issuerName } as OfferedCertificate])
+    expect(html).toContain('émetteur inconnu · ')
+    expect(html).not.toContain('émis par')
+    expect(html).not.toContain('undefined')
+  })
+
   // The sheet takes the keyboard when it opens: without this mark its focus falls on the last button of the foot, « Continuer ».
   it('opens with the focus on « Ne pas envoyer », so that a key typed as it appears sends no certificate', () => {
     const marked = [...drawn([offered('one')]).matchAll(/<button[^>]*data-autofocus="true"[^>]*>([^<]*)<\/button>/g)].map((match) => match[1])
