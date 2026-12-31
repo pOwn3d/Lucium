@@ -938,7 +938,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         )}
       </div>
       {!little && (
-        <div className={overPrivateTab || privateOn ? 'cb-chips has-private' : 'cb-chips'}>
+        <div className={canPrivate ? 'cb-chips has-private' : 'cb-chips'}>
           {/* The filters, as plain text buttons: « Tout », then the genres. `>`, `@`, `*` and `^` (or the words `@bookmarks`, `@history`) may also be typed first, `#` is the tag of a bookmark, and ⇥ goes to the next one. */}
           <div className="cb-genres" role="group" aria-label={t('cmd.filtrer-par-type')}>
             {filters.map(({ id, label, count }) => (
@@ -948,7 +948,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
               </button>
             ))}
           </div>
-          {(overPrivateTab || privateOn) && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} tab={overPrivateTab} />}
+          {canPrivate && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} tab={overPrivateTab} />}
           {/* What the bar says of what it just did: shown for a problem, said for the rest. */}
           <BarNotice notice={clip} />
         </div>

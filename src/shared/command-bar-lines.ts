@@ -29,7 +29,7 @@ export const opensInPrivateWindow = (address: string): boolean => address.length
 
 /**
  * The ranked lines with the private commands: « Ouvrir dans une fenêtre privée » after a typed address (and the shortcut of its site), and the
- * private mode of the bar, which its name finds now that the head of the bar has no button for it.
+ * private mode of the bar, which its name finds as well as the button « Privé » of the row of the genres.
  */
 export function withPrivateCommands(candidates: readonly Candidate[], query: string, where: { window: boolean; mode: boolean }): Candidate[] {
   const list = [...candidates]
