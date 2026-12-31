@@ -10,7 +10,7 @@ export const DRAW_TOOLS = ['select', 'pen', 'highlighter', 'rectangle', 'ellipse
 export type DrawTool = (typeof DRAW_TOOLS)[number]
 
 /** The colours the brush may take. Anything else is refused. */
-export const DRAW_COLORS = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff'] as const
+export const DRAW_COLORS = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff', '#1b1a24'] as const
 export type DrawColor = (typeof DRAW_COLORS)[number]
 
 /** The thicknesses, in pixels for a picture of `REFERENCE_HEIGHT` pixels of height (the view scales them with its picture). */
@@ -107,13 +107,14 @@ interface KeyLike {
 }
 
 /**
- * The shortcut a key press means: Ctrl or Cmd with Z (undo), with Shift and Z (redo), with Shift and Backspace (clear all); Delete or Backspace
- * alone removes the selected element. Alt is part of none of them.
+ * The shortcut a key press means: Ctrl or Cmd with Z (undo), with Shift and Z (redo), with Shift, Alt and Backspace (clear all: the press of the
+ * annotation of a page, `PAGE_CLEAR_ALL_PRESS`); Delete or Backspace alone removes the selected element. Clear all is heard without Alt too: it was
+ * its press before. Alt is part of no other.
  */
 export function shortcutOf(event: KeyLike): ShortcutAction | null {
   const mod = event.ctrlKey || event.metaKey
-  if (event.altKey) return null
   if (mod && event.shiftKey && event.key === 'Backspace') return 'clear'
+  if (event.altKey) return null
   if (mod && event.key.toLowerCase() === 'z') return event.shiftKey ? 'redo' : 'undo'
   if (!mod && !event.shiftKey && (event.key === 'Delete' || event.key === 'Backspace')) return 'delete'
   return null

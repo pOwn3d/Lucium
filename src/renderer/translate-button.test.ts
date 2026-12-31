@@ -144,15 +144,25 @@ describe('the popover’s actions', () => {
 })
 
 describe('the lists of Réglages › Traduction locale', () => {
-  it('say when they are empty', () => {
-    const html = markup(createElement(AutoTranslateLists, { settings: { translateAlways: [], translateNeverSites: [] }, update: () => undefined }))
-    expect(html).toContain('Aucune langue n’est traduite d’office et aucun site n’est exclu.')
+  it('are two groups, each saying when it is empty', () => {
+    const groups = (translateAlways: string[], translateNeverSites: string[]): string[] =>
+      markup(createElement(AutoTranslateLists, { settings: { translateAlways, translateNeverSites }, update: () => undefined })).split('<section').slice(1)
+    const [languages, sites] = groups([], [])
+    expect(languages).toContain('Langues toujours traduites')
+    expect(languages).toContain('Aucune langue.')
+    expect(sites).toContain('Sites jamais traduits')
+    expect(sites).toContain('Aucun site.')
+    // One list filled leaves the other to say that it is empty.
+    expect(groups(['en'], [])[0]).not.toContain('Aucune langue.')
+    expect(groups(['en'], [])[1]).toContain('Aucun site.')
+    expect(groups([], ['news.example'])[0]).toContain('Aucune langue.')
+    expect(groups([], ['news.example'])[1]).not.toContain('Aucun site.')
   })
 
   it('list each language and each site with « Retirer », which takes that one out', () => {
     const patches: unknown[] = []
     const elements = elementsOf(createElement(AutoTranslateLists, { settings: { translateAlways: ['en', 'de'], translateNeverSites: ['news.example', 'other.example'] }, update: (patch) => void patches.push(patch) }))
-    const removers = elements.filter((element) => element.props['className'] === 'link-button')
+    const removers = elements.filter((element) => element.props['className'] === 'link-button remove')
     expect(removers.map((element) => element.props['aria-label'])).toEqual(['Retirer Toujours traduire l’anglais', 'Retirer Toujours traduire l’allemand', 'Retirer news.example', 'Retirer other.example'])
     ;(removers[0]!.props['onClick'] as () => void)()
     ;(removers[3]!.props['onClick'] as () => void)()

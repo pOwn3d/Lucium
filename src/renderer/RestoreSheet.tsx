@@ -3,7 +3,7 @@ import { restoreRows, type RestoreRow } from '@shared/session-restore'
 import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { TabMark } from './TabPicture'
-import { AlertGlyph, Sheet } from './templates'
+import { Sheet } from './templates'
 import './restore-sheet.css'
 
 /**
@@ -52,7 +52,7 @@ export function RestoreSheet({ initialOff }: { /** The rows unticked when it ope
     <Sheet
       title={t('restore.reprendre-ou-vous-en-etiez')}
       context={tp('restore.onglets', rows.length + hidden)}
-      glyph={<AlertGlyph />}
+      icon="warning" gravity="attention"
       className="restore"
       onCancel={() => act.closeOverlay()}
       cancelLabel={t('restore.tout-garder')}

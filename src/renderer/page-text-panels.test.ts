@@ -61,6 +61,16 @@ describe('the history panel', () => {
     expect(container.textContent).not.toContain(t('page-text.texte-des-pages'))
   })
 
+  // The header holds the title and the search field, 220 px wide at least (SPEC § 20.5): the choice does not fit beside them in French or Spanish.
+  it('draws the choice under the header (SPEC § 4.6), not beside the search field', async () => {
+    bridge(shown(true))
+    mounted = mount(createElement(HistoryPanel))
+    const container = await drawn()
+    const choice = `[aria-label="${t('page-text.chercher-dans')}"]`
+    expect(container.querySelector(`.lp-filters ${choice}`)).not.toBeNull()
+    expect(container.querySelector(`.lp-head ${choice}`)).toBeNull()
+  })
+
   it('opened on words, searches the text of the pages and says the size of the index, with the way to its settings', async () => {
     bridge(shown(true))
     mounted = mount(createElement(HistoryPanel, { find: 'lentille corail' }))

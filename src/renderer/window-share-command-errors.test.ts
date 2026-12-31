@@ -203,6 +203,77 @@ describe('closing the palette (it has no title bar)', () => {
   })
 })
 
+// The main process tells changes only: none comes between the opening of the palette and the first share.
+describe('the command window as it opens, before the main process has told anything', () => {
+  const toggle = (): HTMLButtonElement => document.getElementById('window-share-toggle') as HTMLButtonElement
+
+  it('names its main button and its pill, and can start the share of the window listed', async () => {
+    await page()
+    expect(toggle().textContent).toBe(t('window-share.partager-la-fenetre'))
+    expect(document.getElementById('window-share-pill')!.textContent).toBe(t('window-share.pastille-arrete'))
+    expect(document.getElementById('window-share-windows')!.textContent).toBe('Notes')
+    expect(toggle().disabled).toBe(false)
+  })
+
+  it('offers no share while there is no window to choose: the list on its way, or one that could not be read', async () => {
+    api.list.mockImplementation(() => new Promise(() => undefined))
+    await page()
+    expect(toggle().disabled).toBe(true)
+    api.list.mockImplementation(gone)
+    await page()
+    expect(toggle().disabled).toBe(true)
+  })
+})
+
+describe('the two forms of the command window', () => {
+  const hidden = (id: string): boolean => document.getElementById(id)!.hidden === true
+  const form = (): string | undefined => document.getElementById('window-share-form')!.dataset['form']
+
+  it('is a sheet before a share: « Annuler » and « Partager la fenêtre », without the tools of the drawing', async () => {
+    await page()
+    expect(form()).toBe('sheet')
+    expect(document.getElementById('window-share-cancel')!.textContent).toBe(t('window-share.annuler-partage'))
+    expect(['window-share-cancel', 'window-share-toggle', 'window-share-draw', 'window-share-keys'].map(hidden)).toEqual([false, false, true, true])
+  })
+
+  it('is the palette while a window is shared, and the sheet again after it', async () => {
+    await page()
+    tell(SHARING)
+    expect(form()).toBe('palette')
+    expect(['window-share-cancel', 'window-share-toggle', 'window-share-draw', 'window-share-keys'].map(hidden)).toEqual([true, false, false, false])
+    tell(IDLE)
+    expect(form()).toBe('sheet')
+    expect(hidden('window-share-cancel')).toBe(false)
+  })
+
+  it('closes without a share on « Annuler »', async () => {
+    await page()
+    await press('window-share-cancel')
+    expect(api.close).toHaveBeenCalledTimes(1)
+    expect(api.start).not.toHaveBeenCalled()
+  })
+})
+
+describe('what to pick in the video call', () => {
+  const guide = (): HTMLElement => document.getElementById('window-share-guide')!
+
+  it.each(['fr', 'en', 'es'] as const)('stands first in the palette while a window is shared, and names the annotated window, not the one chosen (%s)', async (language) => {
+    const at = (search: string): void => (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost/window-share-command.html${search}`)
+    setLanguage(language)
+    at(`?lang=${language}`)
+    await page()
+    at('')
+    expect(guide().hidden).toBe(true)
+    tell(SHARING)
+    expect(guide().hidden).toBe(false)
+    expect(guide().textContent).toContain(t('window-share.fenetre-annotee'))
+    expect(guide().textContent).not.toContain('Notes')
+    expect(guide().previousElementSibling!.tagName).toBe('HEADER')
+    tell(IDLE)
+    expect(guide().hidden).toBe(true)
+  })
+})
+
 describe('the passage mode, in the command window as its address says the system', () => {
   const controls = (): Array<boolean | 'until-found'> =>
     [
@@ -223,5 +294,18 @@ describe('the passage mode, in the command window as its address says the system
 
   it('has them on macOS', async () => {
     expect(await on('?platform=darwin')).toEqual([false, false, false, false])
+  })
+})
+
+describe('the name of the shared window', () => {
+  it('is not said again under the list that already shows it, and comes back when that window is gone', async () => {
+    await page()
+    const current = () => document.getElementById('window-share-current')!.textContent
+    tell(SHARING)
+    await turn()
+    expect(current()).toBe('')
+    tell({ ...SHARING, missing: true })
+    await turn()
+    expect(current()).toContain('Notes')
   })
 })

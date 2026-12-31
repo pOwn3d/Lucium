@@ -5,12 +5,16 @@
 // the tabs for good; the panel makes it wait a few seconds (the undo queue) so that it can be taken back.
 
 import type { AsideSpace, SidebarState, Space } from './model'
+import type { Settings } from './model'
 import { profileLabel } from './profiles'
 import { asideRefusal } from './sessions'
 import { spaceGlyph } from './space-icon'
 import { ACTION_NOTICE_MS } from './toast'
 
 /** How long "Annuler" stays after an archive or a deletion: the time of every notice with an action. */
+/** The chip of a row names a profile only when it is not the default one, which every space has unless told otherwise. */
+const otherProfileLabel = (settings: Settings, id: string): string => (id === 'default' ? '' : profileLabel(settings, id))
+
 export const SPACE_UNDO_MS = ACTION_NOTICE_MS
 
 export interface ManagedSpace {
@@ -49,7 +53,7 @@ export function managedSpaces(state: SidebarState, everyWindow?: TabsOfEverySpac
     name: space.name,
     glyph: spaceGlyph(space),
     space,
-    profile: profileLabel(state.settings, space.profileId),
+    profile: otherProfileLabel(state.settings, space.profileId),
     tabs: tabsOf(state, everyWindow, space.id),
     current: space.id === state.activeSpaceId
   }))
@@ -60,7 +64,7 @@ export function archivedSpaces(state: SidebarState): ArchivedSpace[] {
   for (const session of state.sessions) {
     const aside: AsideSpace | undefined = session.space
     if (!aside) continue
-    out.push({ sessionId: session.id, name: aside.space.name, glyph: spaceGlyph(aside.space), space: aside.space, profile: profileLabel(state.settings, aside.space.profileId), tabs: aside.tabs.length })
+    out.push({ sessionId: session.id, name: aside.space.name, glyph: spaceGlyph(aside.space), space: aside.space, profile: otherProfileLabel(state.settings, aside.space.profileId), tabs: aside.tabs.length })
   }
   return out
 }

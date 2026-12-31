@@ -7,6 +7,7 @@
 // No request leaves the machine: the tabs the links open are sent to a local page instead of the real addresses (the address the
 // interface asked for is recorded before that).
 
+import { t } from '@shared/i18n'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join, sep } from 'node:path'
@@ -17,7 +18,6 @@ import {
   ABOUT_ROWS,
   COMPANY_URL,
   ISSUES_URL,
-  LICENSES_DOC,
   REPOSITORY_URL,
   aboutCopyright,
   aboutFootnote,
@@ -171,7 +171,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       check('the panel was given its options at start-up', applied !== null)
       check('they carry the version the main process reads (package.json)', applied?.applicationVersion === app.getVersion() && /^\d+\.\d+\.\d+/.test(app.getVersion()), `${applied?.applicationVersion} / ${app.getVersion()}`)
       check('and the name, and no second number in parentheses', applied?.applicationName === 'Lucium' && applied.version === '')
-      check('the copyright reads “© 2026 les contributeurs de Lucium — un projet de ConsilioWeb”', applied?.copyright === '© 2026 les contributeurs de Lucium — un projet de ConsilioWeb' && applied.copyright === aboutCopyright(), applied?.copyright)
+      check('the copyright reads “© 2026 les contributeurs de Lucium — un projet de ConsilioWeb”', applied?.copyright === '© 2026 les contributeurs de Lucium — un projet de ConsilioWEB' && applied.copyright === aboutCopyright(), applied?.copyright)
       check('the licence and the site are in its credits', !!applied?.credits.includes(ABOUT_LICENSE) && applied.credits.includes('https://consilioweb.fr'), applied?.credits)
       check('they are exactly what the shared module builds for this version', JSON.stringify(applied) === JSON.stringify(aboutPanelOptions(app.getVersion())))
     }
@@ -207,8 +207,8 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       check('seven lines: name and version, what it is, then the five links', rows.length === 1 + 1 + ABOUT_ROWS.length && ABOUT_ROWS.length === 5, JSON.stringify(rows))
       check('the first says “Lucium” and the version the main process reports', rows[0]?.label === ABOUT_NAME && rows[0].control === `Version ${app.getVersion()}`, JSON.stringify(rows[0]))
       check('the second says it is free and community-made, free of charge and open source, under GPL-3.0-or-later', rows[1]?.label === 'Navigateur libre et communautaire, gratuit, code ouvert — licence GPL-3.0-or-later' && rows[1].label === aboutTagline(), rows[1]?.label)
-      check('the links read “Un projet de ConsilioWeb”, “Code source et contributions”, “Signaler un problème”, “Nouveautés”, “Licences des composants”', JSON.stringify(rows.slice(2).map((r) => r.label)) === JSON.stringify(['Un projet de ConsilioWeb', 'Code source et contributions', 'Signaler un problème', 'Nouveautés', 'Licences des composants']), JSON.stringify(rows.slice(2)))
-      check('each shows where it leads: consilioweb.fr, the repository, its issues, its releases, the licences file', JSON.stringify(rows.slice(2).map((r) => r.control)) === JSON.stringify(['consilioweb.fr', displayAddress(REPOSITORY_URL), displayAddress(ISSUES_URL), displayAddress(RELEASES_URL), LICENSES_DOC]), JSON.stringify(rows.slice(2).map((r) => r.control)))
+      check('the links read “Un projet de ConsilioWeb”, “Code source et contributions”, “Signaler un problème”, “Nouveautés”, “Licences des composants”', JSON.stringify(rows.slice(2).map((r) => r.label)) === JSON.stringify(['Un projet de ConsilioWEB', 'Code source et contributions', 'Signaler un problème', 'Nouveautés', 'Licences des composants']), JSON.stringify(rows.slice(2)))
+      check('each shows where it leads: consilioweb.fr, the repository, its issues, its releases, the licences file', JSON.stringify(rows.slice(2).map((r) => r.control)) === JSON.stringify(['consilioweb.fr', displayAddress(REPOSITORY_URL), displayAddress(ISSUES_URL), displayAddress(RELEASES_URL), t('about.voir-la-liste')]), JSON.stringify(rows.slice(2).map((r) => r.control)))
       check('its note says nothing is sent to ConsilioWeb', (await evaluate<string>(wc, `document.querySelector('.about-group').parentElement.querySelector('.pref-note')?.textContent ?? ''`)) === aboutFootnote())
 
       const updatesText = SYSTEM === 'linux' ? 'Cette version ne se met pas à jour toute seule' : 'Rechercher les mises à jour automatiquement'

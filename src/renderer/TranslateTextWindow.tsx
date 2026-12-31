@@ -7,6 +7,8 @@ import { OTHER_LANGUAGES, languageName } from '@shared/translate-quick'
 import { answers, AUTO, TEXT_DEBOUNCE_MS, TEXT_MAX_CHARS, type TextAsked, type TextTranslation, type TextWindowContext } from '@shared/translate-text'
 import { api } from './api'
 import { TranslateInstall } from './TranslateInstall'
+import { Button, Checkbox } from './ui/controls'
+import { Select } from './ui/Select'
 import './templates/primitives.css'
 import './translate.css'
 
@@ -101,14 +103,7 @@ export function TranslateTextWindow() {
     <main className="tt-window">
       <div className="tt-columns">
         <section className="tt-column">
-          <select className="tk-field" aria-label={t('translate.text-from')} value={from} onChange={(e) => setFrom(e.target.value)}>
-            <option value={AUTO}>{detected}</option>
-            {OTHER_LANGUAGES.map((code) => (
-              <option key={code} value={code}>
-                {languageName(code)}
-              </option>
-            ))}
-          </select>
+          <Select<string> dataField="from" label={t('translate.text-from')} value={from} onChange={setFrom} options={[{ value: AUTO, label: detected }, ...OTHER_LANGUAGES.map((code) => ({ value: code, label: languageName(code) }))]} />
           <textarea className="tk-field tt-text" aria-label={t('translate.text-source')} placeholder={t('translate.text-hint')} maxLength={TEXT_MAX_CHARS} value={source} onChange={(e) => {
             setSource(e.target.value)
             setTruncated(false)
@@ -116,13 +111,7 @@ export function TranslateTextWindow() {
           <p className="tt-count">{truncated ? t('translate.text-truncated', { max: TEXT_MAX_CHARS }) : tp('translate.text-count', source.length)}</p>
         </section>
         <section className="tt-column">
-          <select className="tk-field" aria-label={t('translate.text-to')} value={to} onChange={(e) => setTo(e.target.value)}>
-            {(OTHER_LANGUAGES.includes(to) || to === '' ? OTHER_LANGUAGES : [to, ...OTHER_LANGUAGES]).map((code) => (
-              <option key={code} value={code}>
-                {languageName(code)}
-              </option>
-            ))}
-          </select>
+          <Select<string> dataField="to" label={t('translate.text-to')} value={to} onChange={setTo} options={(OTHER_LANGUAGES.includes(to) || to === '' ? OTHER_LANGUAGES : [to, ...OTHER_LANGUAGES]).map((code) => ({ value: code, label: languageName(code) }))} />
           {missing ? (
             <TranslateInstall from={missing[0]} to={missing[1]} onInstalled={() => setAgain((n) => n + 1)} />
           ) : (
@@ -132,30 +121,27 @@ export function TranslateTextWindow() {
             {working ? t('translate.text-working') : result && !result.ok && !missing ? result.message : note}
           </p>
           <div className="tt-actions">
-            <button type="button" className="tk-btn" disabled={!translated} onClick={() => copy(translated)}>
+            <Button disabled={!translated} onClick={() => copy(translated)}>
               {t('cmd.copier')}
-            </button>
+            </Button>
             {canReplace && (
-              <button type="button" className="tk-btn primary" disabled={!translated || working || !answers(answered, { text: source, from, to })} onClick={() => replace(translated)}>
+              <Button variant="primary" disabled={!translated || working || !answers(answered, { text: source, from, to })} onClick={() => replace(translated)}>
                 {t('translate.text-replace')}
-              </button>
+              </Button>
             )}
           </div>
         </section>
       </div>
       <footer className="tt-foot">
         <span>{t('translate.text-footer')}</span>
-        <label>
-          <input
-            type="checkbox"
-            checked={pinned}
-            onChange={(e) => {
-              setPinned(e.target.checked)
-              void api().translateText({ action: 'pin', on: e.target.checked })
-            }}
-          />{' '}
-          {t('translate.text-pin')}
-        </label>
+        <Checkbox
+          label={t('translate.text-pin')}
+          checked={pinned}
+          onChange={(on) => {
+            setPinned(on)
+            void api().translateText({ action: 'pin', on })
+          }}
+        />
       </footer>
     </main>
   )

@@ -146,9 +146,17 @@ export function guardWorld(plan: GuardPlan): void {
       return undefined
     }
     const isObjectLike = (v: unknown): boolean => v !== null && (typeof v === 'object' || typeof v === 'function')
+    /** A call of `follow` that waits for the page to make a step: the names left after that step, and what to do at the last one. */
+    type Waiting = { rest: string[]; leaf: (owner: any, prop: string) => void }
+    /** What waits behind each property `follow` replaced, found by the getter it put there: a property the page has redefined since is not ours any more. */
+    const waits = new WeakMap<object, Waiting[]>()
+    // Taken now: a step may be waited for later, inside an object of the page, when the page could be watching these two.
+    const waitsGet = waits.get
+    const waitsSet = waits.set
     /**
      * Follows `a.b.c` from the window. A step that does not exist yet is waited for: the property is replaced by one that remembers what
-     * the page puts there and goes on from it. `leaf(owner, prop)` is called once the owner of the last name is known.
+     * the page puts there and goes on from it. `leaf(owner, prop)` is called once the owner of the last name is known. Several calls may wait
+     * for the same step (`a.b` and `a.c` while there is no `a`): they share the property, and all of them go on.
      */
     const follow = (owner: any, props: string[], leaf: (owner: any, prop: string) => void): void => {
       const [prop, ...rest] = props
@@ -174,14 +182,33 @@ export function guardWorld(plan: GuardPlan): void {
         tell('warn', `the property ${prop} cannot be watched (it is not configurable)`, 'skipped')
         return
       }
+      const already = describe(owner, prop)?.get
+      const shared: Waiting[] | undefined = already && apply(waitsGet, waits, [already])
+      if (shared) {
+        // The page may put the same object back many times: a call that waits already is not added again.
+        for (let i = 0; i < shared.length; i++) if (shared[i]!.leaf === leaf && shared[i]!.rest.length === rest.length) return
+        shared[shared.length] = { rest, leaf }
+        return
+      }
       let held = current
+      const waiting: Waiting[] = [{ rest, leaf }]
+      const get = (): unknown => held
+      apply(waitsSet, waits, [get, waiting])
       define(owner, prop, {
         configurable: true,
         enumerable: d ? d.enumerable : true,
-        get: () => held,
+        get,
         set: (value: unknown) => {
           held = value
-          if (isObjectLike(value)) follow(value, rest, leaf)
+          if (!isObjectLike(value)) return
+          for (let i = 0; i < waiting.length; i++) {
+            try {
+              follow(value, waiting[i]!.rest, waiting[i]!.leaf)
+            } catch (error) {
+              // An object that takes no new property, for example: the other calls go on, and so does the script of the page.
+              warn(`the scriptlet on ${prop}.${waiting[i]!.rest.join('.')}`, error)
+            }
+          }
         }
       })
     }
@@ -398,10 +425,14 @@ export function guardWorld(plan: GuardPlan): void {
           lastOut = out
           return out
         }
+        // The address of a Request is read with the browser's own getter: a page can redefine `url` on the object to pass any request off as the
+        // player's, and see by its answer that a guard is there.
+        const NativeRequest = w.Request
+        const requestUrl = w.Request && w.Request.prototype ? describe(w.Request.prototype, 'url')?.get : undefined
         /** The absolute address of a request (`fetch` takes a string, a URL or a Request; XHR takes a string that may be relative to the page). */
         const absolute = (input: unknown): string => {
           try {
-            const raw = typeof input === 'string' ? input : isObjectLike(input) && typeof (input as any).url === 'string' ? (input as any).url : String_(input)
+            const raw = requestUrl && input instanceof NativeRequest ? apply(requestUrl, input, []) : String_(input)
             return new w.URL(raw, w.location.href).href
           } catch (error) {
             // An address that cannot be read is not one the rule is about: the request goes on as it is.

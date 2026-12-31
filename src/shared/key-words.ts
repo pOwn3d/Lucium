@@ -52,4 +52,4 @@ export function macKeysFor(text: string, platform: PlatformId, words: KeyWords):
 }
 
 /** The keycaps of the switch between tabs, as the row of its setting draws them. */
-export const tabCycleCaps = (platform: string): string[] => (platform === 'darwin' ? ['⌃', 'Tab'] : ['Ctrl', 'Tab'])
+export const tabCycleCaps = (platform: string): string[] => (platform === 'darwin' ? ['⌃', '⇥'] : ['Ctrl', 'Tab'])

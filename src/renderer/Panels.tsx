@@ -16,14 +16,14 @@ import { hostnameOf } from '@shared/url'
 import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayRemember, permissionPhrase } from '@shared/permissions'
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
-import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, offersRetry, shownDownload, sortDownloads } from '@shared/downloads-view'
 import { keptOrigin } from '@shared/download-history'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
 import { ListEmpty, ListGroup, ListPanel, ListRow } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
-import { Button, Checkbox, Field } from './ui/controls'
+import { Button, Checkbox, Field, Segmented } from './ui/controls'
 import { isLeaveKey } from '@shared/panel-keys'
 import { archiveDelayLabel, profileArchiveHours } from '@shared/profiles'
 import { authText, type AuthRequest } from '@shared/http-auth'
@@ -40,6 +40,7 @@ import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
 import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
+import { RetryGlyph } from './sidebar-icons'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
 import type { CaptureThen } from '@shared/annotate'
@@ -240,8 +241,8 @@ export function DownloadsPanel() {
           const line = showsSpeed ? withSpeed(popoverStatus(d), speed) : popoverStatus(d)
           // One button for each row, the main action of its state; every other one is in the menu of the row (right click, the key of the menu). With the pause
           // setting on, the button that pauses stays beside it: the setting promises it.
-          const action = d.state === 'completed' ? 'reveal' : offersResume(d, buttons) ? 'resume' : d.state === 'progressing' ? 'cancel' : 'clear'
-          const actionLabel = { reveal, resume: t('ctx.reprendre-le-telechargement'), cancel: t('ctx.annuler-le-telechargement'), clear: t('ctx.retirer-de-la-liste') }[action]
+          const action = d.state === 'completed' ? 'reveal' : offersResume(d, buttons) ? 'resume' : offersRetry(d, buttons) ? 'retry' : d.state === 'progressing' ? 'cancel' : 'clear'
+          const actionLabel = { reveal, resume: t('ctx.reprendre-le-telechargement'), retry: t('ctx.relancer-le-telechargement'), cancel: t('ctx.annuler-le-telechargement'), clear: t('ctx.retirer-de-la-liste') }[action]
           // A finished file is dragged out by its icon or its name, never by the whole row: a click on a button that slips a few pixels would
           // drag the file instead. The drag is the system's, which only the main process can start.
           const drag: DragHandle = {
@@ -300,7 +301,7 @@ export function DownloadsPanel() {
                   </button>
                 )}
                 <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
-                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : action === 'clear' ? 'clean' : 'close'} />}
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : action === 'retry' ? <RetryGlyph size={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : action === 'clear' ? 'clean' : 'close'} />}
                 </button>
               </div>
             </li>
@@ -415,6 +416,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       tile
       title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site, site === address ? undefined : address)}
       onClose={() => answer(false)}
+      className="site-ask"
       foot={
         <>
           {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
@@ -481,7 +483,7 @@ export function AuthPrompt({ request, page }: { request: AuthRequest; page?: { l
         </>
       }
     >
-      <p className="lu-popover-help">{text.message}</p>
+      {text.message && <p className="lu-popover-help">{text.message}</p>}
       <Field label={t('panels.nom-d-utilisateur')} name="username" data-autofocus="" autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={setUsername} onKeyDown={onEnter} />
       <div className="auth-password">
         <Field label={t('panels.mot-de-passe')} name="password" type={shown ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
@@ -729,13 +731,7 @@ export function ArchivePanel() {
       count={archive.length}
       search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
       // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
-      filtersRole="radiogroup"
-      filtersLabel={t('panels.origine-de-l-archive')}
-      filters={archiveSources().map(([id, label]) => (
-        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={source === id} tabIndex={source === id ? 0 : -1} onClick={() => setSource(id)}>
-          {label}
-        </button>
-      ))}
+      filters={archive.length === 0 ? undefined : <Segmented<ArchiveSource | 'all'> label={t('panels.origine-de-l-archive')} value={source} onChange={setSource} options={archiveSources().map(([value, label]) => ({ value, label }))} />}
       footStart={
         archive.length === 0 ? undefined : confirmClear ? (
           <span className="archive-foot-start">

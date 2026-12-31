@@ -63,7 +63,7 @@ export function AppearanceSettings({ snapshot, update }: Props) {
         {sites.map(([host, own]) => (
           <Row key={host} label={<code>{host}</code>}>
             <Select<ReadableMode> className="narrow" label={t('appearance-settings.contraste-de-la-page-sur-host', { host })} value={own} options={READABLE_MODES.map((value) => ({ value, label: READABLE_LABELS[value].name }))} onChange={(mode) => choose(host, mode)} />
-            <button className="link-button" onClick={() => choose(host, null)} aria-label={t('settings.retirer-name', { name: host })}>
+            <button className="link-button remove" onClick={() => choose(host, null)} aria-label={t('settings.retirer-name', { name: host })}>
               {t('settings.retirer')}
             </button>
           </Row>

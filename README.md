@@ -245,7 +245,7 @@ The interface is in **French**, in **English** or in **Spanish**: it follows the
 | ⌘W · ⇧⌘T | Close the tab (it goes to the archive) · reopen the last closed tab |
 | ⌘D · ⌘S | Pin or unpin the tab · hide or show the sidebar |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Next or previous tab · next or previous space |
-| ⌃Tab · ⌃⇧Tab | Tabs in the order of use |
+| ⌃⇥ · ⇧⌃⇥ | Tabs in the order of use |
 | ⌘1–9 · ⌃1–9 | Item n of the sidebar · space n |
 | ⌘[ · ⌘] · ⌘R | Back · forward · reload |
 | ⌘F · ⌘G / ⇧⌘G | Find in the page · next / previous match |

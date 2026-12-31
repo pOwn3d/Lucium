@@ -324,8 +324,8 @@ describe('what the categories draw', () => {
     // Its help says what is sent and that it is off by default.
     // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
     expect(win).toContain(`<div class="pref-hint" id="`)
-    expect(win).toContain('>Éteint par défaut.</div>')
-    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    expect(win).toContain('>Désactivé par défaut.</div>')
+    expect(win).toContain(frenchSpaces('<p>Activé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (désactivé par défaut).</p>'))
     expect(win).toContain('sans cookie ni identifiant')
     expect(win).toContain('le serveur voit votre adresse IP et la version de Lucium')
     // The rest of the group is where it was.
@@ -336,8 +336,8 @@ describe('what the categories draw', () => {
     expect(lin).not.toContain('data-setting="autoUpdate"')
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
-    expect(lin).toContain('>Éteint par défaut.</div>')
-    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
+    expect(lin).toContain('>Désactivé par défaut.</div>')
+    expect(lin).toContain(frenchSpaces('<p>Activé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (désactivé par défaut).</p>'))
     // Each says its own: what an AppImage does on Linux, the click on Windows.
     expect(lin).toContain('Un AppImage se remplace après votre clic')
     expect(win).not.toContain('AppImage')
@@ -397,7 +397,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   const units = (html: string): string[] => {
     // The « i » button of a group (SPEC § 8.3) is one unit wherever it stands: in the title of the group, or, when the title is not drawn (a subpage says it
     // once), on a line of its own. The line is only where it stands, so it is not counted; the button is.
-    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
+    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '')
+      .replace(/<div class="pref-note">/g, '<p class="pref-note">').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
     const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note|pref-learn)[^"]*"[^>]*>/g)].map((match) => match[0])
     const keys = [...clean.matchAll(/data-setting="([^"]*)"/g)].flatMap((match) => match[1]!.split(' ').map((key) => `key ${key}`))
     const searches = [...clean.matchAll(/data-search="([^"]*)"/g)].map((match) => `search ${match[1]}`)
@@ -478,9 +479,9 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   it('sends a group that waits whole to the fold, with its title and its rows; a group of no setting stays at the top', () => {
     const fold = settled('protection', {}, 'more')
     // The title may be followed by the « i » button of its group (SPEC § 8.3), so it is read up to its span.
-    expect(fold).toContain('<span class="pref-title">Mode de blocage</span>')
-    expect(fold.split('<span class="pref-title">Mode de blocage</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
-    expect(settled('protection', {}, 'page')).not.toContain('Mode de blocage')
+    expect(fold).toContain('<span class="pref-title">Blocage des requêtes</span>')
+    expect(fold.split('<span class="pref-title">Blocage des requêtes</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
+    expect(settled('protection', {}, 'page')).not.toContain('Blocage des requêtes')
     // A group that informs, placed outright in the fold, goes there whole with no count: it holds no setting.
     expect(settled('about', {}, 'more')).toContain('<h3><span class="pref-title">État de Lucium</span></h3>')
     // The filter lists are on their subpage, whole (its head names them: the group has no title of its own there); the page says them by the row that
@@ -492,7 +493,7 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
     // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
-    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
+    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Recherche'))
     expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
     for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
   })
@@ -575,7 +576,7 @@ describe('the subpages (shared/settings-subpages.ts)', () => {
   it('puts the editor of the shortcuts on its subpage, and ⌃Tab with the row that opens it at the top of Clavier et souris', () => {
     const top = settled('keyboard', {}, 'page')
     expect(top).not.toContain('class="shortcuts-layout"')
-    const section = top.split('<span class="pref-title">Raccourcis clavier</span>')[1]!.split('</section>')[0]!
+    const section = top.split('<span class="pref-title">Raccourcis dans Lucium</span>')[1]!.split('</section>')[0]!
     expect(section).toContain('data-subpage-entry="shortcuts"')
     expect(section).toContain('data-setting="tabCycleRecent"')
     expect(section.indexOf('data-subpage-entry="shortcuts"')).toBeLessThan(section.indexOf('data-setting="tabCycleRecent"'))
@@ -637,8 +638,9 @@ describe('the optional features', () => {
         const html = markup(pane, snapshot)
         for (const id of CATALOGUE_FEATURES) {
           const feature = featureById(id)
-          // The one mirror of « Mon Lucium » carries the key of its feature, without its label: the line stays in « Fonctions en option ».
+          // The one mirror of « Mon Lucium » carries the key of its feature and its name (one name for one setting): the line stays in « Fonctions en option ».
           if (!(pane === 'appearance' && (APPEARANCE_MIRROR_KEYS as readonly string[]).includes(feature.key))) expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
+          else continue
           expect(html, `${id} dans ${pane}`).not.toContain(`aria-label="${escaped(feature.label)}"`)
         }
       }

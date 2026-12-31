@@ -66,9 +66,9 @@ describe('the empty states (SPEC § 19.2)', () => {
     expect(panels).toContain(`<EmptyState icon="download" title={t('empty.downloads.title')}>`)
     expect(panels).not.toMatch(/<EmptyState icon="download" title=\{t\('sidebar\.telechargements'\)\}/)
   })
-  it('say « Aucun fichier » in the library and « Rien à lire plus tard » in the reading list', () => {
+  it('say « Aucun fichier » in the library and « Aucune page à lire plus tard » in the reading list', () => {
     expect(t('file-library.aucun-fichier')).toBe('Aucun fichier')
-    expect(t('read-later.rien-a-lire-plus-tard')).toBe('Rien à lire plus tard')
+    expect(t('read-later.rien-a-lire-plus-tard')).toBe('Aucune page à lire plus tard')
   })
 })
 
@@ -81,5 +81,12 @@ describe('the search field of a header (SPEC § 20.5)', () => {
   it('is 220 px wide at least, in a sheet and in a list panel', () => {
     expect(rule(source('./ui/ui.css'), '.lu-search')).toMatch(/min-width: 220px/)
     expect(rule(source('./templates/list-panel.css'), '.lp-head .tk-search')).toMatch(/min-width: 220px/)
+  })
+  it('is not narrowed again by the sheet of the file library', () => {
+    const rules = [...source('./file-library.css').matchAll(/([^{}]*\.tk-search[^{}]*)\{([^}]*)\}/g)]
+    const narrower = rules.flatMap(([, selector, body]) => [...body!.matchAll(/min-width:\s*([^;}]+)/g)]
+      .filter(([, value]) => !(parseFloat(value!) >= 220 && value!.trim().endsWith('px')))
+      .map(([declaration]) => `${selector!.trim()} { ${declaration} }`))
+    expect(narrower).toEqual([])
   })
 })

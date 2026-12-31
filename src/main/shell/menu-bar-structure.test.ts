@@ -124,7 +124,7 @@ describe('the menu bar of MENUS.md § 3', () => {
   it('names the history of the person in Historique, back and forward first', () => {
     const history = entries(menu(stateWith(), 'Historique'))
     expect(history.slice(0, 2)).toEqual(['Page précédente', 'Page suivante'])
-    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Tout effacer…', 'Nouvelle identité…']))
+    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’Archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’Archive', 'Effacer l’historique de navigation…', 'Tout effacer…', 'Nouvelle identité…']))
   })
 
   it('gathers the site, its data and the tools at the end of Page', () => {
@@ -194,12 +194,12 @@ describe('the two reload entries of Affichage', () => {
 
 describe('⌃Tab and ⇧⌃Tab in Onglets', () => {
   type Clickable = Item & { accelerator?: string; registerAccelerator?: boolean; click?: (item: unknown, window: unknown, event: { triggeredByAccelerator: boolean }) => void }
-  const NEXT = 'Onglet suivant (utilisation récente)'
+  const NEXT = 'Onglet utilisé juste avant'
   const tabs = (state: SidebarState, on: unknown = browser): Clickable[] => (buildMenu(on as never, { get: () => state } as never, actions as never) as unknown as Item[]).find((item) => item.label === 'Onglets')!.submenu as Clickable[]
 
   it('shows the two keys while the setting is on, and leaves them to the page while it is off', () => {
-    expect(tabs(stateWith({ tabCycleRecent: true })).filter((item) => item.label?.includes('utilisation récente')).map((item) => item.accelerator)).toEqual(['Ctrl+Tab', 'Ctrl+Shift+Tab'])
-    expect(tabs(stateWith({ tabCycleRecent: false })).some((item) => item.label?.includes('utilisation récente'))).toBe(false)
+    expect(tabs(stateWith({ tabCycleRecent: true })).filter((item) => item.label?.startsWith('Onglet utilisé juste avant')).map((item) => item.accelerator)).toEqual(['Ctrl+Tab', 'Ctrl+Shift+Tab'])
+    expect(tabs(stateWith({ tabCycleRecent: false })).some((item) => item.label?.startsWith('Onglet utilisé juste avant'))).toBe(false)
   })
 
   it('answers a click, not the key: the key events of the window have it, and would go one tab too far', () => {

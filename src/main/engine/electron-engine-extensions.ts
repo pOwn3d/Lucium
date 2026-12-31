@@ -4,7 +4,7 @@
 import { declaredAccess } from '@shared/extensions-popover'
 import { readFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { app, BrowserWindow, type ServiceWorkerMain, type Session, type WebContents } from 'electron'
+import { app, BrowserWindow, webContents, type ServiceWorkerMain, type Session, type WebContents } from 'electron'
 import type { ExtensionInfo } from '@shared/ipc'
 import { AUTH_ERRORS, readCommands } from '@shared/chrome-compat'
 import { recentGesture } from '@shared/web-auth'
@@ -25,6 +25,7 @@ import { blockedDisabledMessage, blockedExtension } from '@shared/extension-bloc
 import { LOG_START } from './electron-engine-base'
 import { ElectronEngineNetwork } from './electron-engine-network'
 import { platformOf } from '@shared/platform'
+import { watchStuckWorkers } from './stuck-worker'
 
 export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   /** `chrome.permissions`: what each extension was granted in each profile of what its manifest lists as facultative (optional-grants.ts). */
@@ -318,6 +319,12 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   onExtensionConsole(listener: (entry: ExtensionLogEntry) => void): void {
     this.consoleListeners.push(listener)
     for (const { session: ses } of this.profiles.values()) this.watchWorkerConsole(ses)
+  }
+
+  /** A session kept on disk only: the state it mends comes from a registration read back from there (stuck-worker.ts). */
+  protected watchStuckWorkers(ses: Session): void {
+    const pages = (): WebContents[] => webContents.getAllWebContents().filter((contents) => !contents.isDestroyed() && contents.session === ses)
+    watchStuckWorkers(ses.serviceWorkers, pages, false)
   }
 
   /**

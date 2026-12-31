@@ -1,6 +1,7 @@
 // « Vérification de sécurité » (Réglages › Vie privée et sécurité): one page that reads, and changes nothing, what protects the browsing: the
 // extensions, the answers remembered for the sites, the protections, the updates and the vault. Every line comes from what the settings, the list of
-// extensions and the answers to the sites already say: nothing is measured, asked of the network or sent, and no button here writes a setting.
+// extensions and the answers to the sites already say: nothing is measured, asked of the network or sent to draw it, and no button here writes a setting.
+// The one button that reaches the network is the look for a newer version, on a click.
 //
 // Pure: the page (src/renderer/SecurityCheck.tsx) draws what this gives. The words are keys of the catalogues, read when the page is drawn.
 
@@ -32,6 +33,8 @@ export interface CheckRow {
   text: string
   /** Where the line is set, when a setting changes it (the id of a place of `SETTINGS_PLACES`, shared/settings-path.ts). */
   where?: 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'reduceFingerprint' | 'blockers' | 'thirdPartyCookies' | 'forgetUnusedPermissions' | 'lock' | 'passwords' | 'extensions' | 'autoUpdate' | 'sitePermissions' | 'protection'
+  /** Something the line offers to do itself, where no setting answers it: a click of the person, never on its own. */
+  action?: 'checkUpdates'
 }
 
 /** What the lines are read from: the settings, the answers to the sites, the extensions as the interface lists them, and the engine. */
@@ -44,6 +47,8 @@ export interface SecurityFacts {
   platform?: string
   /** A package of the Microsoft Store (`snapshot.updatesByStore`): the Store updates it, whatever the switch says. */
   updatesByStore?: boolean
+  /** A Linux copy that reads no update address (`snapshot.updatesByHand`): a look for updates would find nothing. */
+  updatesByHand?: boolean
   /** Linux without a keyring (`snapshot.cookiesWithoutKeyring`): the engine seals with a key written in its own code. */
   cookiesWithoutKeyring?: boolean
 }
@@ -93,7 +98,7 @@ function allowedLines(facts: SecurityFacts): CheckRow[] {
 function protectionLevelLine(settings: Settings): CheckRow {
   const chosen = presetOf(PRESETS.protection, settings)
   const label = PRESETS.protection.options.find((option) => option.id === chosen)?.label ?? 'settings.personnalise'
-  return { id: 'prot-level', area: 'protection', status: 'info', text: t('security-check.prot-level', { level: t(label) }), where: 'protection' }
+  return { id: 'prot-level', area: 'protection', status: chosen === 'renforcee' || chosen === 'stricte' ? 'good' : 'info', text: t('security-check.prot-level', { level: t(label) }), where: 'protection' }
 }
 
 /** A line that is in order when a setting is on, and worth a look when it is off. */
@@ -156,7 +161,13 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   const updateRow = switched('updates', updateOn, 'upd-auto', 'security-check.upd-auto-on', 'security-check.upd-auto-off', 'autoUpdate')
   if (facts.updatesByStore) rows.push({ id: 'upd-auto', area: 'updates', status: 'good', text: t('settings.cette-version-vient-du-microsoft-store') })
   else rows.push(!updateOn && autoUpdateKey(facts.platform) === 'windowsAutoUpdate' ? { ...updateRow, status: 'info' } : updateRow)
-  if (facts.engine) rows.push({ id: 'upd-version', area: 'updates', status: 'info', text: engineDate(facts.engine.version) === null ? t('security-check.upd-version', { name: facts.engine.name, version: facts.engine.version }) : t('security-check.upd-version-datee', { name: facts.engine.name, version: facts.engine.version, date: engineDate(facts.engine.version)! }) })
+  if (facts.engine) {
+    const { name, version } = facts.engine
+    const date = engineDate(version)
+    // A dated engine warns of the fixes published since: the line offers the look for a newer version, where this copy can make one.
+    const looks = date !== null && !facts.updatesByStore && !facts.updatesByHand
+    rows.push({ id: 'upd-version', area: 'updates', status: 'info', text: date === null ? t('security-check.upd-version', { name, version }) : t('security-check.upd-version-datee', { name, version, date }), ...(looks ? { action: 'checkUpdates' as const } : {}) })
+  }
 
   if (facts.cookiesWithoutKeyring) rows.push({ id: 'vault-keyring', area: 'vault', status: 'check', text: t('security-check.vault-no-keyring') })
 

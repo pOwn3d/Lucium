@@ -28,7 +28,7 @@ import { applySearch, clearHighlight } from './settings-filter'
 import { BestResultLine, bestResultOf, openBestResult, sameBestResult, SearchAnswer, type BestResult } from './SettingsSearchHead'
 import { GUIDED_SETUP_REQUEST, undoPatch, type GuidePlan, type GuideRecord } from '@shared/settings-guide'
 import { GuideCard, GuideFlow, GuideSearchResult, type GuideScope } from './GuideSettings'
-import { FLASH_MS, focusLanding, inClosedFold, landOnGroup, landingRow, typingIn } from './settings-anchor'
+import { FLASH_MS, focusLanding, inClosedFold, landOnGroup, landingRow, openSectionOf, typingIn } from './settings-anchor'
 import { MoreSettings } from './SettingsMore'
 import { SettingsSummary } from './SettingsSummary'
 import { ClearDataHeadButton } from './CurrentProfileSettings'
@@ -224,6 +224,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
     // The fold opens, and the window lands once it is drawn open (this runs again).
     if (group && inClosedFold(group)) return openMore(pane)
     landed.current = arrival
+    if (group) openSectionOf(group)
     // A group in a folded section (« Fonctions en option ») opens it first: a closed one has no place to scroll to.
     for (let fold = group?.closest('details') ?? null; fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     const end = landOnGroup(el, group)
@@ -249,6 +250,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
     setPending(null)
     if (!row) return
     landed.current = arrival
+    openSectionOf(row)
     for (let fold = row.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     row.scrollIntoView({ block: 'center' })
     row.classList.add('pref-flash')
@@ -646,7 +648,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                         </div>
                         {pane === 'protection' && <ClearDataHeadButton key={profileId} snapshot={snapshot} profileId={profileId} />}
                       </div>
-                      {pane === 'protection' && <SettingsSummary pages={['passwords', 'permissions']} />}
+                      {pane === 'protection' && <SettingsSummary />}
                       {/* The one entry of the guide, on « Pour commencer » (the cards at the head of each category are gone). */}
                       {pane === HOME && <GuideCard pane="all" settings={settings} last={guideRecord} onStart={() => startGuide('all')} onUndo={() => guideRecord && undoGuide(guideRecord)} />}
                       <FoldPassContext.Provider value="page">

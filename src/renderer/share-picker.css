@@ -3,7 +3,8 @@
 .share-pick .lu-segmented { align-self: flex-start; background: var(--surface-3); }
 .sp-site { width: 32px; height: 32px; border-radius: var(--r-s); }
 .sp-letter { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
-.sp-help { margin: var(--sp-2) 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
+/* Two classes: `.lu p` (ui/ui.css) sets every paragraph to no margin, and the sentence was drawn under the search field. */
+.share-pick .sp-help { margin: var(--sp-2) 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
 .sp-search { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); margin-bottom: var(--sp-3); color: var(--text-2); }
 .sp-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; min-height: 32px; }
 .sp-search input::placeholder { color: var(--text-2); }

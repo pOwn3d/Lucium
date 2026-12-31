@@ -8,8 +8,9 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { LinkRoute, Settings } from '@shared/model'
 import { routeTargetLabel } from '@shared/sessions'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
-import { pageToggleShortcut } from '@shared/page-annotate'
+import { pageShortcut, pageToggleShortcut } from '@shared/page-annotate'
 import { platformOf } from '@shared/platform'
+import { settingShown } from '@shared/settings-platform'
 import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
@@ -29,7 +30,7 @@ interface PaneProps {
 
 /**
  * "Air Traffic Control": which space a site opens in when a link comes from another app. The rules, each with « Retirer », and the form that adds one:
- * on the subpage « Diriger les liens de certains sites vers un espace » (it was a box over the window before).
+ * on the subpage « Diriger les liens venus d’autres applications vers un espace » (it was a box over the window before).
  */
 export function LinkRoutes({ snapshot, update }: PaneProps) {
   const { settings, spaces } = snapshot.state
@@ -53,7 +54,7 @@ export function LinkRoutes({ snapshot, update }: PaneProps) {
             </>
           }
         >
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: r.host })} onClick={() => update({ linkRoutes: settings.linkRoutes.filter((x) => x.host !== r.host) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: r.host })} onClick={() => update({ linkRoutes: settings.linkRoutes.filter((x) => x.host !== r.host) })}>
             {t('settings.retirer')}
           </button>
         </Row>
@@ -114,6 +115,23 @@ export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
   )
 }
 ;(AnnotateShortcutRow as DrawsRows).rows = ['annotateGlobalShortcut']
+
+/** ⌥⌘P, drawing or passing the clicks while a window is shared: macOS only, as the passage itself. */
+export function ShareModeShortcutRow({ snapshot, update }: PaneProps) {
+  const platform = platformOf(snapshot.platform)
+  if (!settingShown('shareModeShortcut', snapshot.platform)) return null
+  return (
+    <Check
+      settingKey="shareModeShortcut"
+      label={t('settings.dessin-ou-passage')}
+      hint={t('settings.dessin-ou-passage-aide')}
+      shortcut={acceleratorKeys(pageShortcut(platform), platform)}
+      checked={snapshot.state.settings.shareModeShortcut}
+      onChange={(shareModeShortcut) => update({ shareModeShortcut })}
+    />
+  )
+}
+;(ShareModeShortcutRow as DrawsRows).rows = ['shareModeShortcut']
 
 /**
  * The web mail service of the `mailto:` links (shared/mail-handler.ts): the switch, and the address the user gives. What is typed is kept only when it is

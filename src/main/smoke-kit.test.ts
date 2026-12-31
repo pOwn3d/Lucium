@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PLATFORM_IDS } from '@shared/platform'
 import { applicationName, isApplicationPath } from '@shared/open-with'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
@@ -15,6 +16,7 @@ import {
   focusForMenu,
   checkPrivateFile,
   answerWithin,
+  clickThatCloses,
   arrowTo,
   beginLedger,
   checkExtensionFolder,
@@ -35,6 +37,9 @@ import {
   recorderOf,
   reportFact,
   steadyValue,
+  settledValue,
+  openedSince,
+  noBlankTab,
   requireProbes,
   runChain,
   runReportOf,
@@ -104,6 +109,40 @@ describe('the waits of the engine checks', () => {
     const result = steadyValue(async () => ({ y: ++y }), 200, 50)
     await vi.advanceTimersByTimeAsync(300)
     expect(await result).toEqual({ y: 5 })
+  })
+
+  it('settledValue waits for the move to end, not for two looks alike taken during it', async () => {
+    // A move that has not started to show yet: the same value twice, but still under way.
+    const reads = [
+      { moving: true, value: { x: 41 } },
+      { moving: true, value: { x: 41 } },
+      { moving: false, value: { x: 10 } },
+      { moving: false, value: { x: 0 } },
+      { moving: false, value: { x: 0 } }
+    ]
+    let looks = 0
+    const result = settledValue(async () => reads[looks++]!, 1000, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ settled: true, value: { x: 0 } })
+    expect(looks).toBe(5)
+  })
+
+  it('settledValue gives up after its time on a move that never ends, and says it did not settle', async () => {
+    const result = settledValue(async () => ({ moving: true, value: { x: 0 } }), 200, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ settled: false, value: { x: 0 } })
+  })
+
+  it('openedSince names the tab a page opened, not the blank one a probe of the run made meanwhile', () => {
+    const tabs = [
+      { id: 'a', url: 'http://x/a' },
+      { id: 'probe', url: 'about:blank' },
+      { id: 'b', url: 'http://x/b' }
+    ]
+    expect(openedSince(tabs, new Set(['a']))?.id).toBe('b')
+    expect(openedSince(tabs, new Set(['a', 'b']))).toBeUndefined()
+    expect(noBlankTab(tabs)).toBe(false)
+    expect(noBlankTab([tabs[0]!, tabs[2]!])).toBe(true)
   })
 
   it('pollUntil gives the answer of one last look once the time is up', async () => {
@@ -1186,5 +1225,31 @@ describe('removeScratchDir', () => {
     await expect(removeScratchDir('/scratch/stuck', () => Promise.reject(refused))).resolves.toBeUndefined()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('/scratch/stuck'), refused)
     warn.mockRestore()
+  })
+})
+
+describe('a click that closes its own window', () => {
+  /** A window that is gone as soon as it is clicked: a script still running then gets no answer back. */
+  function closingWindow(found = true) {
+    const window = { closed: false }
+    const item = found ? { click: () => void (window.closed = true) } : null
+    const contents = {
+      executeJavaScript: async (script: string): Promise<unknown> => {
+        const value: unknown = runInNewContext(script, { item, setTimeout })
+        if (window.closed) throw new Error('Render frame was disposed before the request completed')
+        return value
+      }
+    }
+    return { window, contents }
+  }
+
+  it('has the answer of the script before the click closes the window', async () => {
+    const { window, contents } = closingWindow()
+    await expect(clickThatCloses(contents, 'item')).resolves.toBe(0)
+    await vi.waitFor(() => expect(window.closed).toBe(true))
+  })
+
+  it('is rejected when there is nothing to click', async () => {
+    await expect(clickThatCloses(closingWindow(false).contents, 'item')).rejects.toThrow('nothing to click')
   })
 })

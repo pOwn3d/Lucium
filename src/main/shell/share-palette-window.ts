@@ -2,13 +2,33 @@
 // hand drags, a close button and Escape inside the page. This file holds what the window needs in order to behave as a popover, one system at a time.
 // The palette has no title bar to find again, so each rule below keeps it reachable and out of the lists of windows.
 
-import type { BrowserWindowConstructorOptions, WebContents } from 'electron'
-
-/** The width of the palette (design handoff § 14: a popover of 280 px). */
-export const COMMAND_WIDTH = 280
+import type { BrowserWindowConstructorOptions, Rectangle, WebContents } from 'electron'
 
 /**
- * The options of the palette window.
+ * The window has two forms. Before a share it is a sheet that asks which window to share (560 px, the width of a sheet that holds a list, SPEC § 4.6);
+ * while a window is shared it is the annotation palette (a popover of 280 px, § 14), as tall as its tools.
+ */
+export const SHEET_SIZE = { width: 560, height: 360 } as const
+export const PALETTE_SIZE = { width: 280, height: 860 } as const
+type Size = Pick<Rectangle, 'width' | 'height'>
+
+/**
+ * Where the window goes when it changes form: its top stays and its middle stays, unless that would put a part of it out of the work area. It has no title
+ * bar, and a palette whose header or buttons are off the screen could not be brought back. A screen lower than the palette gives it its own height.
+ */
+export function boundsAfter(current: Rectangle, size: Size, area: Rectangle): Rectangle {
+  const height = Math.min(size.height, area.height)
+  const within = (at: number, start: number, room: number): number => Math.round(Math.max(start, Math.min(at, start + room)))
+  return {
+    x: within(current.x + (current.width - size.width) / 2, area.x, area.width - size.width),
+    y: within(current.y, area.y, area.height - height),
+    width: size.width,
+    height
+  }
+}
+
+/**
+ * The options of the window, in the size of the form it opens in.
  *
  * - `frame: false` on every system: the page draws the header and the border (renderer/window-share-command.html). macOS rounds the corners and
  *   gives the shadow of a window itself; Windows 10 and Linux give a square window, which the 1 px border of the page outlines. On Windows 11 the
@@ -18,12 +38,12 @@ export const COMMAND_WIDTH = 280
  * - `skipTaskbar`: no button in the taskbar of Windows, and none in the taskbar or the pager of Linux where the window manager honours the hint
  *   (Wayland leaves it to the compositor). macOS has no taskbar: a window never makes a second icon in the Dock, and `hideFromSwitchers` does the rest.
  * - Not minimizable, so it cannot go to the Dock or the taskbar and be lost: it is closed by its button or Escape.
- * - Not resizable and not full-screenable: its height is the height of its content.
+ * - Not resizable by the hand and not full-screenable: its size is the one of its form.
  */
-export function paletteWindowOptions(height: number): BrowserWindowConstructorOptions {
+export function paletteWindowOptions(size: Size): BrowserWindowConstructorOptions {
   return {
-    width: COMMAND_WIDTH,
-    height,
+    width: size.width,
+    height: size.height,
     frame: false,
     resizable: false,
     movable: true,

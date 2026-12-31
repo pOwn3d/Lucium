@@ -381,7 +381,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
 
   // ---- the menu acts on the window with the focus ----
   priv.emit('focus')
-  check('focusing the private window rebuilds the menu for it: Archive entries are disabled', menuItem('Afficher l’archive…')?.enabled === false && menuItem('Nouvel onglet…')?.enabled !== false)
+  check('focusing the private window rebuilds the menu for it: Archive entries are disabled', menuItem('Afficher l’Archive…')?.enabled === false && menuItem('Nouvel onglet…')?.enabled !== false)
   const privateEntry = menuItem('Nouvelle fenêtre privée')
   const blankEntry = menuItem('Fenêtre vierge')
   const newEntry = menuItem('Nouvelle fenêtre')
@@ -391,7 +391,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   check('"New tab" from the menu opens the command bar of the focused (private) window only', opened.browser.currentPanel() === 'commandbar' && browser.currentPanel() === null)
   opened.browser.closeOverlay()
   mainWin.emit('focus')
-  check('focusing the main window rebuilds the menu for it: the archive is available again', menuItem('Afficher l’archive…')?.enabled === true)
+  check('focusing the main window rebuilds the menu for it: the archive is available again', menuItem('Afficher l’Archive…')?.enabled === true)
   menuItem('Nouvel onglet…')?.click()
   check('"New tab" now opens the command bar of the main window only', browser.currentPanel() === 'commandbar' && opened.browser.currentPanel() === null)
   browser.closeOverlay()

@@ -5,7 +5,7 @@
 
 import { WebContentsView, type BrowserWindow, type View } from 'electron'
 import { escapeHtml } from '@shared/html-escape'
-import { NO_FULLSCREEN_NOTICE, fullscreenNoticeAt, fullscreenNoticeLines, type FullscreenNoticeState } from '@shared/fullscreen-notice'
+import { FULLSCREEN_NOTICE_MS, NO_FULLSCREEN_NOTICE, fullscreenNoticeAt, fullscreenNoticeLines, type FullscreenNoticeState } from '@shared/fullscreen-notice'
 import { getLanguage } from '@shared/i18n'
 import uiTokensCss from '../../renderer/ui/ui-tokens.css?raw'
 import { coverUrl } from '../engine/page-cover'
@@ -79,7 +79,8 @@ export class FullscreenNotice {
    */
   follow(fullscreenTab: string | null, url: string | undefined, content: Pick<Bounds, 'width' | 'height'>, scheme?: 'light' | 'dark'): { view: View; bounds: Bounds } | null {
     const before = this.state
-    const step = fullscreenNoticeAt(before, fullscreenTab, this.now())
+    // No end yet for a new notice: its time starts once it is on screen (`startTime`), however long its page takes to load.
+    const step = fullscreenNoticeAt(before, fullscreenTab, this.now(), Number.POSITIVE_INFINITY)
     this.state = step.state
     if (!step.shown) {
       this.close()
@@ -87,7 +88,7 @@ export class FullscreenNotice {
     }
     const repaint = scheme !== this.scheme
     this.scheme = scheme
-    if (step.state !== before) this.open(url ?? '', step.state.until)
+    if (step.state !== before) this.open(url ?? '')
     else if (repaint && this.view && this.loaded) void this.repaint(this.view)
     return this.view && this.size ? { view: this.view, bounds: noticeBounds(content, this.size) } : null
   }
@@ -97,7 +98,7 @@ export class FullscreenNotice {
     return this.view && this.size ? this.view : null
   }
 
-  private open(url: string, until: number): void {
+  private open(url: string): void {
     this.close()
     const view = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
     view.setBackgroundColor('#00000000')
@@ -105,11 +106,18 @@ export class FullscreenNotice {
     view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     view.webContents.on('will-navigate', (event) => event.preventDefault())
     this.view = view
+    void this.measure(view, url)
+  }
+
+  /** The page of the notice is drawn: its time runs from now. */
+  private startTime(): void {
+    this.state = { ...this.state, until: this.now() + FULLSCREEN_NOTICE_MS }
     this.timer = setTimeout(() => {
       this.timer = null
+      // The time is over because the timer says so: it can fire a millisecond before the clock reads `until`, and nothing would lay the window out again.
+      this.state = { ...this.state, until: this.now() }
       if (!this.win.isDestroyed()) this.relayout()
-    }, Math.max(0, until - this.now()))
-    void this.measure(view, url)
+    }, FULLSCREEN_NOTICE_MS)
   }
 
   private async measure(view: WebContentsView, url: string): Promise<void> {
@@ -125,6 +133,7 @@ export class FullscreenNotice {
       const [width, height] = Array.isArray(size) ? size : []
       if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0 && Number.isFinite(width + height)) {
         this.size = { width, height }
+        this.startTime()
         if (!this.win.isDestroyed()) this.relayout()
         return
       }

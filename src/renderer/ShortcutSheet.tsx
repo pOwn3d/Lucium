@@ -97,7 +97,7 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
         {complaint ?? (leftOut || (isSiteAddress(draft.url) ? t('shortcut.aide') : t('shortcut.aide-locale')))}
       </p>
       <div className="shortcut-actions">
-        <button type="button" className="tk-btn quiet" onClick={() => api().closeOverlay()}>
+        <button type="button" className="tk-btn" onClick={() => api().closeOverlay()}>
           {t('shortcut.annuler')}
         </button>
         <button type="submit" className="tk-btn primary" disabled={problem !== null} aria-describedby={problem ? helpId : undefined}>

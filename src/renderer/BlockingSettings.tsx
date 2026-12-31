@@ -3,8 +3,6 @@
 
 import { ipcErrorText } from '@shared/ipc-error'
 import { useId, useState } from 'react'
-import { fieldError } from './field-error'
-import { checkBlockException } from '@shared/blocker'
 import { CUSTOM_LISTS_MAX, CUSTOM_PASTE_MAX_CHARS, describeReview, type AddFilterListResult } from '@shared/custom-filter-lists'
 import { FILTER_LISTS, listFailure, listStatusLine, type BlockingStatus } from '@shared/filter-lists'
 import { formatLocale, t, tp } from '@shared/i18n'
@@ -13,7 +11,7 @@ import type { BlockMode, Settings } from '@shared/model'
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
-import { Check, Group, LearnMore, Row, Subpage } from './settings-parts'
+import { Check, Group, LearnMore, Row } from './settings-parts'
 import { Select } from './ui/Select'
 import './shields.css'
 import { settingsPath } from '@shared/settings-path'
@@ -38,22 +36,13 @@ interface Props {
 
 export function BlockingSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
-  const [draft, setDraft] = useState('')
   const anyOn = adsBlockingOn(settings) || settings.blockCookieBanners
   const cosmeticLabel = t('blocking-settings.masquer-les-encarts-publicitaires-dans-les')
   const cosmeticId = useId()
-  const exceptions = settings.blockExceptions
-  const verdict = draft.trim() === '' ? null : checkBlockException(draft, exceptions)
-  const error = fieldError(useId(), verdict !== null && 'error' in verdict)
-  const add = () => {
-    if (!verdict || !('host' in verdict)) return
-    update({ blockExceptions: [...exceptions, verdict.host] })
-    setDraft('')
-  }
 
   return (
     <>
-      <Group title={t('blocking-settings.mode-de-blocage')} keys={['blockMode']} footnote={t('blocking-settings.le-mode-ne-change-pas-le-masquage-des')} more={t('blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode')}>
+      <Group title={t('blocking-settings.section-mode')} keys={['blockMode']} footnote={t('blocking-settings.le-mode-ne-change-pas-le-masquage-des')} more={t('blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode')}>
         {/* The mode judges the requests of both kinds of lists (ads and cookie banners, see service.ts `judge`): it stays a working choice while either is on. */}
         <Row settingKey="blockMode" label={t('blocking-settings.mode-de-blocage')} hint={MODE_HINTS[settings.blockMode]} className={anyOn ? '' : 'shields-dim'}>
           <Select<BlockMode>
@@ -82,68 +71,6 @@ export function BlockingSettings({ snapshot, update }: Props) {
           <input id={cosmeticId} type="checkbox" role="switch" aria-label={cosmeticLabel} checked={settings.blockCosmetic} disabled={!adsBlockingOn(settings)} onChange={(e) => update({ blockCosmetic: e.target.checked })} />
         </div>
       </Group>
-
-      {/* The sites where a protection is lifted wait on the subpage « Exceptions par site », the sites with no blocking first. */}
-      <Subpage id="exceptions">
-      <Group title={t('blocking-settings.sites-sans-blocage')} keys={['blockExceptions']} footnote={t('blocking-settings.sur-ces-sites-rien-n-est-bloque-ni-masque-en-bref')} more={t('blocking-settings.sur-ces-sites-rien-n-est-bloque-ni-masque')}>
-        {exceptions.length === 0 && (
-          <div className="pref-row pref-message" role="status">
-            {t('settings.aucun-site')}
-          </div>
-        )}
-        {exceptions.map((host) => (
-          <div key={host} className="pref-row">
-            <div className="pref-label">
-              <code>{host}</code>
-            </div>
-            <div className="pref-control">
-              <button className="link-button" onClick={() => update({ blockExceptions: exceptions.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
-                {t('settings.retirer')}
-              </button>
-            </div>
-          </div>
-        ))}
-        <div className="pref-row pref-form">
-          <input
-            className="field"
-            placeholder={t('settings.exemple-org')}
-            aria-label={t('blocking-settings.site-a-ne-jamais-bloquer')}
-            {...error.field}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && add()}
-          />
-          <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
-            {t('settings.ajouter')}
-          </button>
-        </div>
-        {verdict && 'error' in verdict && (
-          <div className="pref-row pref-message pref-error" {...error.message}>
-            {verdict.error}
-          </div>
-        )}
-      </Group>
-
-      <Group title={t('blocking-settings.fenetres-autorisees')} keys={['popupExceptions']} footnote={t('blocking-settings.ces-sites-peuvent-ouvrir-une-fenetre')}>
-        {settings.popupExceptions.length === 0 && (
-          <div className="pref-row pref-message" role="status">
-            {t('settings.aucun-site')}
-          </div>
-        )}
-        {settings.popupExceptions.map((host) => (
-          <div key={host} className="pref-row">
-            <div className="pref-label">
-              <code>{host}</code>
-            </div>
-            <div className="pref-control">
-              <button className="link-button" onClick={() => update({ popupExceptions: settings.popupExceptions.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
-                {t('settings.retirer')}
-              </button>
-            </div>
-          </div>
-        ))}
-      </Group>
-      </Subpage>
     </>
   )
 }
@@ -271,7 +198,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       <Check
         settingKey="customFilterListsEnabled"
         label={t('blocking-settings.listes-personnalisees')}
-        hint={t('blocking-settings.vos-propres-listes-au-format-d-easylist-ou-d')} more={t('blocking-settings.ajouter-ses-propres-regles-un-fichier-ou')}
+        hint={t('blocking-settings.vos-propres-listes-au-format-d-easylist-ou-d')} more={[t('blocking-settings.ajouter-ses-propres-regles-un-fichier-ou'), t('blocking-settings.syntaxe-des-filtres-d-easylist-et-d-ublock')]}
         checked={settings.customFilterListsEnabled}
         onChange={(customFilterListsEnabled) => update({ customFilterListsEnabled })}
       />
@@ -300,7 +227,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
             </div>
             <div className="pref-control">
               <input type="checkbox" role="switch" aria-label={list.title} checked={list.enabled} onChange={(e) => void api().dispatch({ type: 'filterlist/enable', id: list.id, enabled: e.target.checked })} />
-              <button className="link-button" aria-label={t('settings.retirer-name', { name: list.title })} onClick={() => setRemoving({ id: list.id, title: list.title })}>
+              <button className="link-button remove" aria-label={t('settings.retirer-name', { name: list.title })} onClick={() => setRemoving({ id: list.id, title: list.title })}>
                 {t('settings.retirer')}
               </button>
             </div>
@@ -340,14 +267,6 @@ export function FilterListsSettings({ snapshot, update }: Props) {
           {outcome.text}
         </div>
       )}
-      <div className="pref-row pref-message">
-        {/* One element: a row lays its children out side by side, and the sentence would be cut in three columns around the code. */}
-        <span>
-          {t('blocking-settings.syntaxe-des-filtres-d-easylist-et-d-ublock')}
-          <code>##+js(…)</code>
-          {t('blocking-settings.ceux-qu-elle-connait-ne-tournent-que-si')}
-        </span>
-      </div>
       <div className="pref-row" data-setting="filterUpdateDays">
         <div className="pref-label">{t('blocking-settings.rechercher-les-mises-a-jour')}</div>
         <div className="pref-control">

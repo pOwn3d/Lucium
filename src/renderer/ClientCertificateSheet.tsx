@@ -7,12 +7,16 @@ import { Sheet } from './ui/surfaces'
 import { Button } from './ui/controls'
 import './clientcert.css'
 
+/** Electron gives the dates of a certificate in seconds, a date is written from milliseconds. */
+const dateOf = (seconds: number): string => formatCertificateDate(seconds * 1000)
+
 /** Who issued the certificate and until when it holds: what tells two certificates of the same name apart. */
 function summaryOf(choice: CertificateChoice): string {
-  const issuer = t('certificates.emis-par', { issuer: choice.issuerName })
-  if (choice.state === 'early') return `${issuer} · ${t('certificates.valable-a-partir-du', { date: formatCertificateDate(choice.validStart) })}`
+  // An issuer may carry no name at all: a sentence without it, never « émis par » followed by nothing.
+  const issuer = choice.issuerName ? t('certificates.emis-par', { issuer: choice.issuerName }) : t('certificates.emetteur-inconnu')
+  if (choice.state === 'early') return `${issuer} · ${t('certificates.valable-a-partir-du', { date: dateOf(choice.validStart) })}`
   const key = choice.state === 'expired' ? 'certificates.expire-le-passe' : 'certificates.expire-le'
-  return `${issuer} · ${t(key, { date: formatCertificateDate(choice.validExpiry) })}`
+  return `${issuer} · ${t(key, { date: dateOf(choice.validExpiry) })}`
 }
 
 /**

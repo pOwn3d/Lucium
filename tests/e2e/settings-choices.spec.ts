@@ -20,6 +20,7 @@ const SKIPPED: Record<string, string> = {
   translateTarget: 'the language to translate to: changing it may start a model download',
   translateModelsDir: 'a folder chosen in the file dialog',
   siteAutoplay: 'the menu of the form for a new site: its choice is a draft, written when the site is added (not a setting of the state)',
+  blockExceptions: 'the menu of the form for a new exception by site: the kind is a draft, written when the site is added (the setting is the list of the sites)',
   linkRoutes: 'the menu of the form for a new rule: its space is a draft, written when the rule is added (the setting is the list of the rules)'
 }
 

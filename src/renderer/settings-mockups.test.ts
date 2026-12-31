@@ -17,7 +17,7 @@ async function openPage(hash: string, settings: Partial<Settings> = {}): Promise
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const snapshot = { state: { ...state, settings: { ...state.settings, ...settings } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
   const dispatch = vi.fn(async () => undefined)
-  installBridge({ dispatch })
+  installBridge({ dispatch, aboutVersion: async () => '1.1.31' })
   location.hash = hash
   await new Promise((resolve) => setTimeout(resolve, 0))
   mounted = mount(createElement(SettingsView, { snapshot, initialQuery: '' }))
@@ -73,6 +73,7 @@ describe('Téléchargements (Q08)', () => {
     expect(plain(section.querySelector('.pref-title')?.textContent)).toBe('Quand un site demande un fichier')
     expect(section.querySelectorAll('input[role="switch"]')).toHaveLength(1)
     expect(hintOf(page, 'offerRecentFiles')).toBe(t('download-settings.une-liste-de-vos-derniers-telechargements'))
+    // « Nouveau », at the first visit.
     expect(section.querySelector('.pref-new')).not.toBeNull()
   })
 })
@@ -84,7 +85,7 @@ describe('Clavier et souris (Q10)', () => {
     expect([...caps.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual(['⌥', '⌘', 'M'])
     expect(caps.getAttribute('aria-label')).toBe('Option Commande M')
     expect(row(page, 'annotateGlobalShortcut').querySelector('input')!.getAttribute('aria-describedby')!.split(' ')).toContain(caps.id)
-    expect([...row(page, 'tabCycleRecent').querySelectorAll('kbd')].map((key) => key.textContent)).toEqual(['⌃', 'Tab'])
+    expect([...row(page, 'tabCycleRecent').querySelectorAll('kbd')].map((key) => key.textContent)).toEqual(['⌃', '⇥'])
   })
 
   it('says in the row of the gestures what the right button does, off and on', async () => {
@@ -106,10 +107,13 @@ describe('Profils (Q11)', () => {
 })
 
 describe('Fonctions en option (Q12)', () => {
-  it('filters by the tags of the sentence that explains them', async () => {
+  it('filters by cost, in a group that says so, apart from any sentence', async () => {
     const { page } = await openPage('#features')
     const legend = page.querySelector('.features-costs')!
-    expect(plain(legend.textContent)).toContain('Ce que coûte une fonction allumée : Sans coût, Mémoire')
+    expect(legend.getAttribute('role')).toBe('group')
+    expect(legend.getAttribute('aria-label')).toBe('Filtrer par coût')
+    // Nothing but the name of the group and the filters.
+    expect(legend.textContent).toBe(`Filtrer par coût${[...legend.querySelectorAll('button')].map((tag) => tag.textContent).join('')}`)
     const all = page.querySelectorAll('.pref-feature').length
     const timer = [...legend.querySelectorAll('button')].find((tag) => tag.textContent === t('settings.fonctions-cout-timer'))!
     await click(timer)
@@ -123,7 +127,7 @@ describe('Fonctions en option (Q12)', () => {
     const { page } = await openPage('#features')
     expect(page.querySelector('.features-others')?.textContent).toBe(t('settings.section-autres-familles'))
     const [first, second] = [...page.querySelectorAll('.feature-fold-count')]
-    expect(first!.textContent).toMatch(/allumées? sur \d+/)
+    expect(first!.textContent).toMatch(/activées? sur \d+/)
     expect(second!.textContent).toMatch(/^\d+ sur \d+$/)
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle, aboutShowsCheckNote } from './about'
+import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, aboutShownDetail, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle, aboutShowsCheckNote } from './about'
 import { isNavigableUrl } from './url'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
@@ -22,7 +22,7 @@ describe('the addresses of the About group', () => {
     for (const address of Object.values(addresses)) expect(isNavigableUrl(address), address).toBe(true)
   })
 
-  it('point the company link at ConsilioWeb and the issues at the repository', () => {
+  it('point the company link at ConsilioWEB and the issues at the repository', () => {
     expect(new URL(COMPANY_URL).hostname).toBe('consilioweb.fr')
     expect(ISSUES_URL).toBe(`${REPOSITORY_URL}/issues`)
   })
@@ -63,7 +63,7 @@ describe('parseAboutTarget', () => {
 describe('the rows of the group', () => {
   it('follow the brief: the company first, then the code, the problems, the news, the licences', () => {
     expect(ABOUT_ROWS.map((row) => row.target)).toEqual(['site', 'source', 'issues', 'news', 'licenses'])
-    expect(ABOUT_ROWS.map((row) => row.label)).toEqual(['Un projet de ConsilioWeb', 'Code source et contributions', 'Signaler un problème', 'Nouveautés', 'Licences des composants'])
+    expect(ABOUT_ROWS.map((row) => row.label)).toEqual(['Un projet de ConsilioWEB', 'Code source et contributions', 'Signaler un problème', 'Nouveautés', 'Licences des composants'])
   })
 
   it('cover every target once, each showing where it leads', () => {
@@ -93,20 +93,20 @@ describe('the gallery of the Tweaks', () => {
 describe('the texts', () => {
   it('say what the brief says', () => {
     expect(aboutTagline()).toBe('Navigateur libre et communautaire, gratuit, code ouvert — licence GPL-3.0-or-later')
-    expect(aboutCopyright()).toBe('© 2026 les contributeurs de Lucium — un projet de ConsilioWeb')
-    expect(aboutCredit()).toBe('Un projet de ConsilioWeb')
-    expect(aboutFootnote()).toBe('Rien n’est envoyé à ConsilioWeb. Un lien ne s’ouvre que si vous cliquez dessus.')
+    expect(aboutCopyright()).toBe('© 2026 les contributeurs de Lucium — un projet de ConsilioWEB')
+    expect(aboutCredit()).toBe('Un projet de ConsilioWEB')
+    expect(aboutFootnote()).toBe('Rien n’est envoyé à ConsilioWEB. Un lien ne s’ouvre que si vous cliquez dessus.')
   })
 
   it('are read in the language of the interface when they are shown, the macOS panel included', () => {
     setLanguage('en')
     try {
       expect(aboutTagline()).toBe('A free, community-made, open-source browser that costs nothing — GPL-3.0-or-later license')
-      expect(ABOUT_ROWS[0]!.label).toBe('A ConsilioWeb project')
+      expect(ABOUT_ROWS[0]!.label).toBe('A ConsilioWEB project')
       expect(aboutVersionLabel('')).toBe('Unknown version')
       const panel = aboutPanelOptions(undefined)
       expect(panel.applicationVersion).toBe('unknown')
-      expect(panel.copyright).toBe('© 2026 the Lucium contributors — a ConsilioWeb project')
+      expect(panel.copyright).toBe('© 2026 the Lucium contributors — a ConsilioWEB project')
       expect(panel.credits).toBe('A free, community-made, open-source browser that costs nothing.\nGPL-3.0-or-later license.\nhttps://consilioweb.fr')
     } finally {
       setLanguage('fr')
@@ -257,5 +257,12 @@ describe('the card of the updates and the report of a bug', () => {
 describe('a newer version that waits', () => {
   it('is named by the card of the updates', () => {
     expect(aboutStatusTitle({ kind: 'available', version: '1.1.31' })).toMatch(/1\.1\.31/)
+  })
+})
+
+describe('what a row shows of where it leads', () => {
+  it('names the list of the licences instead of the path of its file, and leaves an address alone', () => {
+    expect(aboutShownDetail(LICENSES_DOC)).toBe('Voir la liste')
+    expect(aboutShownDetail('consilioweb.fr')).toBe('consilioweb.fr')
   })
 })

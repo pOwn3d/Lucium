@@ -28,7 +28,7 @@ function checkSite(input: string, known: readonly string[], normalize: (site: st
   return { host }
 }
 
-export function SiteForm({ label, known, normalize, max, onAdd, children }: { label: string; known: readonly string[]; normalize: (site: string) => string | null; max: number; onAdd: (host: string) => void; children?: ReactNode }) {
+export function SiteForm({ label, known, normalize, max, onAdd, children, disabled, sub }: { /** The list it feeds only counts while the switch above is on: off, the field is greyed, and `sub` indents it under that switch. */ disabled?: boolean; sub?: boolean; label: string; known: readonly string[]; normalize: (site: string) => string | null; max: number; onAdd: (host: string) => void; children?: ReactNode }) {
   const [draft, setDraft] = useState('')
   const verdict = checkSite(draft, known, normalize, max)
   const add = () => {
@@ -38,10 +38,10 @@ export function SiteForm({ label, known, normalize, max, onAdd, children }: { la
   }
   return (
     <>
-      <div className="pref-row pref-form">
-        <input className="field" placeholder={t('settings.exemple-org')} aria-label={label} aria-invalid={verdict !== null && 'error' in verdict} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+      <div className={sub ? `pref-row pref-form pref-sub` : 'pref-row pref-form'}>
+        <input className="field" disabled={disabled} placeholder={t('settings.exemple-org')} aria-label={label} aria-invalid={verdict !== null && 'error' in verdict} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         {children}
-        <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
+        <button className="button" disabled={disabled || !verdict || 'error' in verdict} onClick={add}>
           {t('settings.ajouter')}
         </button>
       </div>
@@ -62,10 +62,10 @@ const modeChoices = () => AUTOPLAY_MODES.map((mode) => ({ value: mode, label: AU
  * listed on the subpage « Autorisations mémorisées » (`SiteAutoplayList`); it always applies: the switch « Un réglage pour chaque site », a setting of a
  * setting, is gone (its key, `autoplayPerSite`, is no longer read).
  */
-export function AutoplaySettings({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
+export function AutoplaySettings({ snapshot, update, withForm = false }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void; /** No site has a choice of its own, so no list is drawn: the field that adds the first one is here. */ withForm?: boolean }) {
   const { settings } = snapshot.state
   return (
-    <Group title={t('site-privacy-settings.lecture-automatique')} footnote={t('site-privacy-settings.un-changement-s-applique-aux-nouveaux')} more={t('site-privacy-settings.electron-laisse-tout-demarrer-seul')}>
+    <Group keys={withForm ? ['siteAutoplay'] : undefined} title={t('site-privacy-settings.lecture-automatique')} footnote={t('site-privacy-settings.un-changement-s-applique-aux-nouveaux')} more={t('site-privacy-settings.electron-laisse-tout-demarrer-seul')}>
       <Row settingKey="autoplayPolicy" label={t('site-privacy-settings.pour-tous-les-sites')} hint={AUTOPLAY_LABELS[settings.autoplayPolicy].hint} more={AUTOPLAY_LABELS[settings.autoplayPolicy].more}>
         <Select<AutoplayMode>
           className="pop"
@@ -75,19 +75,30 @@ export function AutoplaySettings({ snapshot, update }: { snapshot: UiSnapshot; u
           onChange={(autoplayPolicy) => update({ autoplayPolicy })}
         />
       </Row>
+      {withForm && <Row label={t('site-privacy-settings.ajouter-lecture-automatique')} />}
+      {withForm && <SiteAutoplayForm snapshot={snapshot} />}
     </Group>
   )
 }
 
-/** The sites that have an autoplay of their own, each with its menu (« Par défaut » gives it back to the general choice), and the field that adds one. */
-export function SiteAutoplayList({ snapshot, formOnly }: { snapshot: UiSnapshot; /** Nothing is remembered anywhere on the page: the field that adds a site alone, the page saying it once above. */ formOnly?: boolean }) {
-  const { settings } = snapshot.state
-  const sites = Object.entries(settings.siteAutoplay)
+const chooseAutoplay = (site: string, mode: AutoplayMode | null): void => void api().dispatch({ type: 'autoplay/site', site, mode })
+
+/** The field that gives a site an autoplay of its own. */
+function SiteAutoplayForm({ snapshot }: { snapshot: UiSnapshot }) {
   const [mode, setMode] = useState<AutoplayMode>('allow')
-  const choose = (site: string, value: AutoplayMode | null) => void api().dispatch({ type: 'autoplay/site', site, mode: value })
   return (
-    <Group keys={['siteAutoplay']} title={t(formOnly ? 'site-privacy-settings.ajouter-lecture-automatique' : 'site-privacy-settings.lecture-automatique-par-site')}>
-      {sites.length === 0 && !formOnly && (
+    <SiteForm label={t('site-privacy-settings.site-a-regler')} known={Object.keys(snapshot.state.settings.siteAutoplay)} normalize={autoplayKeyOf} max={500} onAdd={(host) => chooseAutoplay(host, mode)}>
+      <Select<AutoplayMode> className="narrow" label={t('site-privacy-settings.reglage-du-nouveau-site')} value={mode} options={modeChoices()} onChange={setMode} />
+    </SiteForm>
+  )
+}
+
+/** The sites that have an autoplay of their own, each with its menu (« Par défaut » gives it back to the general choice), and the field that adds one. */
+export function SiteAutoplayList({ snapshot }: { snapshot: UiSnapshot }) {
+  const sites = Object.entries(snapshot.state.settings.siteAutoplay)
+  return (
+    <Group keys={['siteAutoplay']} title={t('site-privacy-settings.lecture-automatique-par-site')}>
+      {sites.length === 0 && (
         <div className="pref-row pref-message" role="status">
           {t('site-privacy-settings.aucun-site-n-a-de-reglage-propre')}
         </div>
@@ -99,13 +110,11 @@ export function SiteAutoplayList({ snapshot, formOnly }: { snapshot: UiSnapshot;
             label={t('site-privacy-settings.lecture-automatique-sur-host', { host })}
             value={own}
             options={[...modeChoices(), { value: 'default', label: t('site-privacy-settings.par-defaut-reglage-general') }]}
-            onChange={(chosen) => choose(host, chosen === 'default' ? null : chosen)}
+            onChange={(chosen) => chooseAutoplay(host, chosen === 'default' ? null : chosen)}
           />
         </Row>
       ))}
-      <SiteForm label={t('site-privacy-settings.site-a-regler')} known={Object.keys(settings.siteAutoplay)} normalize={autoplayKeyOf} max={500} onAdd={(host) => choose(host, mode)}>
-        <Select<AutoplayMode> className="narrow" label={t('site-privacy-settings.reglage-du-nouveau-site')} value={mode} options={modeChoices()} onChange={setMode} />
-      </SiteForm>
+      <SiteAutoplayForm snapshot={snapshot} />
     </Group>
   )
 }
@@ -208,7 +217,7 @@ function ClearAllKeepList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       )}
       {hosts.map((host) => (
         <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ clearAllKeepHosts: withClearAllKept(hosts, host, false) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: host })} onClick={() => update({ clearAllKeepHosts: withClearAllKept(hosts, host, false) })}>
             {t('settings.retirer')}
           </button>
         </Row>
@@ -227,6 +236,8 @@ function ClearAllKeepList({ snapshot, update }: { snapshot: UiSnapshot; update: 
 function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
   const { settings } = snapshot.state
   const hosts = settings.siteDataClearOnClose
+  const off = !settings.siteDataClearOnCloseEnabled
+  const dependent = off ? 'pref-sub pref-off' : 'pref-sub'
   if (snapshot.private) {
     return (
       <Group title={t('site-privacy-settings.effacer-les-donnees-de-ces-sites-a-la-fermeture')}>
@@ -248,18 +259,20 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
         onChange={(siteDataClearOnCloseEnabled) => update({ siteDataClearOnCloseEnabled })}
       />
       {hosts.length === 0 && (
-        <div className="pref-row pref-message" role="status">
+        <div className={`pref-row pref-message ${dependent}`} role="status">
           {t('site-privacy-settings.aucun-site-le-menu-d-un-onglet-et-le')}
         </div>
       )}
       {hosts.map((host) => (
-        <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
+        <Row key={host} className={dependent} label={<code>{host}</code>}>
+          <button className="link-button remove" disabled={off} aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
             {t('settings.retirer')}
           </button>
         </Row>
       ))}
       <SiteForm
+        sub
+        disabled={off}
         label={t('site-privacy-settings.site-a-effacer-a-la-fermeture')}
         known={hosts}
         normalize={(site) => {
@@ -271,6 +284,7 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       />
       <Check
         settingKey="siteDataClearOnQuit"
+        sub
         label={t('site-privacy-settings.aussi-a-la-fermeture-d-lucium')}
         hint={t('site-privacy-settings.les-sites-de-la-liste-sont-aussi-effaces')} more={t('site-privacy-settings.les-sites-de-la-liste-sont-effaces-dans')}
         disabled={!settings.siteDataClearOnCloseEnabled}
@@ -279,6 +293,7 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       />
       <Check
         settingKey="siteDataClearOnQuitAll"
+        sub
         label={t('site-privacy-settings.tous-les-sites-a-la-fermeture-pas-seulement-ceux-de')}
         hint={t('site-privacy-settings.les-cookies-et-le-stockage-de-tous-les-sites')}
         disabled={!settings.siteDataClearOnCloseEnabled || !settings.siteDataClearOnQuit}

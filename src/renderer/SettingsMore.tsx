@@ -59,7 +59,7 @@ export function MoreSettings({ settings, open, onToggle, children }: { settings:
               <span className="sr-only">{tp('settings.plus-modifies', changed)}</span>
             </span>
           )}
-          {line !== '' && <span className="more-settings-what">{line}</span>}
+          {line !== '' && !open && <span className="more-settings-what">{line}</span>}
         </button>
       </h2>
       <div ref={body} id={`${id}-body`} className="more-settings-body" hidden={!open}>

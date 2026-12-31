@@ -28,28 +28,31 @@ document.title = t('window-share.titre-commande')
 
 const api = (window as unknown as { luciumShare: WindowShareApi }).luciumShare
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
+const form = $<HTMLElement>('window-share-form')
 const title = $<HTMLHeadingElement>('window-share-title')
 const pill = $<HTMLParagraphElement>('window-share-pill')
 const closeButton = $<HTMLButtonElement>('window-share-close')
 const label = $<HTMLParagraphElement>('window-share-label')
 // The list of the windows is the drop-down of the new interface, named by the caption above it; its value is the id of the window.
-const select = createDomSelect({ id: 'window-share-windows', labelledBy: 'window-share-label' })
+const select = createDomSelect({ id: 'window-share-windows', labelledBy: 'window-share-label', onChange: () => renderCurrent() })
 $<HTMLDivElement>('window-share-windows-host').append(select.element)
 const status = $<HTMLParagraphElement>('window-share-status')
 const refresh = $<HTMLButtonElement>('window-share-refresh')
 const toggle = $<HTMLButtonElement>('window-share-toggle')
+const cancel = $<HTMLButtonElement>('window-share-cancel')
 const switchButton = $<HTMLButtonElement>('window-share-switch')
 const current = $<HTMLParagraphElement>('window-share-current')
+const guide = $<HTMLParagraphElement>('window-share-guide')
 const notice = $<HTMLDivElement>('window-share-notice')
 const noticeText = $<HTMLParagraphElement>('window-share-notice-text')
 const draw = $<HTMLFieldSetElement>('window-share-draw')
+const keys = $<HTMLDivElement>('window-share-keys')
 const capMode = $<HTMLElement>('window-share-cap-mode')
 const capTools = $<HTMLElement>('window-share-cap-tools')
 const capColor = $<HTMLElement>('window-share-cap-color')
 const capWidth = $<HTMLElement>('window-share-cap-width')
 const capEdit = $<HTMLElement>('window-share-cap-edit')
 const toolsBox = $<HTMLDivElement>('window-share-tools')
-const toolName = $<HTMLParagraphElement>('window-share-tool-name')
 const colorsBox = $<HTMLDivElement>('window-share-colors')
 const widthsBox = $<HTMLDivElement>('window-share-widths')
 const undo = $<HTMLButtonElement>('window-share-undo')
@@ -101,7 +104,8 @@ const COLOR_LABEL: Record<DrawColor, () => string> = {
   '#fdd835': () => t('window-share.couleur-jaune'),
   '#43a047': () => t('window-share.couleur-vert'),
   '#1e88e5': () => t('window-share.couleur-bleu'),
-  '#ffffff': () => t('window-share.couleur-blanc')
+  '#ffffff': () => t('window-share.couleur-blanc'),
+  '#1b1a24': () => t('window-share.couleur-noir')
 }
 
 const WIDTH_LABEL: Record<DrawWidth, () => string> = {
@@ -185,8 +189,27 @@ function renderDraw(): void {
   for (const button of widthsBox.querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(Number(button.dataset['value']) === brush.width))
   modeDraw.setAttribute('aria-pressed', String(!passing))
   modePass.setAttribute('aria-pressed', String(passing))
-  toolName.textContent = `${t('window-share.outil-actif')} ${TOOL_LABEL[brush.tool]()}`
   draw.disabled = sharing === null
+}
+
+/**
+ * The main button and the pill. Also drawn when the page opens: the main process tells changes only, and none comes before the first share. With
+ * nothing shared and no window to choose, the button has nothing to start.
+ */
+function renderShare(pass: boolean): void {
+  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.partager-la-fenetre')
+  toggle.dataset['action'] = sharing ? 'stop' : 'start'
+  toggle.disabled = sharing === null && select.count === 0
+  pill.textContent = sharing ? t(pass ? 'window-share.pastille-passage' : 'window-share.pastille-en-cours') : t('window-share.pastille-arrete')
+  pill.dataset['state'] = sharing ? 'on' : 'off'
+  // The sheet that asks for a window, or the palette of the one shared: the tools and their keys have nothing to act on before a share.
+  form.dataset['form'] = sharing ? 'palette' : 'sheet'
+  cancel.hidden = sharing !== null
+  draw.hidden = sharing === null
+  keys.hidden = sharing === null
+  // The window to pick in the call is named by its own title, and exists only while something is shared.
+  guide.hidden = sharing === null
+  guide.textContent = sharing ? t('window-share.consigne', { window: t('window-share.fenetre-annotee') }) : ''
 }
 
 /** The passage mode is asked of the main process, which decides (it refuses without the Accessibility permission). */
@@ -212,6 +235,11 @@ function option(container: HTMLElement, value: string, onPick: () => void): HTML
   button.addEventListener('click', onPick)
   container.append(button)
   return button
+}
+
+/** The shared window by its name, only while the list above does not say it already (another window is picked there, or the shared one is gone). */
+function renderCurrent(): void {
+  current.textContent = sharing && (missing || select.value !== sharing.id) ? `${t('window-share.fenetre-partagee')}${NBSP}: ${sharing.name || sharing.id}` : ''
 }
 
 function buildDraw(): void {
@@ -265,6 +293,7 @@ async function listWindows(): Promise<void> {
     if (!missing) say(result.reason === 'permission' ? t('window-share.permission') : t('window-share.echec'))
   }
   toggle.disabled = sharing === null && select.count === 0
+  renderCurrent()
 }
 
 /** Closes the palette (and so ends the share, as closing its window always did). */
@@ -303,6 +332,8 @@ refresh.addEventListener('click', () => void listWindows())
 labelled(closeButton, 'close', t('window-share.fermer-palette'), true)
 closeButton.addEventListener('click', () => void closePalette())
 toggle.addEventListener('click', () => void startOrStop())
+cancel.textContent = t('window-share.annuler-partage')
+cancel.addEventListener('click', () => void closePalette())
 switchButton.textContent = t('window-share.changer-fenetre')
 switchButton.addEventListener('click', () => void showWindow())
 buildDraw()
@@ -312,20 +343,16 @@ api.onState((state: ShareState) => {
   sharing = state.sharing
   missing = state.missing
   const verdict = shareNoticeOf(state)
-  toggle.textContent = sharing ? t('window-share.arreter-partage') : t('window-share.demarrer-partage')
-  toggle.dataset['action'] = sharing ? 'stop' : 'start'
+  renderShare(state.pass)
   // The list stays usable while sharing: choosing another window moves the picture to it, in the same shared window.
-  current.textContent = sharing ? `${t('window-share.fenetre-partagee')}${NBSP}: ${sharing.name || sharing.id}` : ''
+  renderCurrent()
   switchButton.hidden = sharing === null
-  pill.textContent = sharing ? t(state.pass ? 'window-share.pastille-passage' : 'window-share.pastille-en-cours') : t('window-share.pastille-arrete')
-  pill.dataset['state'] = sharing ? 'on' : 'off'
   notice.hidden = verdict !== 'away'
   if (verdict === 'closed') {
     // The window shared is gone: say so, and refresh the list so that it no longer offers that window.
     say(t('window-share.source-fermee'))
     void listWindows()
   } else say(sharing ? t(state.pass ? 'window-share.passage-actif' : 'window-share.en-cours') : t('window-share.arrete'))
-  toggle.disabled = sharing === null && select.count === 0
   passing = state.pass
   passNote = state.passNote
   // The switch keeps the choice of the user: a shortcut that is not held says who has it, it does not untick the switch.
@@ -349,5 +376,6 @@ document.addEventListener('keydown', (event) => {
     edit(action)
   }
 })
+renderShare(false)
 renderDraw()
 void listWindows()

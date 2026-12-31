@@ -263,7 +263,7 @@ describe('a search', () => {
   it('draws the rows the search reads: the sleep delay and the groups it hangs under are in the markup the filter goes through', () => {
     const markup = draw('#home', {}, { query: 'veille' })
     expect(markup).toContain('Mettre en veille les onglets inactifs')
-    expect(markup).toContain('Sites gardés éveillés, un onglet chacun')
+    expect(markup).toContain('Sites gardés éveillés')
     expect(markup).toContain('data-setting="sleepAfterMinutes"')
   })
 
@@ -292,13 +292,6 @@ describe('a search', () => {
     for (const label of ['Demander confirmation', 'Notifier au raccourci', 'Animation sur la page']) expect(group, label).toContain(label)
     // The group waits in « Plus de réglages », closed: the window opens the fold when the link lands (settings-more.test.ts).
     expect(markup.split('class="more-settings-body"')[1]).toContain('id="sitedata"')
-  })
-
-  it('titles the list of sites by what it keeps awake: one tab of each site, or all of them once the switch under it is on', () => {
-    expect(draw('#tabs/awake')).toContain('Sites gardés éveillés, un onglet chacun')
-    const all = draw('#tabs/awake', { sleepExcludedKeepAll: true })
-    expect(all).toContain('Sites gardés éveillés, tous leurs onglets')
-    expect(all).not.toContain('un onglet chacun')
   })
 
   it('reads every row: no fold while the results show, the rows of « Plus de réglages » among them', () => {

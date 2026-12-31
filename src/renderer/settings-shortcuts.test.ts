@@ -4,10 +4,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { commandLabel } from '@shared/shortcut-view'
 import { ShortcutNotice, ShortcutsPane } from './SettingsShortcuts'
 import { frenchSpaces } from '@shared/french-typography'
+import settingsCss from './settings.css?raw'
 
 afterEach(() => setLanguage('fr'))
 
@@ -19,6 +20,20 @@ const rowOf = (markup: string, label: string): string => {
   if (!row) throw new Error(`no row for ${label}`)
   return row
 }
+
+describe('the head of the pane', () => {
+  it('says before the list which keys are taken from macOS', () => {
+    const markup = pane({})
+    const note = markup.indexOf(t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que'))
+    expect(note).toBeGreaterThan(-1)
+    expect(note).toBeLessThan(markup.indexOf('class="shortcuts-layout"'))
+  })
+
+  it('draws no tile behind « Aucun », except under the pointer and while recording', () => {
+    expect(settingsCss).toContain('.shortcut-key.off:not(:hover, .recording) { background: transparent; box-shadow: none; }')
+    expect(pane({ newWindow: '' })).toMatch(/<button class="shortcut-key {3}off"[^>]*>Aucun</)
+  })
+})
 
 describe('a shortcut that two commands share', () => {
   it('shows nothing about a clash when there is none (the default shortcuts do not clash)', () => {
@@ -95,7 +110,7 @@ describe('a shortcut that something else than a command holds', () => {
 })
 
 describe('a default shortcut that sites, macOS or the keyboard use otherwise', () => {
-  const noteOf = (row: string): string => />([^<]*)<\/span>/.exec(row.slice(row.indexOf('class="shortcut-use-note"')))?.[1] ?? ''
+  const noteOf = (row: string): string => /id="shortcut-use-[^"]*" title="([^"]*)"/.exec(row)?.[1] ?? ''
 
   it('says under the row that editors and sites use the same press, and the menus answer first', () => {
     const markup = pane({})
@@ -111,11 +126,11 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
   })
 
   it('says nothing under a shortcut that is the application’s alone, and nothing once the shortcut is changed', () => {
-    expect(rowOf(pane({}), commandLabel('newTab'))).not.toContain('shortcut-use-note')
+    expect(rowOf(pane({}), commandLabel('newTab'))).not.toContain('id="shortcut-use-')
     const changed = pane({ history: 'CmdOrCtrl+Alt+Shift+K' })
-    expect(rowOf(changed, commandLabel('history'))).not.toContain('shortcut-use-note')
-    expect(rowOf(pane({ history: '' }), commandLabel('history'))).not.toContain('shortcut-use-note')
-    expect(rowOf(pane({ clearSiteData: '' }), commandLabel('clearSiteData'))).not.toContain('shortcut-use-note')
+    expect(rowOf(changed, commandLabel('history'))).not.toContain('id="shortcut-use-')
+    expect(rowOf(pane({ history: '' }), commandLabel('history'))).not.toContain('id="shortcut-use-')
+    expect(rowOf(pane({ clearSiteData: '' }), commandLabel('clearSiteData'))).not.toContain('id="shortcut-use-')
   })
 
   it('says under the row of a command that has a second shortcut which one it is, as long as that one is in force', () => {
@@ -135,7 +150,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
     const row = rowOf(pane({}), commandLabel('clearSiteData'))
     const described = /aria-describedby="([^"]+)"/.exec(row)?.[1]
     expect(described).toMatch(/^shortcut-use-/)
-    expect(row).toContain(`class="shortcut-use-note" id="${described}"`)
+    expect(row).toContain(`class="pref-info" id="${described}"`)
     // The note is not part of the name of the command: the label reads the name alone.
     expect(row).toContain(`>${commandLabel('clearSiteData')}</span>`)
     expect(row).not.toContain('has-clash')
@@ -145,7 +160,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
   it('says the mini window’s shortcut is held in every application, only while the setting is on', () => {
     const withSetting = renderToStaticMarkup(createElement(ShortcutsPane, { bindings: {}, platform: 'darwin', littleEverywhere: true, update: () => undefined }))
     expect(noteOf(rowOf(withSetting, commandLabel('newLittleArc')))).toContain(frenchSpaces('Tenu dans toutes les applications tant que « Ouvrir une'))
-    expect(rowOf(pane({}), commandLabel('newLittleArc'))).not.toContain('shortcut-use-note')
+    expect(rowOf(pane({}), commandLabel('newLittleArc'))).not.toContain('id="shortcut-use-')
   })
 
   it('says which shortcuts ask for a key a French keyboard does not give alone', () => {
@@ -164,7 +179,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
     expect(pane({})).not.toContain('Sur ce clavier')
   })
 
-  it('names in the note at the foot the shortcut of the annotation, which takes a key of macOS and cannot be changed', () => {
+  it('names in the note above the list the shortcut of the annotation, which takes a key of macOS and cannot be changed', () => {
     expect(pane({})).toContain('⌥⌘M annote la page au lieu de réduire toutes les fenêtres, et ne se change pas.')
     setLanguage('en')
     expect(pane({})).toContain('⌥⌘M annotates the page instead of minimizing all windows, and cannot be changed.')

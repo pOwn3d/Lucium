@@ -1,6 +1,6 @@
 /* The list of the sites of the floating window (FloatingSites.tsx, boards L02 and L03). The colors are the roles of tokens.css and of the settings. */
 
-/* The text and the field stand on the ground of the pane, the list alone in a card (board L02). */
+/* The text stands on the ground of the pane; the list and the field that fills it share one card. */
 .pref-group.floating-sites-group {
   border: 0;
   background: transparent;
@@ -22,19 +22,22 @@
 }
 
 .floating-sites-text,
-.floating-sites-head span,
+.floating-sites-note,
 .floating-sites-empty {
   color: var(--texte-2);
   font-size: 12px;
   line-height: 1.5;
 }
 
+.floating-sites .floating-sites-note {
+  margin-top: 6px;
+}
+
 .floating-sites .floating-sites-head {
   margin: 12px 0 6px;
 }
 
-.floating-sites-empty,
-.floating-sites-list {
+.floating-sites-card {
   background: var(--s-card);
   overflow: hidden;
   border: 1px solid var(--s-line);
@@ -97,7 +100,8 @@
 .floating-sites-form {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  padding: 10px;
+  border-top: 1px solid var(--s-line);
 }
 
 .floating-sites-form .field {

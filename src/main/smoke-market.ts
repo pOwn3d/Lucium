@@ -1094,7 +1094,7 @@ async function smokePrivacySettings({ browser, store }: SmokeContext, check: Che
   check('a group "Pistage et HTTPS" is there, apart from the blocker', await waitFor(async () => (await evaluate<number>(ui, `${parts}.length`)) > 0))
   // https first, Global Privacy Control, the tracking parameters, and (added since) the tracking parameters of copied links, then (added since) the bypass of tracking redirects and AMP pages: five switches, all off by default.
   check('...with five switches, all off', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; return all.length === 5 && all.every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
-  check('...named for what they do', await evaluate<boolean>(ui, `(() => { const t = ${parts}.map((g) => g.textContent).join(' '); return t.includes('HTTPS d’abord') && t.includes('signal GPC') && t.includes('paramètres de suivi') })()`))
+  check('...named for what they do', await evaluate<boolean>(ui, `(() => { const t = ${parts}.map((g) => g.textContent).join(' '); return t.includes('HTTPS d’abord') && t.includes('(GPC)') && t.includes('paramètres de suivi') })()`))
   const toggle = async (label: string) => {
     const locate = () => evaluate<Rect | null>(ui, `(() => { const row = ${parts}.flatMap((g) => [...g.querySelectorAll('label')]).find((l) => l.textContent.includes(${JSON.stringify(label)})); if (!row) return null; row.scrollIntoView({ block: 'center' }); const r = (row.closest('.pref-row') ?? row).querySelector('input').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     if (!(await locate())) return false
@@ -1105,10 +1105,10 @@ async function smokePrivacySettings({ browser, store }: SmokeContext, check: Che
     return true
   }
   check('a click on the first switch turns HTTPS first on', (await toggle('HTTPS d’abord')) && (await waitFor(() => settings().httpsUpgrade === true)), JSON.stringify(settings().httpsUpgrade))
-  check('a click on the second turns Global Privacy Control on', (await toggle('signal GPC')) && (await waitFor(() => settings().sendGpc === true)), JSON.stringify(settings().sendGpc))
+  check('a click on the second turns Global Privacy Control on', (await toggle('(GPC)')) && (await waitFor(() => settings().sendGpc === true)), JSON.stringify(settings().sendGpc))
   check('a click on the third turns the removal of tracking parameters on', (await toggle('paramètres de suivi des adresses')) && (await waitFor(() => settings().stripTrackingParams === true)), JSON.stringify(settings().stripTrackingParams))
   // The three switched on show it; the two others of the group (the tracking parameters of copied links, whose name also says « paramètres de suivi », and the bypass of redirects) stay off.
-  check('the switches show the state', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; const own = all.filter((b) => ['HTTPS', 'signal GPC', 'paramètres de suivi des adresses'].some((word) => (b.getAttribute('aria-label') ?? '').includes(word))); return all.length === 5 && own.length === 3 && own.every((b) => b.checked) && all.filter((b) => !own.includes(b)).every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
+  check('the switches show the state', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; const own = all.filter((b) => ['HTTPS', '(GPC)', 'paramètres de suivi des adresses'].some((word) => (b.getAttribute('aria-label') ?? '').includes(word))); return all.length === 5 && own.length === 3 && own.every((b) => b.checked) && all.filter((b) => !own.includes(b)).every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
   browser.dispatch({ type: 'settings/update', patch: { httpsUpgrade: false, sendGpc: false, stripTrackingParams: false } })
   settingsWindow()?.close()
 }

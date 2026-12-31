@@ -13,7 +13,9 @@ import { OTHER_LANGUAGES, languageName, languagePhrase, neverTranslated, transla
 import { activeTab } from '@shared/sidebar'
 import { api, useSnapshot } from './api'
 import './translate.css'
+import { categoryOfKey } from '@shared/settings-catalog'
 import { settingsPath } from '@shared/settings-path'
+import { quietFocus } from './templates/useFocusScope'
 import { Button, Checkbox, IconButton } from './ui/controls'
 import { Select } from './ui/Select'
 import { Banner, Sheet } from './ui/surfaces'
@@ -144,7 +146,11 @@ export function TranslatePanel() {
   const ready = Boolean(view?.page)
   // The buttons come with the page, after the sheet gave the focus to « Annuler »: it goes to the main button, which destroys nothing.
   useEffect(() => {
-    if (ready) document.querySelector<HTMLElement>('[data-sheet="translate"] [data-autofocus]')?.focus({ preventScroll: true })
+    if (!ready) return undefined
+    // The sheet that opened without a ring stays without one: this focus is the panel's too, not the person's.
+    const quiet = document.querySelector<HTMLElement>('[data-quiet-focus]')
+    document.querySelector<HTMLElement>('[data-sheet="translate"] [data-autofocus]')?.focus({ preventScroll: true })
+    return quiet ? quietFocus(quiet) : undefined
   }, [ready])
   const translateButton = (
     <Button autoFocus={!openSettings} variant={openSettings ? 'secondary' : 'primary'} disabled={cannotRun} busy={busy && !translated} onClick={run}>
@@ -187,11 +193,23 @@ export function TranslatePanel() {
     >
       <div className="lu-sheet-form tr-body">
         {!view && !failed && <p className="lu-help">{t('translate.working')}</p>}
-        {failed && (
-          <p className="lu-field-error" role="alert">
-            {t('translate.unavailable')}
-          </p>
-        )}
+        {failed &&
+          (snapshot?.state.settings.translateLocal === false ? (
+            <Banner gravity="attention" actions={<Button onClick={() => api().openOverlay({ panel: 'settings', pane: categoryOfKey('translateLocal') ?? undefined })}>{t('translate.ouvrir-les-reglages')}</Button>}>
+              {t('translate.desactivee')}
+            </Banner>
+          ) : (
+            <Banner
+              gravity="danger"
+              actions={
+                <Button disabled={busy} onClick={() => void ask({ action: 'refresh' })}>
+                  {t('templates.reessayer')}
+                </Button>
+              }
+            >
+              {t('translate.unavailable')}
+            </Banner>
+          ))}
         {view && !view.page && <Banner gravity="attention">{t('translate.msg-not-web')}</Banner>}
         {view?.page && (
           <>

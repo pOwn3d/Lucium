@@ -415,7 +415,8 @@ test('annotate-timer: the menu of the delays of the annotation bar sets each del
   // The bar on the top edge: the row, where the room is the tightest (the column keeps its height).
   await setSettings(running.page, { annotateBar: { kind: 'edge', edge: 'top' } })
   await chooseMenuEntry(running.app, pageToggleShortcut(platformOf(process.platform)))
-  const bar = await waitForWindow(running.app, (address) => address.includes('page-annotate-command'))
+  // The hint of the first use is the same page with `view=hint`, and may be listed before the bar: it is not the bar.
+  const bar = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && !address.includes('view=hint'))
   const timer = bar.locator('#page-annotate-grip')
   await expect(timer).toBeEnabled()
   // The hint of the first use is closed: the pictures below show the bar as it is used.

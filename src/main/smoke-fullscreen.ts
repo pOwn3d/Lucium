@@ -6,9 +6,10 @@
 
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { WebContents } from 'electron'
+import { dialog, type WebContents } from 'electron'
 import { FULLSCREEN_NOTICE_MS, fullscreenNoticeLines } from '@shared/fullscreen-notice'
 import { t } from '@shared/i18n'
+import { hasSheet } from './engine/window-sheets'
 import type { SmokeContext } from './smoke'
 import { answerWithin, noteCheck, recorderOf, waiterOf } from './smoke-kit'
 
@@ -18,6 +19,13 @@ const waitFor = waiterOf(10_000, 80)
 
 /** The longest the page is given to leave full screen: `exitFullscreen()` settles in well under a second where the window follows. */
 const LEAVE_WITHIN_MS = 8000
+/**
+ * The longest the notice is waited for. Its page has a process of its own to start, and its time runs from the moment it is drawn
+ * (shell/fullscreen-notice.ts): a loaded machine draws it late, never not at all.
+ */
+const NOTICE_WITHIN_MS = 10_000
+/** The longest the page is given to take the window. */
+const ENTER_WITHIN_MS = 15_000
 /** What `leave` answers when the page did not settle in time (the checks that follow say what was seen). */
 const NO_ANSWER = 'exitFullscreen() did not settle in time'
 
@@ -36,7 +44,11 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
   let tabId: string | null = null
 
   const pageInFullScreen = async (wc: WebContents): Promise<boolean> => (await wc.executeJavaScript('document.fullscreenElement !== null')) === true
-  const enter = async (wc: WebContents): Promise<unknown> => wc.executeJavaScript(`document.documentElement.requestFullscreen().then(() => true, (error) => String(error))`, true)
+  // Bounded too: the page is not answered while a box of the system hangs on the window, and one that an earlier suite left there would hold this one.
+  const enter = async (wc: WebContents): Promise<unknown> => {
+    const answer = await answerWithin(wc.executeJavaScript(`document.documentElement.requestFullscreen().then(() => true, (error) => String(error))`, true), ENTER_WITHIN_MS)
+    return answer.answered ? answer.value : `requestFullscreen() did not settle in time${hasSheet(win) ? ': a box of the system hangs on the window' : ''}`
+  }
   // The wait has a limit: on a window that does not leave full screen, the promise of exitFullscreen() is never settled, and a suite that waits for it
   // holds the run until its own time limit (ten minutes on a GitHub runner) with the checks after it never made.
   const leave = async (wc: WebContents): Promise<unknown> => {
@@ -48,19 +60,48 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     return view ? String(await view.webContents.executeJavaScript('document.body.innerText')) : ''
   }
 
-  try {
+  /**
+   * macOS takes no window that carries a sheet into full screen, and says nothing (engine/window-sheets.ts). Run 52606644079: the question of the second download of
+   * a site had stayed on the window since an earlier suite; the page was told it was in full screen, the window was not, and nothing brought the page back.
+   */
+  const askedUnderBox = async (page: WebContents): Promise<void> => {
+    const closing = new AbortController()
+    const closed = dialog.showMessageBox(win, { message: 'fullscreen', buttons: ['OK'], signal: closing.signal })
+    const state = async (): Promise<{ window: boolean; page: boolean; box: boolean }> => ({ window: win.isFullScreen(), page: await pageInFullScreen(page), box: hasSheet(win) })
+    try {
+      const there = await waitFor(() => hasSheet(win), 5000)
+      const asked = enter(page)
+      // A request that does not wait is answered well within this time: the page then says it is in full screen, under the box.
+      const early = await waitFor(async () => win.isFullScreen() || (await pageInFullScreen(page)), 1500)
+      check('fullscreen: a page that asks while a box of the system hangs on the window waits for it', there && hasSheet(win) && !early, JSON.stringify(await state()))
+      closing.abort()
+      await closed
+      const together = await waitFor(async () => win.isFullScreen() && (await pageInFullScreen(page)))
+      check('fullscreen: once the box is closed, the page and the window are in full screen together', together, `${JSON.stringify(await state())}, the page was answered: ${String(await asked)}`)
+    } finally {
+      closing.abort()
+    }
+  }
+
+  /** Opens the page of the test in a new tab, in place of the one before. */
+  const openPage = async (): Promise<WebContents | undefined> => {
+    if (tabId !== null) browser.dispatch({ type: 'tab/close', id: tabId })
     browser.dispatch({ type: 'tab/open', url: `http://${host}/` })
-    const tab = store.get().tabs.at(-1)!
-    tabId = tab.id
-    await waitFor(() => browser.snapshot().runtime.tabs[tab.id]?.loading === false && wcOf(tab.id)?.getURL().startsWith(`http://${host}`) === true)
-    const wc = wcOf(tab.id)
+    const { id } = store.get().tabs.at(-1)!
+    tabId = id
+    await waitFor(() => browser.snapshot().runtime.tabs[id]?.loading === false && wcOf(id)?.getURL().startsWith(`http://${host}`) === true)
+    return wcOf(id)
+  }
+
+  try {
+    const wc = await openPage()
     if (!wc) return check('fullscreen: the page of the test opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
 
     // ---- a page takes the window: the notice is over it ----
     const entered = await enter(wc)
     check('fullscreen: the page takes the window in full screen after a gesture', entered === true && (await waitFor(() => pageInFullScreen(wc))), String(entered))
-    const enteredAt = Date.now()
-    check('fullscreen: a notice is drawn when a page takes the window', await waitFor(() => browser.fullscreenNoticeForTest() !== null, 5000))
+    check('fullscreen: a notice is drawn when a page takes the window', await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS))
+    const drawnAt = Date.now()
     const view = browser.fullscreenNoticeForTest()
     if (view) {
       // The page of the notice, kept: once it is closed the view no longer gives it (`view.webContents` is undefined), and its end is read on it.
@@ -83,7 +124,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
       const inFullScreen = await waitFor(() => win.isFullScreen() && placed(), 3000)
       check('fullscreen: the notice sits centred at the top of the window, inside it, once the window is in full screen', inFullScreen, JSON.stringify({ bounds: view.getBounds(), content: win.getContentBounds(), fullScreen: win.isFullScreen() }))
       // ---- it goes by itself ----
-      const left = Math.max(0, enteredAt + FULLSCREEN_NOTICE_MS - Date.now())
+      const left = Math.max(0, drawnAt + FULLSCREEN_NOTICE_MS - Date.now())
       check('fullscreen: the notice is still there before its time is over', left < 300 || browser.fullscreenNoticeForTest() === view, `${left} ms left`)
       // The page of the notice is closed after its view is taken away, not in the same turn: both are waited for, as for the second notice below.
       const gone = await waitFor(() => browser.fullscreenNoticeForTest() === null && !win.contentView.children.includes(view) && noticePage.isDestroyed(), left + 3000)
@@ -101,7 +142,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
 
     // ---- taken again: announced again, and gone at once when the page leaves ----
     const again = await enter(wc)
-    check('fullscreen: a page that takes the window again is announced again', again === true && (await waitFor(() => browser.fullscreenNoticeForTest() !== null, 5000)), String(again))
+    check('fullscreen: a page that takes the window again is announced again', again === true && (await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS)), String(again))
     const secondPage = browser.fullscreenNoticeForTest()?.webContents
     // The window is still moving into full screen (macOS animates it for about a second, longer on a slow machine). A page that asks to leave in the middle of that
     // gets no answer from exitFullscreen(): measured on a runner, 437 ms after the page took the window, the window came into full screen a second later and left
@@ -110,6 +151,15 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     const noticeStill = browser.fullscreenNoticeForTest() !== null
     const leaving = await leave(wc)
     check('fullscreen: the notice goes at once with the full screen, before its time', await waitFor(() => browser.fullscreenNoticeForTest() === null && (secondPage === undefined || secondPage.isDestroyed()), 3000), `window in full screen: ${there}, notice still there when leaving: ${noticeStill}, leaving: ${String(leaving)}`)
+
+    // ---- a box of the system on the window (a question, a save box: a sheet on macOS) ----
+    await waitFor(() => !win.isFullScreen(), 5000)
+    if (process.platform === 'darwin') {
+      // A page of its own: the one above, asked to leave while the window was still moving, can go on saying it is in full screen (`leaving` in the detail above).
+      const fresh = await openPage()
+      if (fresh) await askedUnderBox(fresh)
+      else check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+    }
   } finally {
     // The next suites start from a window that is not in full screen.
     const wc = tabId !== null ? wcOf(tabId) : undefined

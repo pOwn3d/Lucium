@@ -15,7 +15,7 @@ La carte **« Régler en quelques questions »** pose les questions les plus cou
 Tapez dans le champ en haut de la barre latérale (⌘F, ou la touche /). La recherche lit les réglages tels qu'ils s'affichent, et comprend aussi les mots de tous les jours :
 
 - « mode sombre » trouve « Apparence de Lucium » ;
-- « ne pas me suivre » trouve le signal GPC ;
+- « ne pas me suivre » trouve le signal de confidentialité (GPC) ;
 - « vpn » trouve le proxy, « sauvegarde » les copies automatiques, « mémoire » la mise en veille ;
 - « taille du texte » trouve « Taille de l'interface ».
 
@@ -25,7 +25,7 @@ Le meilleur résultat est nommé en haut, et Entrée l'ouvre là où il vit. Qua
 
 Quatre réglages en regroupent plusieurs : **Niveau de protection** (Standard, Renforcée, Stricte), **Mettre en veille les onglets inactifs**, **Quand vous ouvrez Lucium** et **Liens venus d'autres applications**. Un choix règle d'un coup tous les réglages qu'il concerne ; une ligne sous le choix dit ce que fait l'option, et une notice dit combien de réglages ont changé, avec « Annuler » pendant quelques secondes. Quand vos réglages ne correspondent à aucune option, parce que vous les avez changés un par un, le préréglage affiche « Personnalisé » et les laisse tels quels.
 
-Un nouveau profil commence en protection **Renforcée** : publicités, traqueurs et bannières de cookies bloqués, paramètres de suivi retirés des adresses ouvertes et copiées, signal « ne pas me suivre » envoyé. Un profil d'avant la 1.1.0 garde ses choix de protection : rien ne change pour lui, et son niveau reste celui qu'il avait (Standard, sauf choix de votre part).
+Un nouveau profil commence en protection **Renforcée** : publicités, traqueurs et bandeaux de cookies bloqués, paramètres de suivi retirés des adresses ouvertes et copiées, signal « ne pas me suivre » envoyé. Un profil d'avant la 1.1.0 garde ses choix de protection : rien ne change pour lui, et son niveau reste celui qu'il avait (Standard, sauf choix de votre part).
 
 ## Plus de réglages
 

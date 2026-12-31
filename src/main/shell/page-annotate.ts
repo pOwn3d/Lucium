@@ -10,7 +10,7 @@
 import { BrowserWindow, globalShortcut, ipcMain, Menu, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import type { Bounds, Page, PageKey } from '../engine/types'
 import type { UiSnapshot } from '@shared/ipc'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import { shortcutUncertainHere } from './shortcut-delivery'
@@ -589,7 +589,7 @@ export class PageAnnotate {
    */
   private key(key: PageKey): void {
     if (!this.on) return
-    const action = pageKeyAction(key, this.mode, this.letterKeys(), this.platform())
+    const action = pageKeyAction(key, this.mode, this.letterKeys(), this.platform(), getLanguage())
     const page = this.shown?.page
     if (!action || !page) return
     void this.editing(page).then((editing) => {
@@ -1107,7 +1107,7 @@ export class PageAnnotate {
     this.popoverAnchor = { x: request.x, y: request.y }
     // Focusable, unlike the hint: the person asked for it, the keyboard goes through its choices, and losing the focus closes it.
     const popover = new BrowserWindow({
-      ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area),
+      ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area, this.letterKeys()),
       frame: false,
       resizable: false,
       maximizable: false,

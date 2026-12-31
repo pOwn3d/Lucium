@@ -5,6 +5,17 @@ import XCTest
 final class EdgeDrawerUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
+    /// How long a test waits for something to come or to go. On a busy runner one reading of the tree takes more than two seconds, so a wait of three reads it
+    /// once and can fail on a screen that is already there. A wait ends as soon as it is answered: a quick machine loses nothing.
+    private let patience: TimeInterval = 10
+
+    /// The sidebar that slides out is the iPhone's: the iPad has its own, which none of these gestures drive.
+    override func setUpWithError() throws {
+        // XCTest sets a test up on the main thread.
+        let pad = MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .pad }
+        try XCTSkipIf(pad, "the sliding sidebar is the iPhone's")
+    }
+
     private func launch(language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "fr" ? "fr_FR" : "en_US"]
@@ -35,12 +46,10 @@ final class EdgeDrawerUITests: XCTestCase {
         }
     }
 
-    /// The sidebar out, for the tests that are about what comes next. The simulator of a busy machine sometimes loses the first touch after a launch: the drag
-    /// is made a second time then. The tests of the drag itself make it once.
+    /// The sidebar out, for the tests that are about what comes next. The drag is made once: a drag that does not open it is a fault of the application.
     private func openTheSidebar(_ app: XCUIApplication, _ message: String = "the sidebar is out") {
         dragFromTheEdge(app, to: 300)
-        if !element(app, "edge-drawer").waitForExistence(timeout: 5) { dragFromTheEdge(app, to: 300) }
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 5), message)
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: patience), message)
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {
@@ -54,7 +63,7 @@ final class EdgeDrawerUITests: XCTestCase {
         let app = launch()
         XCTAssertFalse(element(app, "edge-drawer").waitForExistence(timeout: 2), "the sidebar is away at launch")
         dragFromTheEdge(app, to: 260)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3), "a drag from the left edge brings the sidebar out")
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: patience), "a drag from the left edge brings the sidebar out")
         attach(app, "sidebar-out")
         // The page that is left, at the right of the screen, is dimmed and is a tap away from closing the sidebar.
         point(app, x: app.windows.firstMatch.frame.width - 12, down: 0.45).tap()
@@ -66,19 +75,19 @@ final class EdgeDrawerUITests: XCTestCase {
         dragFromTheEdge(app, to: 50, slowly: true)
         XCTAssertFalse(element(app, "edge-drawer").waitForExistence(timeout: 2), "a slow drag that stops at 50 points (of 334) does not open it")
         dragFromTheEdge(app, to: 220, slowly: true)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3), "a slow drag that goes past a third of the width keeps it out")
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: patience), "a slow drag that goes past a third of the width keeps it out")
     }
 
     func testAQuickShortFlickOpensTheSidebarToo() {
         let app = launch()
         dragFromTheEdge(app, to: 60)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3), "a flick opens it whatever the distance")
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: patience), "a flick opens it whatever the distance")
     }
 
     func testADragToTheLeftOnTheSidebarPutsItAway() {
         let app = launch()
         dragFromTheEdge(app, to: 300)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3))
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: patience))
         // An empty part of the sidebar, below its lists: a row would keep its own swipe.
         point(app, x: 250, down: 0.78).press(forDuration: 0.1, thenDragTo: point(app, x: 20, down: 0.78))
         XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "a drag to the left on the sidebar puts it away")
@@ -89,7 +98,7 @@ final class EdgeDrawerUITests: XCTestCase {
         let app = launch()
         openTheSidebar(app)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Start page'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 3), "the blank tab is a row of the list")
+        XCTAssertTrue(row.waitForExistence(timeout: patience), "the blank tab is a row of the list")
         let frame = row.frame
         point(app, x: frame.midX + 60, down: frame.midY / app.windows.firstMatch.frame.height)
             .press(forDuration: 0.1, thenDragTo: point(app, x: frame.midX - 120, down: frame.midY / app.windows.firstMatch.frame.height))
@@ -101,7 +110,8 @@ final class EdgeDrawerUITests: XCTestCase {
     func testHidingTheSidebarAndOpeningANewTabPutItAway() {
         let app = launch()
         openTheSidebar(app)
-        app.buttons["Hide the sidebar"].firstMatch.tap()
+        // The one of the sidebar: the button of the bar, under it, takes the same name.
+        element(app, "edge-drawer").buttons["Hide the sidebar"].firstMatch.tap()
         XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "the button of the sidebar that hides it")
 
         openTheSidebar(app)
@@ -112,11 +122,15 @@ final class EdgeDrawerUITests: XCTestCase {
     func testTheAccessibilityTreeOffersAButtonToOpenItAndTheSidebarIsAModalGroup() {
         let app = launch()
         let opener = app.buttons["Show the sidebar"].firstMatch
-        XCTAssertTrue(opener.waitForExistence(timeout: 3), "a person who cannot drag from the edge finds a button")
+        XCTAssertTrue(opener.waitForExistence(timeout: patience), "a person who cannot drag from the edge finds a button")
+        XCTAssertTrue(element(app, "bar-sidebar").exists, "that button is the bar's")
         openTheSidebar(app)
         let drawer = element(app, "edge-drawer")
         XCTAssertEqual(drawer.label, "Sidebar")
-        XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, the page is not read")
+        // Only the sidebar button is asked to be gone: it is not drawn. XCUITest still finds the other buttons of the bar, hidden with the page as they
+        // are, so their presence here says nothing of what VoiceOver reads; that is tried on a device.
+        XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, it is not drawn")
+        XCTAssertTrue(waitForGone(element(app, "bar-sidebar")), "nor is it there under another name")
     }
 
     func testTheSidebarIsInFrenchToo() {
@@ -127,9 +141,9 @@ final class EdgeDrawerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Masquer la barre latérale"].firstMatch.exists)
     }
 
-    private func waitForGone(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
+    private func waitForGone(_ element: XCUIElement) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
+        return XCTWaiter.wait(for: [gone], timeout: patience) == .completed
     }
 
     /// The sidebar as the simulator really draws it, in both languages: the pictures are attached to the result, to be read. The scheme is the simulator's
@@ -151,14 +165,14 @@ final class EdgeDrawerUITests: XCTestCase {
         for (language, settings, appearance, dark, light) in [("en", "Settings", "Appearance", "Dark", "Light"), ("fr", "Réglages", "Apparence", "Sombre", "Clair")] {
             let app = launch(language: language)
             let gear = app.buttons[settings].firstMatch
-            XCTAssertTrue(gear.waitForExistence(timeout: 5), "\(language): the gear of the bottom bar")
+            XCTAssertTrue(gear.waitForExistence(timeout: patience), "\(language): the gear of the bottom bar")
             gear.tap()
             let row = app.staticTexts[appearance].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 3), "\(language): the settings list has the appearance row")
+            XCTAssertTrue(row.waitForExistence(timeout: patience), "\(language): the settings list has the appearance row")
             attach(app, "settings-\(language)")
             row.tap()
             let darkRow = app.buttons[dark].firstMatch
-            XCTAssertTrue(darkRow.waitForExistence(timeout: 3))
+            XCTAssertTrue(darkRow.waitForExistence(timeout: patience))
             darkRow.tap()
             sleep(1)
             attach(app, "appearance-dark-\(language)")
@@ -176,22 +190,22 @@ final class EdgeDrawerUITests: XCTestCase {
                                                                 ("fr", "Réglages", "Espaces et profils", "Modifier", "Enregistrer", "Dracula")] {
             let app = launch(language: language)
             let gear = app.buttons[settings].firstMatch
-            XCTAssertTrue(gear.waitForExistence(timeout: 5), "\(language): the gear of the bottom bar")
+            XCTAssertTrue(gear.waitForExistence(timeout: patience), "\(language): the gear of the bottom bar")
             gear.tap()
             let row = app.staticTexts[spaces].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 3), "\(language): the settings list has the spaces row")
+            XCTAssertTrue(row.waitForExistence(timeout: patience), "\(language): the settings list has the spaces row")
             row.tap()
             for round in 1...2 {
                 let space = app.buttons.matching(NSPredicate(format: "label CONTAINS 'tab' OR label CONTAINS 'onglet'")).firstMatch
-                XCTAssertTrue(space.waitForExistence(timeout: 3), "\(language): a space in the list")
+                XCTAssertTrue(space.waitForExistence(timeout: patience), "\(language): a space in the list")
                 space.swipeLeft()
                 let editButton = app.buttons[edit].firstMatch
-                XCTAssertTrue(editButton.waitForExistence(timeout: 3), "\(language): the swipe offers Edit")
+                XCTAssertTrue(editButton.waitForExistence(timeout: patience), "\(language): the swipe offers Edit")
                 editButton.tap()
                 let swatch = app.buttons[theme].firstMatch
                 var scrolls = 0
                 while !swatch.isHittable && scrolls < 6 { app.swipeUp(); scrolls += 1 }
-                XCTAssertTrue(swatch.waitForExistence(timeout: 3), "\(language): the form offers \(theme)")
+                XCTAssertTrue(swatch.waitForExistence(timeout: patience), "\(language): the form offers \(theme)")
                 if round == 1 {
                     attach(app, "ready-themes-\(language)")
                     swatch.tap()

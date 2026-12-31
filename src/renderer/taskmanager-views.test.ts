@@ -51,6 +51,22 @@ describe('the views of the task manager', () => {
     expect(fold().getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('writes no figure in its head before the first reading, nor when it failed', async () => {
+    const pills = () => [...root().querySelectorAll('.task-pill b')].map((each) => each.textContent)
+    expect(pills()[0]).toBe(frenchSpaces('350 Mo'))
+    mounted!.unmount()
+    holder.bridge = { listProcesses: () => new Promise(() => undefined) }
+    mounted = mount(createElement(TaskManager))
+    expect(pills()).toEqual(['—', '—'])
+    mounted.unmount()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    holder.bridge = { listProcesses: () => Promise.reject(new Error('no answer')) }
+    mounted = mount(createElement(TaskManager))
+    await act(async () => {})
+    expect(pills()).toEqual(['—', '—'])
+    vi.restoreAllMocks()
+  })
+
   it('shows what a filter matches among the folded tasks', () => {
     act(() => type(root().querySelector<HTMLInputElement>('.task-filter')!, 'graph'))
     expect(pids()).toEqual(['2'])

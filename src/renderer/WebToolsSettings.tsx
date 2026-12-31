@@ -94,10 +94,10 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
       {!settings.mouseGestures && !settings.vimKeys && (
         <SubpageEmpty id="siteexclusions" icon="globe" title={t('settings.empty-siteexclusions-title')} text={t('settings.empty-siteexclusions-text')}
           action={
-            <>
+            <div className="lu-empty-actions">
               <Button onClick={() => update({ mouseGestures: true })}>{t('settings.empty-gestures-action')}</Button>
               <Button onClick={() => update({ vimKeys: true })}>{t('settings.empty-siteexclusions-vim')}</Button>
-            </>
+            </div>
           } />
       )}
       {settings.mouseGestures && (
@@ -123,7 +123,7 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
         <Group keys={['mouseGestureExcludedHosts']} title={t('web-tools-settings.sites-sans-gestes-de-souris')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}>
           {hosts.map((host) => (
             <Row key={host} label={<code>{host}</code>}>
-              <button className="link-button" onClick={() => update({ mouseGestureExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+              <button className="link-button remove" onClick={() => update({ mouseGestureExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
                 {t('settings.retirer')}
               </button>
             </Row>
@@ -175,11 +175,11 @@ function WatchRow({ watch, update, all, now }: { watch: PageWatch; update: Props
   )
 }
 
-/** The battery saver (Outils et extensions): the one row left of the web tools, whose switches are lines of « Fonctions en option ». */
+/** « Performances » (Outils et extensions): saving energy, and how the pages are drawn. The switches of the web tools are lines of « Fonctions en option ». */
 export function WebToolsSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
   return (
-    <Group title={t('web-tools-settings.outils-web')} footnote={t('web-tools-settings.ces-outils-sont-facultatifs-tous-sont')}>
+    <Group title={t('web-tools-settings.performances')} footnote={t('web-tools-settings.ces-outils-sont-facultatifs-tous-sont')}>
       <Check
         settingKey="batterySaver"
         label={t('menu.mode-economie-de-batterie')}

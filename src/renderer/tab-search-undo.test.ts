@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The tab search (⌘⇧A) offers « Annuler » after a tab was archived with ⌫: as long as every notice with an action (eight seconds), and not while the
+// The tab search (⌘⇧A) offers « Annuler » after a tab was archived with ⌫: as long as every notice with an action (ten seconds), and not while the
 // pointer is on it (it used to go after five, whatever the person was doing). Its bar of time reads the same duration.
 
 import { act, createElement } from 'react'

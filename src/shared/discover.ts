@@ -458,7 +458,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     summary: 'discover.protection-resume',
     where: 'discover.reglage-ou',
     whereVars: () => ({ path: settingsPath('protection') }),
-    keywords: 'pub publicites bloqueur cookies suivi vie privee adblock traqueurs bannieres ads blocker tracking privacy banners',
+    keywords: 'pub publicites bloqueur cookies suivi vie privee adblock traqueurs bandeaux bannieres ads blocker tracking privacy banners',
     shortcut: 'settings',
     try: { kind: 'setting' },
     setting: { panel: 'settings', pane: 'protection' }

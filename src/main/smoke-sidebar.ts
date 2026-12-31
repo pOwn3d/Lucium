@@ -185,7 +185,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const archiveBefore = store.get().archive.length
   click(groupMenu, 'Fermer 3 onglets')
   check('"Fermer 3 onglets" archives them together', store.get().archive.length === archiveBefore + 3 && tabs().length === 3, `${store.get().archive.length - archiveBefore} archived, ${tabs().length} left`)
-  check('and shows a toast with an undo', browser.snapshot().toast?.message === '3 onglets fermés, rangés dans l’archive' && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
+  check('and shows a toast with an undo', browser.snapshot().toast?.message === '3 onglets fermés, rangés dans l’Archive' && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
   browser.runToastAction(browser.snapshot().toast!.id)
   check('"Annuler" brings the three tabs back', tabs().length === 6 && store.get().archive.length === archiveBefore, `${tabs().length} tabs`)
   // The restored tabs are new tabs (the archive keeps the title, not a name the user gave): find them by address and name them again.

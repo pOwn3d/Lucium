@@ -108,14 +108,14 @@ describe('the reloads of the header « Aujourd’hui » (refonte, T13)', () => {
 describe('« Effacer une période… » (the button « Bibliothèque »)', () => {
   it('opens the history panel with the menu of the spans already open, after the places', () => {
     const { labels, click, opened } = menu('library')
-    expect(labels).toEqual([...PLACES, '—', 'Effacer une période…', 'Vider l’archive', 'Tout effacer…'])
+    expect(labels).toEqual([...PLACES, '—', 'Effacer une période…', 'Vider l’Archive', 'Tout effacer…'])
     click('Effacer une période…')
     expect(opened).toEqual([{ panel: 'history', clearRange: true }])
   })
 })
 
-describe('« Vider l’archive » (the button « Bibliothèque »)', () => {
-  const entry = (own: Record<string, unknown> = {}, archived = 0) => menu('library', own, archived).items.find((item) => item.label === 'Vider l’archive')!
+describe('« Vider l’Archive » (the button « Bibliothèque »)', () => {
+  const entry = (own: Record<string, unknown> = {}, archived = 0) => menu('library', own, archived).items.find((item) => item.label === 'Vider l’Archive')!
 
   it('is greyed out while the archive is empty, and in a private window, as in the menu Page', () => {
     expect(entry().enabled).toBe(false)
@@ -131,14 +131,14 @@ describe('« Vider l’archive » (the button « Bibliothèque »)', () => {
     const started = vi.fn()
     const dispatched = vi.fn()
     setClearArchiveStarter(started)
-    menu('library', { dispatch: dispatched }, 2).click('Vider l’archive')
+    menu('library', { dispatch: dispatched }, 2).click('Vider l’Archive')
     expect(started).toHaveBeenCalledTimes(1)
     expect(dispatched).not.toHaveBeenCalled()
     setClearArchiveStarter(null)
   })
   it('says so in the journal when no menu is installed to ask', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    menu('library', {}, 2).click('Vider l’archive')
+    menu('library', {}, 2).click('Vider l’Archive')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('empty the archive'))
     warn.mockRestore()
   })
@@ -177,7 +177,7 @@ describe('« Tout effacer… » (the button « Bibliothèque »)', () => {
 
 describe('the destructive entries of the foot (MENUS.md, rule 6)', () => {
   it('are written in danger, and they alone', () => {
-    expect(menu('library', {}, 2).items.filter(isDangerEntry).map((item) => item.label)).toEqual(['Vider l’archive', 'Tout effacer…'])
+    expect(menu('library', {}, 2).items.filter(isDangerEntry).map((item) => item.label)).toEqual(['Vider l’Archive', 'Tout effacer…'])
     expect(menu('places', {}, 2).items.filter(isDangerEntry)).toEqual([])
   })
 })

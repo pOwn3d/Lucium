@@ -545,7 +545,7 @@ describe('the letters of the keys, in the bar', () => {
   })
 
   it('is read from the state the main process sends, for the tools and for the two ways to clear', () => {
-    expect(script).toContain('letterKeysOf(TOOL_LETTER[tool], state.letterKeys)')
+    expect(script).toContain('letterKeysOf(pageToolLetter(tool, getLanguage()), state.letterKeys)')
     expect(script).toContain('clearKeys(state.letterKeys)')
   })
 })
@@ -592,6 +592,15 @@ describe('the popovers and the tooltips', () => {
     expect(press('O', 'shapes').done).toEqual([{ tool: 'ellipse' }, 'close'])
     expect(press('e', 'options').done).toEqual(['clear', 'close'])
     expect(press('Backspace', 'options', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+  })
+
+  // Guard: the letters follow the language of the interface, as the bar names them: L is the diamond in French and the line in English.
+  it('takes the letters of the language on screen', () => {
+    expect(press('l', 'shapes').done).toEqual([{ tool: 'diamond' }, 'close'])
+    expect(press('f', 'shapes').done).toEqual([{ tool: 'arrow' }, 'close'])
+    setLanguage('en')
+    expect(press('l', 'shapes').done).toEqual([{ tool: 'line' }, 'close'])
+    expect(press('f', 'shapes')).toEqual({ taken: false, done: [] })
   })
 
   it('clears every page from the options with the offer to undo, not by closing them', async () => {
@@ -644,8 +653,10 @@ describe('the buttons of the edits', () => {
 describe('the notes and the chosen entry of the popovers', () => {
   const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-  it('fills the chosen entry with the accent', async () => {
-    expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
+  it('marks the chosen entry with a check mark, not with the accent', async () => {
+    const rules = [...read('./page-annotate-command.html').matchAll(/([^{}]*\.page-annotate-item\[aria-pressed='true'\][^{}]*)\{([^}]*)\}/g)]
+    expect(rules.map((rule) => rule[2]).join()).not.toContain('--accent')
+    expect(rules.some((rule) => rule[1]!.includes('::after') && rule[2]!.includes('rotate(45deg)'))).toBe(true)
   })
 })
 

@@ -9,8 +9,9 @@ import UIKit
 ///
 /// A person who cannot drag from an edge has two other ways: the tabs button of the bottom bar, which opens the sheet of the same lists, and the
 /// sidebar button of the bottom bar (card 664: visible, 44 points, found by VoiceOver, Switch Control and Voice Control; it replaces the invisible
-/// one this view had). With VoiceOver the sidebar is a
-/// modal group, the page behind it is not read, and the "escape" action puts it away.
+/// one this view had). For VoiceOver the sidebar is a
+/// modal group, the page behind it is marked hidden, and the "escape" action puts it away. What VoiceOver then reads was never tried on a device, and
+/// XCUITest still finds the other buttons of the bottom bar with the sidebar out: it is no proof either way.
 struct EdgeDrawerHost<Page: View>: View {
     @Bindable var model: BrowserModel
     @Binding var expandedFolders: Set<String>
@@ -50,7 +51,7 @@ struct EdgeDrawerHost<Page: View>: View {
     var body: some View {
         ZStack(alignment: .leading) {
             page
-                // The page is not read while the sidebar is out: the sidebar is the modal group.
+                // The bottom bar is part of the page: both are marked hidden while the sidebar, the modal group, is out.
                 .accessibilityHidden(model.drawerShown)
             if progress > 0 {
                 ZStack(alignment: .leading) {
@@ -110,18 +111,20 @@ struct EdgeDrawerHost<Page: View>: View {
 
     private func finish(translation: Double, velocity: Double) {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
-        let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
-        withAnimation(settle) {
-            drag = nil
-            model.drawerEvent(open ? .pulledOpen : .pushedClosed)
-        }
+        comeToRest(open: EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width))
     }
 
-    private func cancel() {
-        let wasOpen = drag?.wasOpen ?? model.drawerShown
-        withAnimation(settle) {
-            drag = nil
-            model.drawerEvent(wasOpen ? .pulledOpen : .pushedClosed)
+    private func cancel() { comeToRest(open: drag?.wasOpen ?? model.drawerShown) }
+
+    /// The end of a drag, applied one turn of the main actor later, never inside the recognizer's callback. There, SwiftUI draws the views again while the
+    /// model is still announcing the change (`willSet`): they read the old value and are not told a second time, so the sidebar stayed away after a full
+    /// drag, or the bar kept its button under it (seen on the iOS 26.5 simulator, about one drag in two).
+    private func comeToRest(open: Bool) {
+        Task {
+            withAnimation(settle) {
+                drag = nil
+                model.drawerEvent(open ? .pulledOpen : .pushedClosed)
+            }
         }
     }
 

@@ -1,7 +1,7 @@
 // Page › Outils › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
 // the header, what the list shows: « Cette page », « Cet espace » or « Toutes » (the notes of the page on screen first, then those of the space, then
 // all the others); it opens on the page when the page has notes, else on all of them. A search over the text and address of the notes shown; a note is
-// written in the editor at the top (⌘↩ saves it, Escape gives it up), with captures of the page on screen when wanted, opened by its row (the tab stays where it is), and deleted with eight seconds to
+// written in the editor at the top (⌘↩ saves it, Escape gives it up), with captures of the page on screen when wanted, opened by its row (the tab stays where it is), and deleted with ten seconds to
 // take it back (⌘Z), as in the other lists.
 // With no note yet, the focus is on the button that writes one rather than in the search. Page › Outils › Nouvelle note (⌥⌘E by default, the command bar's
 // "Nouvelle note", the toolbar's button) opens the panel on a new note tied to the page on screen, the cursor in it; Escape on it while it is empty
@@ -403,7 +403,7 @@ export interface NotesViewProps {
   spaces: SpaceNames
   query: string
   onQuery: (query: string) => void
-  /** The notes being deleted, hidden for the eight seconds they can be taken back. */
+  /** The notes being deleted, hidden for the ten seconds they can be taken back. */
   hidden: ReadonlySet<string>
   draft: NoteDraft | null
   onDraft: (draft: NoteDraft | null) => void
@@ -477,7 +477,7 @@ export function NotesView(props: NotesViewProps) {
     )
   }
 
-  // ⌫ on a row deletes its note (with eight seconds to take it back), as in the history; ↩ opens it, the arrows go from row to row (the template).
+  // ⌫ on a row deletes its note (with ten seconds to take it back), as in the history; ↩ opens it, the arrows go from row to row (the template).
   const group = (title: string | undefined, list: readonly Note[]): ReactNode =>
     list.length > 0 && (
       <div

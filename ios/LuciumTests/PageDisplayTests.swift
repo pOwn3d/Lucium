@@ -1,4 +1,5 @@
 import LuciumKit
+import UIKit
 import WebKit
 import XCTest
 @testable import Lucium
@@ -12,6 +13,8 @@ final class PageDisplayModelTests: BrowserCoreTestCase {
     }
 
     func testTheDesktopVersionIsAskedForTheTabAndOnlyForIt() async throws {
+        // An iPad already asks for the desktop version (`offersDesktopVersion`): there is no mobile one to start from.
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the choice of the desktop version is the iPhone's")
         let model = await makeModel()
         try await load("/a.html", in: model)
         let first = try XCTUnwrap(model.activeTab)

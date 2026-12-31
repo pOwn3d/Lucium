@@ -67,7 +67,7 @@ describe('« Liste de lecture » as a sheet', () => {
 
   it('says what an empty list is for, and keeps « Tout effacer… » off', () => {
     const container = panel((state) => ({ ...state, readLater: [] }))
-    expect(container.querySelector('.lu-empty h3')?.textContent).toBe('Rien à lire plus tard')
+    expect(container.querySelector('.lu-empty h3')?.textContent).toBe('Aucune page à lire plus tard')
     expect(container.querySelector('.lu-empty p')?.textContent).toBe('Menu d’un onglet › Plus › Lire plus tard.')
     expect(container.querySelector('[data-action="clear"]')).toBeNull()
     expect(container.querySelector('input[type="search"]')).toBeNull()

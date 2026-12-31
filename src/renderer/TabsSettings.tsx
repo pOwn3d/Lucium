@@ -80,9 +80,10 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
         <SubpageEntry id="awake" snapshot={snapshot} />
       </Group>
 
-      {/* By default the list keeps one tab of each site awake, not all of them: the title says which, as the switch at the bottom sets it. */}
+      {/* The switch stands above the list it rules. The group is named as the subpage, so its title is the head of the page and holds whatever the switch says. */}
       <Subpage id="awake">
-      <Group keys={['sleepExcludedHosts']} title={settings.sleepExcludedKeepAll ? t('settings.sites-gardes-eveilles-tous-leurs-onglets') : t('settings.sites-gardes-eveilles-un-onglet-chacun')} footnote={t('settings.par-defaut-seul-le-dernier-onglet-affiche-de')} more={t('settings.sites-gardes-eveilles-note')}>
+      <Group keys={['sleepExcludedHosts']} title={t('settings.sub-awake')}>
+        <Check settingKey="sleepExcludedKeepAll" label={t('settings.garder-eveilles-tous-les-onglets-de-ces-sites')} hint={t('settings.aucun-onglet-de-ces-sites-n-est-mis-en-veille')} more={[t('settings.desactive-seul-l-onglet-affiche-en-dernier'), t('settings.sites-gardes-eveilles-note')]} checked={settings.sleepExcludedKeepAll} onChange={(sleepExcludedKeepAll) => update({ sleepExcludedKeepAll })} />
         {hosts.length === 0 && (
           <div className="pref-row pref-message" role="status">
             {t('settings.aucun-site')}
@@ -90,7 +91,7 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
         )}
         {hosts.map((host) => (
           <Row key={host} label={<code>{host}</code>}>
-            <button className="link-button" onClick={() => update({ sleepExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+            <button className="link-button remove" onClick={() => update({ sleepExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
               {t('settings.retirer')}
             </button>
           </Row>
@@ -114,7 +115,6 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
             {verdict.error}
           </div>
         )}
-        <Check settingKey="sleepExcludedKeepAll" label={t('settings.garder-eveilles-tous-les-onglets-de-ces-sites')} hint={t('settings.aucun-onglet-de-ces-sites-n-est-mis-en-veille')} more={t('settings.desactive-seul-l-onglet-affiche-en-dernier')} checked={settings.sleepExcludedKeepAll} onChange={(sleepExcludedKeepAll) => update({ sleepExcludedKeepAll })} />
       </Group>
       </Subpage>
     </>
@@ -220,7 +220,7 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
               <code>{host}</code>
             </div>
             <div className="pref-control">
-              <button className="link-button" onClick={() => update({ videoPillHiddenSites: settings.videoPillHiddenSites.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+              <button className="link-button remove" onClick={() => update({ videoPillHiddenSites: settings.videoPillHiddenSites.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
                 {t('settings.retirer')}
               </button>
             </div>

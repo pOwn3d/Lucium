@@ -182,7 +182,7 @@ export interface LuciumApi {
   captureFullPage(): void
   /** The tile « Annoter la page » of the site panel (and the « Plus d'actions » entry in the main process): starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
   annotatePage(): void
-  /** The part of the page that is on screen now (the picture of the capture bar's « Fenêtre visible »). */
+  /** The part of the page that is on screen now (the picture of the capture bar's « Partie visible »). */
   captureVisible(): void
   /** The picture the annotation sheet is for (a `data:` URL of the capture), or null when that sheet is not the one open or the id is not its. */
   annotateImage(id: string): Promise<string | null>

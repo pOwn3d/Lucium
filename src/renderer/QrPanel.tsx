@@ -43,7 +43,7 @@ export function QrPanel({ text, pageTitle }: { text: string; pageTitle?: string 
       }
     >
       {failed ? (
-        <p className="muted warning" role="alert">
+        <p className="muted" role="alert">
           {result.error}
         </p>
       ) : (

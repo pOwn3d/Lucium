@@ -260,7 +260,7 @@ export function InterfaceSettings({ snapshot, update }: PaneProps) {
   const transparency = useSystemAsks('(prefers-reduced-transparency: reduce)')
   const says = (asked: boolean): string => (asked ? t('settings.le-systeme-le-demande') : t('settings.le-systeme-ne-le-demande-pas'))
   return (
-    <Group title={t('settings.section-interface')} footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
+    <Group title={t('settings.section-interface')} notePlacement="more" footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
       <InterfaceAppearanceRow snapshot={snapshot} update={update} />
       <AccentRow snapshot={snapshot} update={update} />
       <UiScaleRow snapshot={snapshot} update={update} />

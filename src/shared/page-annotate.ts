@@ -7,6 +7,7 @@
 import type { BarEdge } from './annotate-bar-position'
 import type { AutoClear } from './annotate-auto-clear'
 import type { BarLayout, NudgeDirection } from './annotate-bar'
+import type { Language } from './i18n'
 import type { PlatformId } from './platform'
 import { annotateShareEnabled } from './window-share'
 import { DRAW_COLORS, DRAW_WIDTHS, type Brush } from './window-share-draw'
@@ -45,8 +46,8 @@ export type PageMode = (typeof PAGE_MODES)[number]
 
 /** The brush of the page layer: the same colours and thicknesses as the window share, and the tools above. */
 export type PageBrush = Omit<Brush, 'tool' | 'color'> & { tool: PageTool; color: PageColor }
-/** The colours of the page annotation, in the order of their keys 1 to 6: those of the drawing of a shared window, and black. */
-export const PAGE_COLORS = [...DRAW_COLORS, '#1b1a24'] as const
+/** The colours of the page annotation, in the order of their keys 1 to 6: the same palette as the drawing of a shared window. */
+export const PAGE_COLORS = DRAW_COLORS
 export type PageColor = (typeof PAGE_COLORS)[number]
 /** The shapes of the bar, which share one button and its menu. */
 export const PAGE_SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const satisfies readonly PageTool[]
@@ -199,10 +200,17 @@ export interface PageAnnotateApi {
 export const PAGE_EPHEMERAL_TOOLS: readonly PageTool[] = ['laser', 'pointer']
 
 /**
- * The letter of each tool: the keys of the bar (in draw mode only). The eraser has no letter (it is a tool of the bar, without a shortcut).
+ * The letter of each tool, outside French: the keys of the bar (in draw mode only). The eraser has no letter (it is a tool of the bar, without a shortcut).
  * ⌥⌘P and the edits are not letters of this list.
  */
 export const PAGE_TOOL_KEYS: Readonly<Record<string, PageTool>> = { p: 'pen', h: 'highlighter', r: 'rectangle', d: 'diamond', o: 'ellipse', a: 'arrow', l: 'line', k: 'laser', q: 'pointer' }
+/** In French the shapes answer to the first letter of their French names: Losange, Flèche, Trait (Rectangle and Ovale keep theirs). */
+const PAGE_TOOL_KEYS_FR: Readonly<Record<string, PageTool>> = { p: 'pen', h: 'highlighter', r: 'rectangle', l: 'diamond', o: 'ellipse', f: 'arrow', t: 'line', k: 'laser', q: 'pointer' }
+/** The letters of the tools in the language of the interface. The bar and the page read the same list, so that a letter shown is the letter that acts. */
+export const pageToolKeys = (language: Language): Readonly<Record<string, PageTool>> => (language === 'fr' ? PAGE_TOOL_KEYS_FR : PAGE_TOOL_KEYS)
+/** The letter of a tool as the bar names it; undefined for the eraser. */
+export const pageToolLetter = (tool: PageTool, language: Language): string | undefined => Object.entries(pageToolKeys(language)).find(([, one]) => one === tool)?.[0].toUpperCase()
+
 /** E clears the page on screen (as the button « Page »), in draw mode. */
 export const PAGE_CLEAR_KEY = 'e'
 /** X clears every page of the session (as ⇧⌥⌘⌫), in draw mode. */
@@ -227,7 +235,7 @@ export type PageKeyAction = { kind: 'tool'; tool: PageTool } | { kind: 'color'; 
  * `annotateLetterKeys`: a person who types fast, or with a screen reader, can have no key of one letter taken from the page). ⌥⌘P is held by the shell; ⌥⌘⌫ and ⇧⌥⌘⌫ are the only keys with ⌥ that are ours. Nothing else is taken: the rule does not
  * look at the target of the key (the layer does, see shared/page-annotate-layer.ts `editing`).
  */
-export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters = true, platform: PlatformId = 'darwin'): PageKeyAction | null {
+export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters: boolean, platform: PlatformId, language: Language): PageKeyAction | null {
   if (input.type !== 'keyDown') return null
   if (input.alt) {
     // ⌘ is Ctrl away from macOS, as in the names the bar gives these two keys; with Command (the Windows or Super key) there, nothing is ours.
@@ -248,7 +256,8 @@ export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters = tru
   if (input.shift) return null
   if (key === PAGE_CLEAR_KEY) return { kind: 'edit', command: 'clear' }
   if (key === PAGE_CLEAR_ALL_KEY) return { kind: 'edit', command: 'clear-all' }
-  const tool = Object.prototype.hasOwnProperty.call(PAGE_TOOL_KEYS, key) ? PAGE_TOOL_KEYS[key] : undefined
+  const tools = pageToolKeys(language)
+  const tool = Object.hasOwn(tools, key) ? tools[key] : undefined
   return tool ? { kind: 'tool', tool } : null
 }
 

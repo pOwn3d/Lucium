@@ -5,7 +5,7 @@ import type { CustomFilterList, ReviewSummary } from './custom-filter-lists'
 import { formatLocale, t, tp } from './i18n'
 import { regexHazard, regexTextLimit } from './regex-guard'
 
-/** `ads` follows "Bloquer les publicités et les traqueurs"; `cookies` follows "Bloquer les bannières de cookies". */
+/** `ads` follows "Bloquer les publicités et les traqueurs"; `cookies` follows "Bloquer les bandeaux de cookies". */
 export type FilterListCategory = 'ads' | 'cookies'
 
 export interface FilterListSpec {

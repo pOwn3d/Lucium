@@ -118,7 +118,7 @@ export async function captureSelectionOrTell(browser: Browser, rect: { x: number
 }
 
 /**
- * The capture asked from the bar of the selection layer (« Page entière », « Fenêtre visible »). The layer goes first, so that the picture is the page and
+ * The capture asked from the bar of the selection layer (« Page entière », « Partie visible »). The layer goes first, so that the picture is the page and
  * not the layer over it. A capture that fails is told with a toast, like the selection's: the layer is gone, so nothing else would say that no picture was made.
  */
 export function captureFromLayer(browser: Browser, full: boolean): Promise<void> {

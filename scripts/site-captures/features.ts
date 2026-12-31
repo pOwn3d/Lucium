@@ -103,7 +103,7 @@ export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<strin
   awake: { fr: 'Sites gardés éveillés', en: 'Sites kept awake' },
   containers: { fr: 'Vos conteneurs', en: 'Your containers' },
   sitesearches: { fr: 'Recherches par mot-clé', en: 'Keyword searches' },
-  linkroutes: { fr: 'Diriger les liens de certains sites vers un espace', en: 'Send links from certain sites to a Space' },
+  linkroutes: { fr: 'Diriger les liens venus d’autres applications vers un espace', en: 'Send links from other applications to a Space' },
   exceptions: { fr: 'Exceptions par site', en: 'Exceptions by site' },
   clearonclose: { fr: 'Effacer certains sites en partant', en: 'Clear some sites when you leave' },
   permissions: { fr: 'Autorisations des sites', en: 'Site permissions' },
@@ -333,7 +333,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-page-watch', 'page-watch', t('Surveiller des pages', 'Watch pages'), 'features', 'pageWatch', { why: background }),
   setting('fn-focus-mode', 'focus-mode', t('Mode concentration', 'Focus mode'), 'features', 'focusMode', { patch: { focusMode: true }, on: true, why: behaviour }),
   setting('fn-read-aloud', 'read-aloud', t('Lecture à voix haute', 'Read aloud'), 'features', 'readAloud', { patch: { readAloud: true }, on: true, why: 'se fait entendre, pas voir' }),
-  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('⌃Tab dans l’ordre d’utilisation récente', '⌃Tab in order of recent use'), 'keyboard', 'tabCycleRecent', { label: t('Passer à l’onglet utilisé juste avant', 'Go to the tab used just before'), why: 'le panneau de ⌃Tab ne reste ouvert que tant que la touche est tenue' }),
+  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('Onglet utilisé juste avant (⌃⇥)', 'Tab used just before (⌃⇥)'), 'keyboard', 'tabCycleRecent', { label: t('Onglet utilisé juste avant', 'Tab used just before'), why: 'le panneau de ⌃⇥ ne reste ouvert que tant que la touche est tenue' }),
   setting('fn-drag-to-split', 'drag-to-split', t('Glisser un onglet sur la page pour scinder', 'Drag a tab onto the page to split'), 'tabs', 'dragToSplit', { fold: true, why: 'se voit pendant un glisser-déposer, que l’outil ne fait pas' }),
   shot('fn-tab-search', 'tab-search', t('Recherche d’onglets', 'Tab search'), 'command-bar-tab', t(
     'La barre de commandes (⌘T) retrouve un onglet déjà ouvert, la météo de la semaine, sous « Onglets ouverts »',
@@ -384,11 +384,11 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   )),
   // The demonstration has the protection « Renforcée » of a new profile (demo.ts): the cookie banners, the GPC signal and the tracking parameters are on
   // as they ship, and shown so with no change.
-  setting('fn-block-cookie-banners', 'block-cookie-banners', t('Bloquer les bannières de cookies', 'Block cookie banners'), 'protection', 'blockCookieBanners', { label: t('Quand un site demande votre accord', 'When a site asks for your consent'), choice: t('Refuser pour moi', 'Refuse for me'), why: network }),
+  setting('fn-block-cookie-banners', 'block-cookie-banners', t('Bloquer les bandeaux de cookies', 'Block cookie banners'), 'protection', 'blockCookieBanners', { label: t('Quand un site demande votre accord', 'When a site asks for your consent'), choice: t('Refuser pour moi', 'Refuse for me'), why: network }),
   setting('fn-block-scriptlets', 'block-scriptlets', t('Règles étendues du bloqueur', 'Extended blocker rules'), 'protection', 'blockScriptlets', { fold: true, why: network }),
   setting('fn-fingerprint', 'fingerprint', t('Protection contre l’empreinte numérique', 'Fingerprinting protection'), 'protection', 'reduceFingerprint', { patch: { reduceFingerprint: true }, on: true, why: network }),
   setting('fn-https-first', 'https-first', t('HTTPS d’abord', 'HTTPS first'), 'protection', 'httpsUpgrade', { fold: true, label: t('Toujours essayer HTTPS d’abord', 'Always try HTTPS first'), why: network }),
-  setting('fn-global-privacy-control', 'global-privacy-control', t('Envoyer le signal Global Privacy Control', 'Send the Global Privacy Control signal'), 'protection', 'sendGpc', { fold: true, label: t('Demander aux sites de ne pas me suivre (signal GPC)', 'Ask sites not to track me (GPC signal)'), on: true, why: network }),
+  setting('fn-global-privacy-control', 'global-privacy-control', t('Envoyer le signal Global Privacy Control', 'Send the Global Privacy Control signal'), 'protection', 'sendGpc', { fold: true, label: t('Signal de confidentialité (GPC)', 'Privacy signal (GPC)'), on: true, why: network }),
   setting('fn-third-party-cookies', 'third-party-cookies', t('Bloquer les cookies tiers', 'Block third-party cookies'), 'protection', 'blockThirdPartyCookies', { fold: true, patch: { blockThirdPartyCookies: true }, on: true, why: network }),
   setting('fn-bypass-redirects', 'bypass-redirects', t('Contourner les redirections de suivi et les pages AMP', 'Bypass tracking redirects and AMP pages'), 'protection', 'unwrapRedirects', { fold: true, patch: { unwrapRedirects: true }, on: true, why: network }),
   setting('fn-safe-browsing', 'safe-browsing', t('Prévenir avant d’ouvrir un site dangereux', 'Warn before opening a dangerous site'), 'protection', 'safeBrowsing', { fold: true, patch: { safeBrowsing: true }, on: true, why: network }),

@@ -96,3 +96,15 @@ describe('the sites of the floating window', () => {
     expect(list.names()).toEqual(['a.example', 'c.example'])
   })
 })
+
+describe('the card of the sites', () => {
+  it('holds the list and the field that fills it, under a title that stands alone', () => {
+    for (const sites of [[], ['zoom.us']]) {
+      const { host } = draw(sites)
+      expect(host.querySelector('.floating-sites-head')!.textContent).toBe(t('floating-site.sites'))
+      expect(host.querySelector('.floating-sites-card input')).toBeTruthy()
+      expect(host.querySelector('.floating-sites-card')!.querySelector('.floating-sites-list, .floating-sites-empty')).toBeTruthy()
+      expect(host.querySelector('.floating-sites-note')!.textContent).toBe(t('floating-site.sites-aide'))
+    }
+  })
+})

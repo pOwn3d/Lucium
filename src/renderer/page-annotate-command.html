@@ -384,13 +384,23 @@
       .page-annotate-popover .page-annotate-item:hover {
         background: var(--tile);
       }
+      /* The current choice of a list is told by a check mark at its end, as in every menu: the accent is for the action of a window. */
       .page-annotate-popover .page-annotate-item[aria-pressed='true'] {
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-      .page-annotate-popover .page-annotate-item[aria-pressed='true'] .page-annotate-keycap {
         background: transparent;
-        color: inherit;
+        color: var(--text);
+      }
+      .page-annotate-popover .page-annotate-item[aria-pressed='true']:hover {
+        background: var(--tile);
+      }
+      .page-annotate-popover .page-annotate-item[aria-pressed='true']::after {
+        content: '';
+        flex: none;
+        width: 5px;
+        height: 9px;
+        margin: -2px 4px 0;
+        border-right: 1.75px solid currentColor;
+        border-bottom: 1.75px solid currentColor;
+        transform: rotate(45deg);
       }
       .page-annotate-popover .page-annotate-separated {
         border-top: 1px solid var(--line);

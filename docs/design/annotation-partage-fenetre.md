@@ -42,14 +42,14 @@ Tout reste sur le Mac. Rien n'est envoyé à un service ; la capture n'est ni en
 
 - Liste des fenêtres capturables : `desktopCapturer.getSources({ types: ['window'] })`, sans vignettes (identifiant et titre seulement). Les écrans sont exclus, ainsi que les fenêtres du partage elles-mêmes (pas de boucle).
 - Fenêtre de vue (« Fenêtre annotée », 960 × 600) : elle affiche le flux de la fenêtre choisie, par `getDisplayMedia` dans une session en mémoire dédiée (`window-share-view`). Ni bouton ni texte de l'interface dans le flux : seulement l'image et les traits.
-- Fenêtre de commande (« Partage de fenêtre ») : liste des fenêtres, actualiser, démarrer ou arrêter. Elle a son propre préload (`window.luciumShare`). Fermer la commande arrête le partage ; le verrouillage de l'application aussi.
+- Fenêtre de commande (« Partage de fenêtre ») : liste des fenêtres, actualiser, partager ou arrêter. Elle a son propre préload (`window.luciumShare`). Fermer la commande arrête le partage ; le verrouillage de l'application aussi.
 - Une fenêtre privée de Lucium n'est jamais listée, et elle est refusée si son identifiant est demandé.
 - Aucune donnée n'est écrite : le flux reste en mémoire, la session de la vue n'est pas persistée.
 
 ### Dessin
 
 - **Outils** (dans la fenêtre de commande, jamais dans le flux) : sélection, crayon, surligneur, rectangle, ellipse, ligne, flèche, texte, effacer.
-- **Couleurs** : cinq (rouge, jaune, vert, bleu, blanc). **Épaisseurs** : trois (fine, moyenne, épaisse). Un changement de couleur ou d'épaisseur s'applique à l'élément sélectionné.
+- **Couleurs** : six (rouge, jaune, vert, bleu, blanc, noir). **Épaisseurs** : trois (fine, moyenne, épaisse). Un changement de couleur ou d'épaisseur s'applique à l'élément sélectionné.
 - **Texte** : saisie directe sur le calque ; Entrée ou un clic ailleurs valide, Échap annule. Un texte vide, ou de plus de 200 caractères, est refusé.
 - **Sélection et déplacement** : cliquer un élément le sélectionne, faire glisser le déplace. Suppr (ou Retour arrière seul) le supprime.
 - **Annuler / rétablir** : ⌘Z et ⇧⌘Z, depuis la vue ou depuis la commande. **Tout effacer** : ⇧⌘⌫, annulable.
@@ -101,7 +101,7 @@ Limites du mode passage :
 
 ### Fenêtre de commande
 
-Fenêtre de 400 × 560, non redimensionnable : en-tête avec une pastille d'état (Arrêté, En cours, Passage) ; **Source** (liste, actualiser, bandeau, Démarrer / Arrêter le partage, Changer de fenêtre) ; **Mode** (Dessin, Passage) ; **Outils** ; **Couleur** ; **Épaisseur** ; **Modifier** (Annuler, Rétablir, Tout effacer) ; raccourcis et interrupteur ⌥⌘P au bas. Elle n'utilise que les jetons de `src/renderer/tokens.css` (clair, sombre, « Augmenter le contraste »), des icônes SVG dans le script, des libellés visibles ou `aria-label`, `aria-pressed` pour les choix et un anneau de focus visible. Les textes sont dans `src/shared/i18n-fr.ts` et `i18n-en.ts`.
+Une seule fenêtre sans cadre, non redimensionnable à la main, à deux formes (`src/main/shell/share-palette-window.ts`). **Avant un partage**, une feuille de 560 px : la liste des fenêtres, actualiser, « Annuler » et « Partager la fenêtre » (désactivé s'il n'y a aucune fenêtre). **Pendant un partage**, la palette de 280 px, qui redevient la feuille à l'arrêt : en-tête avec une pastille d'état (En cours, Passage) ; bandeau de la fenêtre à choisir dans la visioconférence ; **Source** (liste, actualiser, bandeau, Arrêter le partage, Changer de fenêtre) ; **Mode** (Dessin, Passage) ; **Outils** ; **Couleur** ; **Épaisseur** ; **Modifier** (Annuler, Rétablir, Tout effacer) ; raccourcis et interrupteur ⌥⌘P au bas. Elle n'utilise que les jetons de `src/renderer/tokens.css` (clair, sombre, « Augmenter le contraste »), des icônes SVG dans le script, des libellés visibles ou `aria-label`, `aria-pressed` pour les choix et un anneau de focus visible. Les textes sont dans `src/shared/i18n-fr.ts` et `i18n-en.ts`.
 
 ### Dépendance native : koffi
 
@@ -160,7 +160,7 @@ La barre se place où l'on veut. **Poignée** (six points sur une bande teintée
 
 ### Outils et raccourcis
 
-- **Outils** (`PAGE_TOOLS`) : crayon (P), surligneur (H), rectangle (R), losange (D), ellipse (O), flèche (A), ligne (L), gomme (bouton « Gomme », sans touche : retire un trait), laser (K), pointeur (Q). Cinq couleurs, celles de la fenêtre annotée ; l'épaisseur est la moyenne. Pas d'outil de texte ni de sélection dans la barre.
+- **Outils** (`PAGE_TOOLS`) : crayon (P), surligneur (H), rectangle (R), losange (L), ovale (O), flèche (F), trait (T), gomme (bouton « Gomme », sans touche : retire un trait), laser (K), pointeur (Q). Ces lettres sont celles de l’interface en français ; en anglais et en espagnol, le losange est sur D, la flèche sur A et le trait sur L (`pageToolKeys`). Six couleurs, celles de la fenêtre annotée ; l'épaisseur est la moyenne. Pas d'outil de texte ni de sélection dans la barre.
 - **Raccourcis** (`pageKeyAction`, `src/shared/page-annotate.ts`) : les lettres des outils, E (efface la page affichée, comme « Page ») et X (efface toutes les pages, comme « Tout ») en mode dessin seulement ; ⌘Z annuler, ⇧⌘Z rétablir, ⌥⌘⌫ effacer cette page, ⇧⌥⌘⌫ effacer toutes les pages, Échap quitter, dans les deux modes. Les touches sont lues par le processus principal (`Page.watchInput`, `before-input-event`). Une lettre n'est pas prise si la page a un champ éditable en focus ou si une zone de texte du calque est ouverte. Un réglage (`annotateLetterKeys`, activé par défaut) coupe les touches d’une seule lettre (outils, E, X) : `pageKeyAction` prend alors `letters = false`, la page les garde, et la barre ne les nomme plus ; ⌘Z, ⇧⌘Z, ⌥⌘⌫, ⇧⌥⌘⌫ et Échap restent.
 - **⌥⌘P** bascule le Curseur (`globalShortcut`, tenu seulement pendant une session). **⌥⌘M** lance et arrête la session : c'est l'accélérateur de Page › Annoter cette page, entendu quand Lucium est au premier plan (`PAGE_TOGGLE_SHORTCUT`, `src/shared/page-annotate.ts`). Avec le réglage `annotateGlobalShortcut` (désactivé par défaut), il est tenu dans tout le système (`globalShortcut`), et le menu l'affiche alors sans le lier, pour qu'un appui ne lance pas l'annotation deux fois. Si une autre application tient l'un de ces raccourcis, le message le dit, et le menu et le bouton restent utilisables.
 - **Limite** : une touche ne peut pas être arrêtée avant la page (la réponse de la page arrive après) ; en mode dessin, la page reçoit donc aussi la lettre ou ⌘Z, et ses propres raccourcis peuvent réagir.

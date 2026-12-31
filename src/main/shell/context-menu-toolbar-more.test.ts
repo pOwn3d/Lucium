@@ -54,6 +54,12 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(labels.slice(-5)).toEqual(['Ajouter une vue scindée', 'Développement', 'Autres actions', '—', 'Personnaliser la barre d’outils…'])
   })
 
+  // Guard: no entry stands out: a line of help would make « Capturer » a card among the rows of one line.
+  it('draws every entry as one row, « Capturer » as the others', () => {
+    const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    expect(items.filter((item) => (item as { help?: string }).help !== undefined).map((item) => item.label)).toEqual([])
+  })
+
   it('gives each action the icon of its own, and the capture three ways', () => {
     const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
     const byLabel = Object.fromEntries(items.map((item) => [item.label, (item as { glyph?: string }).glyph]))

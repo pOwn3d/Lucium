@@ -233,7 +233,7 @@ final class PageGuardTests: XCTestCase {
         let guardInBundle = try XCTUnwrap(PageGuard.load(), "guard-runtime.js is missing from the application: run scripts/ios-guard.mjs")
         let rules = try XCTUnwrap(guardInBundle.rules, "guard-rules.json is missing from the application")
         XCTAssertFalse(rules.youtube.scriptlets.isEmpty)
-        XCTAssertTrue(rules.youtube.scriptlets.map(\.id).contains("json-prune"))
+        XCTAssertTrue(rules.youtube.scriptlets.map(\.id).contains("prune-response"))
         // A list of an older copy goes when the current one is compiled.
         _ = try await ContentBlocker.compile("[{\"trigger\":{\"url-filter\":\"^x\"},\"action\":{\"type\":\"block\"}}]", identifier: "\(GuardRules.identifierPrefix)stale", in: store)
         let list = try await guardInBundle.compileNetworkRules(in: store)
@@ -244,15 +244,17 @@ final class PageGuardTests: XCTestCase {
         XCTAssertEqual(again?.identifier, rules.networkRulesIdentifier, "found again, not compiled twice")
     }
 
-    /// The real runtime and the real YouTube rules, on a page that stands for the player's answer: the guard prunes the ad entries the page reads
-    /// out of the JSON, as it does on youtube.com (the plan for the YouTube address itself is proven in LuciumKit and by the shared vectors).
-    func testTheYouTubeCallsPruneTheAdEntriesOfAPlayerAnswer() async throws {
+    /// The real runtime and the real YouTube rules, on a page that stands for the watch page: the three lists of ads of the first player answer,
+    /// written in the page, are emptied (LUC-1159), and a JSON the page parses itself is left whole, for YouTube parses one of its own to look for a
+    /// blocker (LUC-1157). The plan for the YouTube address itself is proven in LuciumKit and by the shared vectors, the answers of the network by
+    /// `testPruneResponse…` below.
+    func testTheYouTubeCallsEmptyTheFirstAnswerAndLeaveTheJSONOfThePageAlone() async throws {
         let rules = try XCTUnwrap(PageGuard.load()?.rules)
         var table = ScriptletTable()
         let calls = rules.youtube.scriptlets.map { #"["\#($0.id)",\#(String(decoding: try! JSONEncoder().encode($0.args), as: UTF8.self))]"# }.joined(separator: ",")
         try table.merge(Data(#"{"schema":1,"domains":{"127.0.0.1":[\#(calls)]}}"#.utf8), category: .ads)
         let answer = #"{"videoDetails":{"videoId":"x"},"adPlacements":[{"a":1}],"playerAds":[{"b":2}],"adSlots":[{"c":3}],"streamingData":{"ok":true}}"#
-        let page = "<!doctype html><title>Player</title><script>window.parsed = JSON.parse('\(answer)'); window.seen = 'done'</script>"
+        let page = "<!doctype html><title>Player</title><script>window.parsed = JSON.parse('\(answer)'); window.ytInitialPlayerResponse = \(answer); window.seen = 'done'</script>"
         let local = try LocalServer(routes: ["/player.html": .init(contentType: "text/html", body: page)])
         let localPort = try await local.start()
         defer { local.stop() }
@@ -262,11 +264,18 @@ final class PageGuardTests: XCTestCase {
         await model.prepare()
         let view = try XCTUnwrap(model.webView)
         try await NavigationWaiter().load(in: view) { view.load(URLRequest(url: URL(string: "http://127.0.0.1:\(localPort)/player.html")!)) }
-        let json = try await view.evaluateJavaScript("JSON.stringify(window.parsed)") as? String
-        let parsed = try JSONSerialization.jsonObject(with: Data(try XCTUnwrap(json).utf8)) as? [String: Any]
-        XCTAssertNotNil(parsed?["streamingData"], "what the player needs stays")
-        XCTAssertNotNil(parsed?["videoDetails"])
-        for key in ["adPlacements", "playerAds", "adSlots"] { XCTAssertNil(parsed?[key], "\(key) is pruned from a player answer") }
+        func read(_ name: String) async throws -> [String: Any] {
+            let json = try await view.evaluateJavaScript("JSON.stringify(window.\(name))") as? String
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(try XCTUnwrap(json).utf8)) as? [String: Any])
+        }
+        let first = try await read("ytInitialPlayerResponse")
+        let parsed = try await read("parsed")
+        XCTAssertNotNil(first["streamingData"], "what the player needs stays")
+        XCTAssertNotNil(first["videoDetails"])
+        for key in ["adPlacements", "playerAds", "adSlots"] {
+            XCTAssertEqual((first[key] as? [Any])?.count, 0, "\(key) is emptied in the first player answer")
+            XCTAssertEqual((parsed[key] as? [Any])?.count, 1, "\(key) stays in a JSON the page parses itself")
+        }
     }
 
     /// A registry of two lists, each with the files named in `files` (`ads` has a network file; both have a scriptlet table).

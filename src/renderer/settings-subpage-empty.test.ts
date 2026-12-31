@@ -9,6 +9,7 @@ import type { Settings } from '@shared/model'
 import { createInitialState, type Action } from '@shared/sidebar'
 import { click, installBridge, mount, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
+import uiCss from './ui/ui.css?raw'
 
 let mounted: Mounted | null = null
 let dispatch: ReturnType<typeof vi.fn<(action: Action) => Promise<void>>>
@@ -62,6 +63,14 @@ describe('a subpage whose function is off', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { vimKeys: true } })
   })
 
+  it('draws the two ways to start as wide as each other', async () => {
+    const window = await open('#keyboard/siteexclusions')
+    const box = window.querySelector('main .lu-empty .lu-empty-actions')
+    expect([...(box?.children ?? [])]).toEqual(actions(window))
+    // The items of a grid of one column stretch to its width, which is the one of the widest.
+    expect(uiCss).toMatch(/\.lu-empty-actions \{ display: grid; gap: [^;]+; \}/)
+  })
+
   const sites = (window: HTMLElement) => [...window.querySelectorAll<HTMLElement>('main .subpage-content .lu-empty')]
 
   it.each([
@@ -96,12 +105,46 @@ describe('a subpage whose function is off', () => {
   })
 })
 
+describe('what the pages of the Settings leave behind « i », and what stands first', () => {
+  it('keeps the syntax of the filters behind « i » of the custom lists, never as a line of the page', async () => {
+    const window = await open('#protection/filterlists', { customFilterListsEnabled: true })
+    const syntax = [...window.querySelectorAll('main *')].filter((node) => node.children.length === 0 && node.textContent?.includes('##+js(…)'))
+    expect(syntax).toHaveLength(1)
+    expect(syntax[0]!.closest('.pref-more-text')?.hasAttribute('hidden')).toBe(true)
+  })
+
+  it('titles the sites kept awake the same whatever the switch says, with the switch above the list', async () => {
+    for (const sleepExcludedKeepAll of [false, true]) {
+      const window = await open('#tabs/awake', { sleepExcludedKeepAll, sleepExcludedHosts: ['exemple.org'] })
+      const group = window.querySelector('main [data-setting="sleepExcludedKeepAll"]')!.closest('.pref-section')!
+      expect(window.querySelector('#pane-heading')?.textContent).toBe(t('settings.sub-awake'))
+      expect(group.querySelector('h3')).toBeNull()
+      expect(group.textContent).toContain(t('settings.sites-gardes-eveilles-note'))
+      const all = [...group.querySelectorAll('*')]
+      expect(all.indexOf(group.querySelector('[data-setting="sleepExcludedKeepAll"]')!)).toBeLessThan(all.indexOf(group.querySelector('code')!))
+      expect(group.querySelector('.pref-note')).toBeNull()
+      mounted!.unmount()
+      mounted = null
+    }
+  })
+
+  it('says in one plain phrase what « every site » clears', async () => {
+    expect(t('site-privacy-settings.les-cookies-et-le-stockage-de-tous-les-sites')).not.toContain('même listés')
+  })
+})
+
 describe('a subpage with nothing in it', () => {
   it('says once that no permission is remembered, and keeps the field that adds an autoplay', async () => {
     const window = await open('#protection/permissions')
     expect(window.querySelectorAll('main .lu-empty')).toHaveLength(1)
     expect(window.textContent).toContain(t('settings.aucune-autorisation-titre'))
-    expect(window.textContent).toContain(t('site-privacy-settings.ajouter-lecture-automatique'))
+    // The empty list has its title, and the field stands in the card of autoplay, under the choice for every site.
+    const titled = (title: string) => [...window.querySelectorAll('main .pref-section')].find((section) => section.querySelector('h3 .pref-title')?.textContent === title)
+    expect(titled(t('settings.sub-permissions'))?.querySelector('.lu-empty')).toBeTruthy()
+    const autoplay = titled(t('site-privacy-settings.lecture-automatique'))
+    expect(autoplay?.textContent).toContain(t('site-privacy-settings.ajouter-lecture-automatique'))
+    expect(autoplay?.querySelector(`input[aria-label="${t('site-privacy-settings.site-a-regler')}"]`)).toBeTruthy()
+    expect(window.querySelectorAll(`main input[aria-label="${t('site-privacy-settings.site-a-regler')}"]`)).toHaveLength(1)
     expect(window.textContent).not.toContain(t('site-privacy-settings.aucun-site-au-son-coupe'))
   })
 
@@ -110,6 +153,7 @@ describe('a subpage with nothing in it', () => {
     expect(window.querySelector('main .lu-empty')).toBeNull()
     expect(window.textContent).toContain('exemple.org')
     expect(window.textContent).toContain(t('site-privacy-settings.aucun-site-n-a-de-reglage-propre'))
+    expect(window.querySelectorAll(`main input[aria-label="${t('site-privacy-settings.site-a-regler')}"]`)).toHaveLength(1)
   })
 
   it('shows the watching of pages, on with no page, as a whole empty page', async () => {

@@ -20,7 +20,7 @@ export const BAR_INSET = 12
 /** An arrow key moves a floating bar by this much, with Shift by the second. */
 export const BAR_NUDGE = 10
 export const BAR_NUDGE_LARGE = 50
-/** The width the row is laid out for at least: in a window narrower than this the bar, a window of its own, goes past its edges rather than losing its buttons. */
+/** The width the row is laid out for at least, not the narrowest window (BROWSER_WINDOW_MIN): in a narrower one the bar, a window of its own, goes past its edges rather than losing its buttons. */
 export const MIN_WINDOW_WIDTH = 720
 
 /**
@@ -56,14 +56,16 @@ export const BAR_METRICS = {
   }
 } as const
 
-/** The window of each popover of the bar, and the space between it and the bar. */
+/** The window of each popover of the bar, as tall as what it holds. */
 export const POPOVER_SIZES: Record<BarPopover, BarSize> = {
   shapes: { width: 200, height: 186 },
-  colors: { width: 232, height: 170 },
+  colors: { width: 232, height: 158 },
   options: { width: 300, height: 390 },
   timer: { width: 300, height: 320 },
   laser: { width: 180, height: 116 }
 }
+/** The line « Touches 1 à 6 pour les couleurs » of the colours, which goes with the letter keys. */
+export const COLOR_KEYS_LINE = 28
 
 /** The window of the first-use hint (« Astuce »), a bubble beside the bar (refonte T11), and the space between the two. */
 export const HINT_BUBBLE = { width: 240, height: 132, gap: 12 } as const
@@ -259,8 +261,9 @@ export function hintBounds(bar: ScreenRect, layout: BarLayout, reference: Screen
 }
 
 /** Where a popover stands: beside the button that asked for it, centred on it (`anchor`, in the window of the bar). */
-export function popoverBounds(popover: BarPopover, anchor: BarPoint, bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
-  const size = POPOVER_SIZES[popover]
+export function popoverBounds(popover: BarPopover, anchor: BarPoint, bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect, letterKeys = true): ScreenRect {
+  const { width, height } = POPOVER_SIZES[popover]
+  const size = { width, height: popover === 'colors' && !letterKeys ? height - COLOR_KEYS_LINE : height }
   const along = layout === 'column' ? anchor.y - size.height / 2 : anchor.x - size.width / 2
   return besideBar(bar, layout, size, along, reference, area)
 }

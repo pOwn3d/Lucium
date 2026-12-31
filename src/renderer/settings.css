@@ -81,6 +81,12 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .more-settings-body { padding-top: calc(var(--sp-3) / 2); }
 .more-settings-body > .pref-section:first-child, .more-settings-body > :first-child .pref-section:first-child { margin-top: 0; }
 .more-settings-body .pref-section .pref-title { font-size: var(--t-m); }
+/* Each section of the fold folds by its title. */
+.pref-section-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target); padding: 0 4px; margin-left: -4px; border: 0; border-radius: var(--r-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.pref-section-toggle::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(-45deg); }
+.pref-section-toggle[aria-expanded='true']::after { transform: translateY(-2px) rotate(45deg); }
+.pref-section-toggle:hover { background: var(--tile); }
+.pref-section-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .more-settings-toggle::after { transition: none; } }
 
 /* A subpage (a list, an editor): the row that opens it, in a group of its page (its name, its state at its right, a chevron), and, once open, its
@@ -119,16 +125,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-learn-body p { margin: 0; }
 .pref-learn-body p + p { margin-top: 8px; }
 .pref-check-split .pref-label { cursor: default; }
-/* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
-.pref-reset { flex: none; min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
+/* « Rétablir », on a row that is not at its default and on it only: a quiet link just after « Modifié » (SPEC § 8.2) */
+.pref-reset { flex: none; min-height: 22px; margin-left: 4px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
 .pref-reset:hover { text-decoration: underline; }
-/* « Rétablir » beside the label: its place is kept while it is hidden, so the label and the control never move (SPEC § 8.2). */
-.pref-reset-slot { display: inline-flex; align-items: center; min-width: 64px; min-height: 22px; margin-left: var(--e-2); vertical-align: middle; }
 /* The value of the width slider: a cell of 56 px at the right of the slider, « Auto » or « 70 % ». */
 .site-searches-filter { display: flex; margin: 0 0 var(--e-3); }
 .site-searches-filter .lu-search { flex: 1; }
 .pref-reset:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.pref-check > .pref-reset { margin-left: auto; }
 /* « Réglages modifiés »: under the categories, with the count of what moved */
 .settings-changed-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: var(--t-s); text-align: left; cursor: pointer; }
 .settings-changed-link:hover:not(:disabled) { background: var(--tile); color: var(--text); }
@@ -215,7 +218,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The search of the lines takes the whole width, above the filter. */
 .features-tools .lu-search { order: -1; flex: 0 0 100%; width: 100%; }
 /* The cost tags that filter the lines: pressed, the tag keeps the lines that carry it. */
-.features-costs { margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--t-s); line-height: 2.1; }
+.features-costs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--t-s); }
+.features-costs > span { margin-right: 2px; }
 .features-cost { min-height: 24px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
 .features-cost:hover { background: var(--tile-hover); color: var(--text); }
 .features-cost[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); font-weight: var(--w-semibold); }
@@ -271,6 +275,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-form { flex-wrap: wrap; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .pref-form .field { flex: 1 1 120px; min-width: 0; width: auto; }
 .pref-form .field.narrow { flex: 0 1 110px; }
+/* « Exceptions par site »: the kind of exception beside the site. */
+.pref-form .exception-kind { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .pref-message { padding: 9px 10px; color: var(--text-3); font-size: 12px; }
 .pref-row.pref-error, .pref-error { color: var(--s-danger); }
 .pref-info { position: relative; display: inline-block; width: 12px; height: 12px; margin: 0 0 -2px 6px; border-radius: 50%; color: var(--text-3); }
@@ -287,10 +293,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
 .settings-window input.field { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--ligne-forte, var(--text-3)); background: var(--surface); color: var(--s-text); font-size: 13px; }
 .settings-window input.field:focus { border-color: transparent; outline: 2px solid var(--focus); outline-offset: -1px; } /* the ring replaces the contour of the field (SPEC § 19.3) */
-.settings-window input.field::placeholder { color: var(--text-2); }
+.settings-window input.field::placeholder { color: var(--text-3); }
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
 .settings-window .link-button { margin-right: 0; }
+/* « Retirer », on each row of a list: the quiet ink, always there; the accent is for what leads somewhere. */
+.settings-window .link-button.remove { color: var(--text-2); }
+.settings-window .link-button.remove:hover:not(:disabled) { color: var(--text); }
 .settings-window code { font: 12px ui-monospace, Menlo, monospace; background: var(--tile); padding: 1px 6px; border-radius: 5px; }
 .settings-window .muted { color: var(--text-3); font-size: 12px; }
 
@@ -357,8 +366,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .profile-name .pref-hint, .subpage-open .pref-hint { display: block; }
 .profile-scope { margin: 0; }
 .pref-new { margin-left: 6px; }
-.pref-keys { display: inline-flex; gap: 3px; }
-.pref-keys kbd { min-width: 22px; padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--text-2); font: inherit; font-size: var(--t-s); text-align: center; }
+/* « Nouveau » is outlined: « Modifié » is the filled one. */
+.settings-window .pref-new .lu-tag { background: transparent; box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte-2); }
+/* One pill for the whole shortcut, as the other places that show one. */
+.pref-keys { display: inline-flex; gap: 3px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px; }
+.pref-keys kbd { color: var(--text-2); font: inherit; font-size: var(--t-s); text-align: center; }
+/* A row that says « Modifié » keeps it beside its title: the control wraps under before the tag does. */
+.pref-row > .pref-label:has(.pref-changed):has(~ .pref-control) { flex-basis: 280px; }
 .keyword-chip { margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: var(--tile); }
 .features-others { margin: var(--sp-4, 16px) 0 var(--sp-2); font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
 /* Folded sections that follow one another are the rows of one card. */
@@ -402,14 +416,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .shortcut-key.recording { color: var(--text); box-shadow: 0 0 0 1.5px var(--accent); background: var(--accent-soft); min-width: 64px; }
 .shortcut-key.clash { color: var(--warn); }
 /* A clash is written out under the name of the command (the colour alone says nothing to everyone): the row grows to hold the line. */
-.shortcut-row.has-clash, .shortcut-row.has-note { height: auto; min-height: 48px; padding-bottom: 6px; }
+.shortcut-row.has-clash { height: auto; min-height: 48px; padding-bottom: 6px; }
 .shortcut-row.has-clash .shortcut-label { overflow: visible; white-space: normal; }
 .shortcut-clash-note { display: block; margin-top: 1px; color: var(--warn); font-size: 11px; line-height: 14px; }
-/* What sites, macOS or the keyboard in use do with the same press: a line of its own under the name and the key (the row wraps), in the quiet colour; a clash keeps the warning one. */
-.shortcut-row.has-note { flex-wrap: wrap; row-gap: 0; padding-top: 9px; }
-.shortcut-use-note { flex: 0 0 100%; color: var(--text-2); font-size: 11px; line-height: 14px; }
 /* « Aucun » is written on a tile: the secondary text, since the grey of a help text is under 4.5:1 there in the dark appearance. */
+/* A command with no shortcut: the word alone, since a tile would draw it as a key. The tile comes back under the pointer and while recording. */
 .shortcut-key.off { color: var(--text-2); }
+.shortcut-key.off:not(:hover, .recording) { background: transparent; box-shadow: none; }
 .shortcut-reset { flex: none; color: var(--accent-text); font-size: 11px; }
 .shortcut-empty { margin: 24px 0; text-align: center; }
 .shortcuts-aside { display: flex; flex-direction: column; min-height: 0; gap: 4px; padding-top: 0; }
@@ -559,7 +572,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pane-links .links-text + .pref-section { margin-top: 25px; }
 .pane-links .pref-section.routing { margin-top: 25px; }
 .pane-links .routing .pref-row { min-height: 42px; }
-.pref-hint.italic, .pane-links .pref-hint { font-style: italic; color: var(--text-3); }
 
 /* ---- Verrouillage and the sealed export: a row of phrase fields and their buttons wraps under its label rather than overflowing the card ---- */
 .pref-row.lock-form { flex-wrap: wrap; row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }

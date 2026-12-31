@@ -12,6 +12,7 @@ import { webAutoplayPolicy } from './autoplay'
 import { PROFILE_READY_MAX_MS, profileReady } from './profile-ready'
 import type { AutoplayMode } from '@shared/autoplay'
 import { releaseSessionHooks } from './session-hooks'
+import { documentMethods } from './download-retry'
 import { sessionDecisions } from './error-pages'
 import { containerIdOfDir, containerPartition, containerScopeKey, isContainerId, containerSessionOf, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { containerFolderLastWrite, removeContainerFolders, wipeFailure, wipeSession, containerFolders } from './container-store'
@@ -250,6 +251,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.installDownloads(ses, key, scope)
     // From the start, before any blocker or privacy option reaches the scope: what a local page may read of the disk (local-file-guard.ts).
     this.installRequestBlocker(ses, () => scope.blocker, scope.prefix, () => scope.privacy)
+    this.watchStuckWorkers(ses)
     this.scopes.set(key, scope)
     const handle = new EphemeralScope(this, scope)
     this.containerScopes.set(containerId, handle)
@@ -351,6 +353,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.unrouteScope(scope)
     // The session outlives the window: its hooks, and what they close over (the private window's browser), must not.
     releaseSessionHooks(scope.session)
+    this.retries.forgetSession(scope.session)
+    documentMethods.forget(scope.session)
     scope.policy = null
     scope.blocker = null
     scope.responsePolicy = null

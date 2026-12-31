@@ -52,9 +52,9 @@ describe('the texts built in code, in English', () => {
   it('quotes the realm a site asks a login for', () => {
     const request = authRequestOf('a', { host: 'intranet.example', port: 443, scheme: 'basic', realm: 'Private zone', isProxy: false, url: 'https://intranet.example/doc' })
     setLanguage('en')
-    expect(authText(request).message).toBe('intranet.example asks for a username and password (“Private zone”).')
+    expect(authText(request).message).toBe('The site says: “Private zone”')
     setLanguage('fr')
-    expect(authText(request).message).toContain(frenchSpaces('(« Private zone »)'))
+    expect(authText(request).message).toContain(frenchSpaces('« Private zone »'))
   })
 
   it('quotes the name of the file whose download cannot be resumed', () => {

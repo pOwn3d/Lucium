@@ -886,6 +886,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   webHardware: bool,
   annotateCapture: bool,
   annotateGlobalShortcut: bool,
+  shareModeShortcut: bool,
   annotateAutoClear: bool,
   annotateLetterKeys: bool,
   annotateAutoClearSeconds: (v) => (AUTO_CLEAR_SECONDS as readonly unknown[]).includes(v),

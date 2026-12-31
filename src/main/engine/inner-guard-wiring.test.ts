@@ -173,7 +173,7 @@ describe('the fingerprint protection inside a page, as the engine serves it', ()
     Object.assign(ses, { webRequest: hooks, removeAllListeners: vi.fn(), setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn(), setDisplayMediaRequestHandler: vi.fn() })
     const scope = { key: 'ephemeral:1', session: ses, guard: () => ({ ...NO_PLAN, fingerprint: strict(7) }), innerGuard: () => FALLBACK, downloadListeners: [] }
     ;(engine['scopes'] as Map<string, unknown>).set(scope.key, scope)
-    Object.assign(engine, { unrouteScope: vi.fn(), syncStandIns: vi.fn(), syncPageGuard: vi.fn(), syncGuardListener: vi.fn() })
+    Object.assign(engine, { unrouteScope: vi.fn(), syncStandIns: vi.fn(), syncPageGuard: vi.fn(), syncGuardListener: vi.fn(), retries: { forgetSession: vi.fn() } })
     engineMethods['syncInnerGuards']!.call(engine, ses)
     ask()
     await settle()

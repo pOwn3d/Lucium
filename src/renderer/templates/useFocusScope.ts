@@ -41,9 +41,32 @@ export interface FocusScopeOptions {
   initial?: string | readonly string[]
   /** The focus goes back to what had it before the panel opened. */
   restore?: boolean
+  /**
+   * The ring of the focus the panel itself placed waits for the first key (`data-quiet-focus`, ui/ui.css): the click that opened the panel was made in another
+   * view, so the browser takes the focus for one of the keyboard. A field keeps its ring: it says where the typing goes.
+   */
+  quiet?: boolean
 }
 
-export function useFocusScope(ref: RefObject<HTMLElement | null>, { trap = false, initial = '[data-autofocus]', restore = true }: FocusScopeOptions = {}): void {
+/** The fields one types in: their focus shows at once. */
+const TYPED = 'input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]'
+
+/** Hides the ring of the focus `root` opens with until a key is pressed or the focus moves; answers how to stop. */
+export function quietFocus(root: HTMLElement): () => void {
+  const first = root.ownerDocument.activeElement
+  if (first === null || !root.contains(first) || first.matches(TYPED)) return () => {}
+  const show = (): void => {
+    root.removeAttribute('data-quiet-focus')
+    window.removeEventListener('keydown', show, true)
+    first.removeEventListener('blur', show)
+  }
+  root.setAttribute('data-quiet-focus', '')
+  window.addEventListener('keydown', show, true)
+  first.addEventListener('blur', show)
+  return show
+}
+
+export function useFocusScope(ref: RefObject<HTMLElement | null>, { trap = false, initial = '[data-autofocus]', restore = true, quiet = false }: FocusScopeOptions = {}): void {
   useEffect(() => {
     const root = ref.current
     if (!root) return
@@ -54,6 +77,7 @@ export function useFocusScope(ref: RefObject<HTMLElement | null>, { trap = false
       if (target === root && !root.hasAttribute('tabindex')) root.tabIndex = -1
       target.focus({ preventScroll: true })
     }
+    const stopQuiet = quiet ? quietFocus(root) : undefined
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!trap || event.key !== 'Tab' || event.defaultPrevented) return
       event.preventDefault()
@@ -61,8 +85,9 @@ export function useFocusScope(ref: RefObject<HTMLElement | null>, { trap = false
     }
     root.addEventListener('keydown', onKeyDown)
     return () => {
+      stopQuiet?.()
       root.removeEventListener('keydown', onKeyDown)
       if (restore && before && before.isConnected && before !== document.body) before.focus({ preventScroll: true })
     }
-  }, [ref, trap, initial, restore])
+  }, [ref, trap, initial, restore, quiet])
 }

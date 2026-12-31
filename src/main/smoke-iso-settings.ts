@@ -142,7 +142,7 @@ const SUBPAGE_LABELS: Readonly<Partial<Record<SettingsAnchor, string>>> = {
   shortcuts: 'Raccourcis clavier',
   permissions: 'Autorisations mémorisées',
   sitesearches: 'Recherches par mot-clé',
-  linkroutes: 'Diriger les liens de certains sites vers un espace'
+  linkroutes: 'Diriger les liens venus d’autres applications vers un espace'
 }
 const PANE_SHORT_LABELS: Readonly<Record<SettingsPage, string>> = {
   ...PANE_LABELS,
@@ -272,7 +272,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await openPane('protection', undefined, false)
     const fold = () => evaluate<{ expanded: string | null; hidden: boolean | null; line: string }>(wc, `(() => { const b = document.querySelector('.settings-content .more-settings-toggle'); return { expanded: b?.getAttribute('aria-expanded') ?? null, hidden: document.querySelector('.settings-content .more-settings-body')?.hidden ?? null, line: b?.querySelector('.more-settings-what')?.textContent ?? '' } })()`)
     const closed = await fold()
-    check('« Plus de réglages » is closed at first, and its line names what it holds', closed.expanded === 'false' && closed.hidden === true && closed.line.startsWith('Contient') && closed.line.includes('Mode de blocage'), JSON.stringify(closed))
+    check('« Plus de réglages » is closed at first, and its line names what it holds', closed.expanded === 'false' && closed.hidden === true && closed.line.startsWith('Contient') && closed.line.includes('Blocage des requêtes'), JSON.stringify(closed))
     await clickOn(wc, '.settings-content .more-settings-toggle')
     check('a click opens it, and its rows are shown', await waitFor(async () => (await fold()).expanded === 'true' && (await fold()).hidden === false && (await rectIn(wc, '[data-setting~="httpsUpgrade"]')) !== null, 3000), JSON.stringify(await fold()))
     await clickOn(wc, '.settings-content .more-settings-toggle')
@@ -336,7 +336,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // At the top, the preset « Liens venus d’autres applications »; in the fold, the mini window, the Peek, then the rest of « Liens », whose first row
     // is the switch the preset stands for.
     // The row of the subpage of the routes is at the top, under the preset.
-    const order = ['Liens venus d’autres applications', 'Diriger les liens de certains sites vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
+    const order = ['Liens venus d’autres applications', 'Diriger les liens venus d’autres applications vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
     // Each text is looked for after the one before it: a hint may quote the label of a later row (the mini window's links row names « Coup d’œil pour les liens vers d’autres sites »).
     const positions: number[] = []
     for (const label of order) positions.push(text.indexOf(label, positions.length === 0 ? 0 : positions.at(-1)! + 1))
@@ -351,7 +351,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await chooseIn(wc, `[role="combobox"][aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
     check('the delay menu changes how long mini-windows are kept', await waitFor(() => settings().littleArcArchiveHours === 24, 3000), String(settings().littleArcArchiveHours))
 
-    // Link routing, on its subpage « Diriger les liens de certains sites vers un espace ».
+    // Link routing, on its subpage « Diriger les liens venus d’autres applications vers un espace ».
     patch({ linkRoutes: [] })
     const space = store.get().spaces[0]!
     const routes = '.settings-content [data-subpage="linkroutes"]'
@@ -504,7 +504,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
     wc = await openPane('protection')
     const titles = await groupTitles(wc)
-    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Sites et mots de passe', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
+    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Blocage des requêtes', 'Pistage et HTTPS', 'Sites et mots de passe', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
     wc = await openPane('protection', 'permissions')
     check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '[data-subpage="permissions"]'), 3000)) && (await textOf(wc, '#pane-heading')) === t('settings.autorisations-memorisees'))
   })

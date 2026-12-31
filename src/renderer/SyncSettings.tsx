@@ -6,16 +6,19 @@
 // paired (§6.1): nothing here opens or closes it, and leaving the page only closes the sheet of a pairing. The state is asked for only while the page is drawn.
 
 import type { ReactElement } from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { getLanguage, t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { formatComparisonCode } from '@shared/pairing-code-format'
 import { encodeQr, qrPath } from '@shared/qr'
+import { ANCHOR_PANE } from '@shared/settings-catalog'
 import { syncSummary } from '@shared/settings-subpages'
 import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderConflict, type FolderView, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
 import { api } from './api'
+import { SearchingContext } from './settings-context'
 import { MacFolderSettings } from './MacFolderSettings'
-import { Dialog } from './ui/surfaces'
+import { Banner, Dialog } from './ui/surfaces'
+import { Button } from './ui/controls'
 import { Check, Group, Place, Row, Subpage, SubpageEntry } from './settings-parts'
 import './sync-settings.css'
 
@@ -66,6 +69,8 @@ function useSync(watch: boolean) {
   const [folderMessage, setFolderMessage] = useState('')
   const [conflicts, setConflicts] = useState<readonly FolderConflict[]>([])
   const live = useRef(true)
+  // The request `message` speaks of, for « Réessayer ». A reading that failed is forgotten at the first one that is answered; the refusal of an action is not.
+  const failed = useRef<SyncRequest | null>(null)
 
   const ask = useCallback(async (request: SyncRequest): Promise<string | null> => {
     try {
@@ -78,13 +83,21 @@ function useSync(watch: boolean) {
       else if (request.kind === 'folder-conflict-restore') setConflicts([])
       if (request.kind.startsWith('folder-')) setFolderMessage(reply.ok ? '' : reply.message)
       // The reading of every second must not wipe the refusal of an action before it has been read.
-      else if (request.kind !== 'status' || !reply.ok) setMessage(reply.ok ? '' : reply.message)
+      else if (request.kind !== 'status' || !reply.ok || failed.current?.kind === 'status') {
+        setMessage(reply.ok ? '' : reply.message)
+        failed.current = reply.ok ? null : request
+      }
       // The pairing code of the folder, for the requests that give it: handed to the one who asked, kept nowhere here.
       return reply.ok && reply.code !== undefined ? reply.code : null
     } catch (error) {
       // The main process did not answer (the window is closing, the channel refused): the sentence says so, and the log has the rest.
       console.warn('[sync] the request of the page failed:', error)
-      if (live.current) (request.kind.startsWith('folder-') ? setFolderMessage : setMessage)(t('sync.error.internal'))
+      if (!live.current) return null
+      if (request.kind.startsWith('folder-')) setFolderMessage(t('sync.error.internal'))
+      else {
+        setMessage(t('sync.error.internal'))
+        failed.current = request
+      }
       return null
     }
   }, [])
@@ -104,7 +117,8 @@ function useSync(watch: boolean) {
     }
   }, [ask, watch])
 
-  return { status, folder, message, folderMessage, conflicts, closeConflicts: () => setConflicts([]), ask }
+  const retry = useCallback(() => void ask(failed.current ?? { kind: 'status' }), [ask])
+  return { status, folder, message, folderMessage, conflicts, closeConflicts: () => setConflicts([]), ask, retry }
 }
 
 /** The QR as a drawing, from the encoder of the project: nothing is sent to a service. A white square whatever the theme: a reader needs a light margin. */
@@ -130,11 +144,16 @@ export function SyncEntry({ snapshot }: { snapshot: UiSnapshot }) {
   )
 }
 
+/** The states of the folder the person has to act on. */
+const FOLDER_ERRORS: ReadonlySet<FolderView['status']['state']> = new Set(['failed', 'identity-unreadable', 'clone', 'too-many-files'])
+
 function SyncRows({ snapshot }: { snapshot: UiSnapshot }) {
-  const { status, folder } = useSync(false)
+  const { status, folder, message } = useSync(false)
   // Two ways to synchronise, each with its own state; both open the same subpage.
-  const iphone = status === null ? '' : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening })
-  const mac = folder === null ? '' : t(folder.enabled ? 'settings.sync-activee' : 'sync.state-off')
+  // A state that could not be read, or a Mac that should listen for its iPhone and does not, is an error: an empty place said nothing.
+  const failed = message !== '' ? t('settings.sync-erreur') : ''
+  const iphone = status === null ? failed : status.enabled && status.devices.length > 0 && !status.listening ? t('settings.sync-erreur') : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening })
+  const mac = folder === null ? failed : folder.enabled && FOLDER_ERRORS.has(folder.status.state) ? t('settings.sync-erreur') : t(folder.enabled ? 'settings.sync-activee' : 'sync.state-off')
   return (
     <Group title={t('settings.sub-sync-section')}>
       <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-iphone')} summary={iphone} />
@@ -143,15 +162,35 @@ function SyncRows({ snapshot }: { snapshot: UiSnapshot }) {
   )
 }
 
+/** A request of the page that got no answer: what to do about it, in place of a red sentence alone. */
+function SyncFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { jump } = useContext(SearchingContext)
+  return (
+    <div role="alert">
+      <Banner
+        gravity="danger"
+        actions={
+          <>
+            <Button onClick={onRetry}>{t('templates.reessayer')}</Button>
+            <Button onClick={() => jump({ pane: ANCHOR_PANE.status, group: 'status' })}>{t('sync.voir-le-detail')}</Button>
+          </>
+        }
+      >
+        {message}
+      </Banner>
+    </div>
+  )
+}
+
 function Panel() {
-  const { status, folder, message, folderMessage, conflicts, closeConflicts, ask } = useSync(true)
+  const { status, folder, message, folderMessage, conflicts, closeConflicts, ask, retry } = useSync(true)
   // The box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8, [Q9]): unticked every time a question opens.
   const [shareToday, setShareToday] = useState(false)
   const questionOpen = status?.confirm != null
   useEffect(() => {
     if (!questionOpen) setShareToday(false)
   }, [questionOpen])
-  if (status === null) return message ? <div className="pref-row sync-problem" role="alert">{message}</div> : null
+  if (status === null) return message ? <SyncFailure message={message} onRetry={retry} /> : null
   const on = status.enabled
   const { pairing } = status
   // One block says the failure: inside a sheet that still takes a code, on its own once the sheet is gone.
@@ -173,8 +212,9 @@ function Panel() {
         <Check label={t('sync.switch-label')} hint={t('sync.switch-hint')} checked={on} disabled={!status.available && !on} onChange={(enabled) => void ask({ kind: 'enable', on: enabled })} />
         {!status.available && <Row label={<span className="muted">{t('sync.unavailable')}</span>} />}
         {status.identityReplaced && <Row label={<span className="sync-notice" role="status">{t('sync.identity-replaced')}</span>} />}
-        {message && <Row label={<span className="sync-problem" role="alert">{message}</span>} />}
+        {message && message !== t('sync.error.internal') && <Row label={<span className="sync-problem" role="alert">{message}</span>} />}
       </Group>
+      {message === t('sync.error.internal') && <SyncFailure message={message} onRetry={retry} />}
       {on && (
         <>
           <Group title={t('sync.listening-title')} footnote={t('sync.listening-hint')}>

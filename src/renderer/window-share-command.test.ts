@@ -8,6 +8,8 @@ import commandHtml from './window-share-command.html?raw'
 import commandScript from './window-share-command.ts?raw'
 import viewScript from './window-share-view.ts?raw'
 import { fr } from '@shared/i18n-fr'
+import { PAGE_COLORS } from '@shared/page-annotate'
+import { DRAW_COLORS } from '@shared/window-share-draw'
 
 /** The ids the script reads: `$('id')` and `$<Type>('id')`. */
 function idsRead(script: string): string[] {
@@ -51,7 +53,7 @@ function rulesOf(html: string): Array<{ selector: string; body: string }> {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1]!.trim(), body: match[2]! }))
 }
 
-describe('the annotation palette (design handoff § 14: a popover of 280 px, controls of 26 px at least, text of 12 px at least)', () => {
+describe('the annotation palette (design handoff § 14: a popover of 280 px; its sheet before a share; controls of 26 px at least, text of 12 px at least)', () => {
   const rules = rulesOf(commandHtml)
   /** The pixel sizes a declaration gives, read through the type tokens of the new interface. */
   const TYPE: Record<string, number> = { '--t-etiquette': 11, '--t-aide': 12, '--t-texte': 13, '--t-dialogue': 15, '--t-xs': 11, '--t-s': 12, '--t-m': 13, '--t-l': 15 }
@@ -80,6 +82,22 @@ describe('the annotation palette (design handoff § 14: a popover of 280 px, con
     expect(controls.length).toBeGreaterThan(6)
     const low = controls.flatMap(({ selector, body }) => sizes(body, /min-height|height/).filter((px) => px < 26).map((px) => `${selector}: ${px}`))
     expect(low).toEqual([])
+  })
+})
+
+describe('the button that stops the share', () => {
+  it('is the danger button of the table of buttons: filled, not a red outline', () => {
+    const stop = rulesOf(commandHtml).find(({ selector }) => selector === ".ws-primary[data-action='stop']")?.body ?? ''
+    expect(stop).toMatch(/background:\s*var\(--danger\);/)
+    expect(stop).toMatch(/(^|[\s;])color:\s*var\(--sur-danger\);/)
+    expect(stop).not.toContain('box-shadow')
+  })
+})
+
+describe('the palette of the two drawings', () => {
+  it('is the same for a shared window and for the annotation of a page, black included', () => {
+    expect(DRAW_COLORS).toEqual(PAGE_COLORS)
+    expect(DRAW_COLORS).toContain('#1b1a24')
   })
 })
 

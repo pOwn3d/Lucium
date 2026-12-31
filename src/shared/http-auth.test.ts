@@ -40,10 +40,10 @@ describe('authRequestOf', () => {
 })
 
 describe('authText', () => {
-  it('asks the user for a login in French, naming who asks and the realm', () => {
+  it('asks the user for a login in French, with only what the site adds: its realm', () => {
     const text = authText(authRequestOf('a', challenge()))
     expect(text.title).toBe('Connexion requise')
-    expect(text.message).toBe(frenchSpaces('intranet.example demande un nom d’utilisateur et un mot de passe (« Zone privée »).'))
+    expect(text.message).toBe(frenchSpaces('Le site indique : « Zone privée »'))
     expect(text.warning).toBeUndefined()
   })
 

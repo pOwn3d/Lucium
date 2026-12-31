@@ -36,8 +36,8 @@ describe('the pinned extension icons of the toolbar', () => {
   it('stand after the rule and the shield, just before « Extensions » and « Plus d’actions »', () => {
     const markup = windowMarkup()
     const at = (needle: string): number => markup.indexOf(needle)
-    for (const needle of ['class="tb-rule"', 'class="tb-actions"', 'aria-label="Extensions"', 'aria-label="Plus d’actions"', 'aria-label="Infos et protection du site"']) expect(at(needle), needle).toBeGreaterThan(-1)
-    expect(at('aria-label="Infos et protection du site"')).toBeLessThan(at('class="tb-rule"'))
+    for (const needle of ['class="tb-rule"', 'class="tb-actions"', 'aria-label="Extensions"', 'aria-label="Plus d’actions"', 'aria-label="Infos et réglages du site"']) expect(at(needle), needle).toBeGreaterThan(-1)
+    expect(at('aria-label="Infos et réglages du site"')).toBeLessThan(at('class="tb-rule"'))
     expect(at('class="tb-rule"')).toBeLessThan(at('class="tb-actions"'))
     expect(at('class="tb-actions"')).toBeLessThan(at('aria-label="Extensions"'))
     expect(at('aria-label="Extensions"')).toBeLessThan(at('aria-label="Plus d’actions"'))

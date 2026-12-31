@@ -810,6 +810,11 @@ export interface Settings {
    */
   annotateGlobalShortcut: boolean
   /**
+   * ⌥⌘P switches between drawing and passing the clicks while a window is shared, from any application (main/shell/window-share.ts). On by default, as
+   * before the setting; held only during a share. The switch of the share's command window writes the same setting.
+   */
+  shareModeShortcut: boolean
+  /**
    * Where the command bar of the page annotation stands: against an edge of the window (the left one by default), or floating where it was dropped, its
    * coordinates counted from the corner of the window. The grip of the bar drags it and its menu « Position de la barre » sets it; it is remembered across
    * uses and restarts. Not a feature: the annotation is on whatever this says. Cleaned on load (shared/annotate-bar-position.ts).
@@ -853,7 +858,7 @@ export interface Settings {
   /** The delay of the automatic clearing, in seconds: one of 3, 5, 10, 20, 30 (cleaned on load). Kept while the clearing is off. */
   annotateAutoClearSeconds: number
   /**
-   * The keys of one letter of the page annotation (a tool: P, H, R, D, O, A, L, K, Q; E clears the page, X clears every page) act while the annotation is in
+   * The keys of one letter of the page annotation (a tool: P, H, R, D, O, A, L, K, Q, in French P, H, R, L, O, F, T, K, Q; E clears the page, X clears every page) act while the annotation is in
    * draw mode. On by default, as they always did; off, the bar names none and the page keeps the letters (⌘Z, ⌥⌘⌫, ⇧⌥⌘⌫ and Escape stay, and every button).
    */
   annotateLetterKeys: boolean

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DownloadCommand } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
-import { offersResume, shownDownload, type DownloadButtons } from '@shared/downloads-view'
+import { offersResume, offersRetry, shownDownload, type DownloadButtons } from '@shared/downloads-view'
 import { nextSpeedBook, speedOf, withSpeed, type SpeedBook } from '@shared/download-speed'
 import { bubbleDelay, bubbleView, chipAnnouncement, chipLabel, chipView, dismiss, holdBubble, initialStatus, observe, releaseBubble, sameStatus, type BubbleView, type ChipView, type StatusState } from '@shared/download-status'
 import { t } from '@shared/i18n'
@@ -125,7 +125,7 @@ export function DownloadChip({ view, speed = null, panelLabel, onOpenPanel, onCa
 }
 
 /** The bubble above the foot: the end of a file, its failure with "Reprendre / Ignorer", or its cancellation. */
-export function DownloadBubble({ view, canResume, onOpen, onReveal, onResume, onClose, onHold, onRelease }: { view: BubbleView; canResume: boolean; onOpen(): void; onReveal(): void; onResume(): void; onClose(): void; onHold(): void; onRelease(): void }) {
+export function DownloadBubble({ view, canResume, canRetry = false, onOpen, onReveal, onResume, onRetry, onClose, onHold, onRelease }: { view: BubbleView; canResume: boolean; canRetry?: boolean; onRetry?(): void; onOpen(): void; onReveal(): void; onResume(): void; onClose(): void; onHold(): void; onRelease(): void }) {
   const platform = useDrawnPlatform()
   return (
     <div className={`dl-bubble ${view.kind}`} role={view.kind === 'fail' ? 'alert' : 'status'} onPointerEnter={onHold} onPointerLeave={onRelease} onFocus={onHold} onBlur={onRelease}>
@@ -157,6 +157,12 @@ export function DownloadBubble({ view, canResume, onOpen, onReveal, onResume, on
             <button type="button" className="dl-btn primary" onClick={onResume}>
               <RetryGlyph size={13} />
               {t('download-status.reprendre')}
+            </button>
+          )}
+          {canRetry && (
+            <button type="button" className="dl-btn primary" onClick={onRetry}>
+              <RetryGlyph size={13} />
+              {t('download-status.relancer')}
             </button>
           )}
           <button type="button" className="dl-btn" onClick={onClose}>
@@ -228,7 +234,9 @@ function DownloadStatus({ downloads, buttons, panelLabel, onOpenPanel, onAction 
           canResume={offersResume(shownDownload(subject, buttons), buttons)}
           onOpen={() => act(bubble.id, 'open')}
           onReveal={() => act(bubble.id, 'reveal')}
+          canRetry={offersRetry(shownDownload(subject, buttons), buttons)}
           onResume={() => onAction(bubble.id, 'resume')}
+          onRetry={() => onAction(bubble.id, 'retry')}
           onClose={() => setStatus(dismiss)}
           onHold={() => setStatus(holdBubble)}
           onRelease={() => setStatus((current) => releaseBubble(current, Date.now()))}

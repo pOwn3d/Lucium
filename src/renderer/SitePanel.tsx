@@ -17,7 +17,7 @@ import { AUTOPLAY_LABELS, autoplayHostOf, autoplayModeFor, siteAutoplayOf, type 
 import { BOOST_NAME_MAX } from '@shared/boost-share'
 import { renamedBoost } from '@shared/boost-rows'
 import { clearHostOfUrl, isClearedOnClose } from '@shared/site-clear'
-import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode } from '@shared/readable-mode'
+import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode, READABLE_MODES } from '@shared/readable-mode'
 import { blockingFacts, pageStorage, readSections, sectionSummary, sectionTitle, toggleSection, writeSections, type SectionSummary, type SiteFacts, type SiteSectionId } from '@shared/site-sections'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
@@ -81,9 +81,6 @@ const CONNECTION_GLYPHS = { secure: 'lock', insecure: 'warning', none: 'info' } 
 
 /** The choices of the autoplay row, in the order a click goes through them: the general choice, then the site's own. */
 const AUTOPLAY_CYCLE: Array<AutoplayMode | null> = [null, 'allow', 'block']
-
-/** The choices of the readable-mode row, in the order a click goes through them: the default, then the site's own. */
-const READABLE_CYCLE: Array<ReadableMode | null> = [null, 'dark', 'light', 'original']
 
 /** A language as an entry of a list: French and Spanish write its name in lower case in a sentence. */
 const listedName = (code: string): string => languageName(code).replace(/^./u, (first) => first.toLocaleUpperCase())
@@ -231,7 +228,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const ownReadable = siteReadableOf(state.settings.siteReadableMode, tab.url)
   const readableShown = isReadableWebPage(tab.url) && tab.private !== true && !snapshot.private
   const shownReadable = ownReadable ?? state.settings.readableMode
-  const nextReadable = READABLE_CYCLE[(READABLE_CYCLE.indexOf(ownReadable) + 1) % READABLE_CYCLE.length] ?? null
   const toggle = (id: SiteSectionId) => {
     const next = toggleSection(sections, id)
     setSections(next)
@@ -347,19 +343,24 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
             </span>
           </button>
           {readableShown && (
-            <button
-              className="scc-setting"
-              title={t('site-panel.contraste-de-la-page-pour-ce-site-hint', { hint: READABLE_LABELS[shownReadable].hint })}
-              onClick={() => void act.dispatch({ type: 'readable/site', site: tab.url, mode: nextReadable, tabId: tab.id })}
-            >
+            <div className="scc-setting" title={t('site-panel.contraste-de-la-page-pour-ce-site-hint', { hint: READABLE_LABELS[shownReadable].hint })}>
               <Disc on={shownReadable !== 'original'}>
                 <RowGlyph path={ROW_GLYPHS.moon} />
               </Disc>
               <span className="scc-setting-text">
-                <strong>{t('site-panel.contraste-de-la-page')}</strong>
-                <span>{ownReadable === null ? t('site-panel.par-defaut-name', { name: READABLE_LABELS[state.settings.readableMode].name }) : READABLE_LABELS[ownReadable].name}</span>
+                <strong id="scc-contrast-name">{t('site-panel.contraste-de-la-page')}</strong>
               </span>
-            </button>
+              <Select<ReadableMode | ''>
+                className="scc-contrast"
+                labelledBy="scc-contrast-name"
+                value={ownReadable ?? ''}
+                onChange={(mode) => void act.dispatch({ type: 'readable/site', site: tab.url, mode: mode || null, tabId: tab.id })}
+                options={[
+                  { value: '', label: t('site-panel.par-defaut-name', { name: READABLE_LABELS[state.settings.readableMode].name }) },
+                  ...READABLE_MODES.map((mode) => ({ value: mode, label: READABLE_LABELS[mode].name }))
+                ]}
+              />
+            </div>
           )}
           {javascriptShown && (
             <button className="scc-setting" title={t('site-panel.javascript-hint')} role="switch" aria-checked={!javascriptOff} onClick={() => void act.dispatch({ type: 'javascript/site', site: tab.url, off: !javascriptOff, tabId: tab.id })}>

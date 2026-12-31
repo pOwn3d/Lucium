@@ -32,7 +32,7 @@ import { actionName } from './action-name'
 
 // ---------- History (Historique › Afficher l'historique) ----------
 // A list panel under the filter « Aujourd'hui · Tout » (SPEC § 9): the pages of today or every page found. ↑↓ go through the pages,
-// ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with eight seconds to take it back.
+// ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with ten seconds to take it back.
 
 const HISTORY_ROWS = 500
 const SEARCH_DELAY_MS = 120
@@ -219,7 +219,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
     )
   }
   // « Effacer une période… »: every page of the span goes at once (the main process works the span out and forgets it over the whole history of the
-  // profile, searched or not), and comes back together within the six seconds. A failure says so and the list is read again.
+  // profile, searched or not), and comes back together within the ten seconds. A failure says so and the list is read again.
   const forgetRange = (range: string) => {
     if (!isHistoryRange(range)) return
     setRangeFailed(false)
@@ -272,19 +272,6 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
         label: t('manage-panels.rechercher-dans-l-historique'),
         onSubmit: (behind) => !searchesText && rows[0] && open(rows[0].url, behind)
       }}
-      action={
-        snapshot?.state.settings.pageContentIndex && (
-          <Segmented<'titles' | 'text'>
-            label={t('page-text.chercher-dans')}
-            options={[
-              { value: 'titles', label: t('page-text.titres-et-adresses') },
-              { value: 'text', label: t('page-text.texte-des-pages') }
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        )
-      }
       state={entries !== null ? 'ready' : readFailed ? 'error' : 'loading'}
       statusText={entries === null && readFailed ? t('history-days.lecture-echec') : undefined}
       onRetry={() => {
@@ -295,6 +282,18 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
       filtersLabel={t('page-text.filtres')}
       filters={
         <>
+          {/* Under the header (SPEC § 4.6): beside the title, it left no room to a search field of 220 px (§ 20.5). */}
+          {snapshot?.state.settings.pageContentIndex && (
+            <Segmented<'titles' | 'text'>
+              label={t('page-text.chercher-dans')}
+              options={[
+                { value: 'titles', label: t('page-text.titres-et-adresses') },
+                { value: 'text', label: t('page-text.texte-des-pages') }
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          )}
           {spaces.length > 1 && (
             <Select<string>
               label={t('page-text.espace')}
@@ -306,13 +305,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
           {searchesText ? (
             <Select<Period> label={t('page-text.periode')} value={period} onChange={setPeriod} options={PERIODS.map((one) => ({ value: one.value, label: t(one.label) }))} />
           ) : (
-            <div className="hist-range" role="radiogroup" aria-label={t('history-days.jour')} onKeyDown={radioGroupKeys}>
-              {(['today', 'all'] as const).map((id) => (
-                <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
-                  {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
-                </button>
-              ))}
-            </div>
+            <Segmented<'today' | 'all'> label={t('history-days.jour')} value={filter} onChange={setChosen} options={[{ value: 'today', label: t('history-days.aujourd-hui') }, { value: 'all', label: t('history-days.tout') }]} />
           )}
         </>
       }
@@ -358,7 +351,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
 
 // ---------- Manage Spaces (Onglets › Espaces › Gérer les espaces…) ----------
 // A list panel (templates): one row per space with its icon, profile and tabs; drag a row (or ⌥↑↓) to change the order of the sidebar; ↩ personalizes, ⌫ deletes.
-// Deleting waits eight seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
+// Deleting waits ten seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
 
 /** `remove`: the space « Supprimer l'espace… » was chosen for, elsewhere: taken away as the panel opens, with the same « Annuler ». */
 export function SpacesPanel({ remove: asked }: { remove?: string | undefined } = {}) {
@@ -392,7 +385,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
     return () => clearTimeout(timer)
   }, [asked, snapshot, undo, act])
 
-  // The notice of an archive ends after the same eight seconds as the deletion's, and waits as it does while the pointer or the focus is on it.
+  // The notice of an archive ends after the same ten seconds as the deletion's, and waits as it does while the pointer or the focus is on it.
   const reopening = useActionNotice(reopen, () => setReopen(null))
 
   if (!snapshot) return null
@@ -518,7 +511,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
                 <span className="lp-title">{space.name}</span>
                 <span className="lp-sub sm-sub">
                   {space.current && <span className="sm-chip current">{t('space-manage.actuel')}</span>}
-                  <span className="sm-chip">{space.profile}</span>
+                  {space.profile !== '' && <span className="sm-chip">{space.profile}</span>}
                   {tp('space-manage.onglets', space.tabs)}
                 </span>
               </span>
@@ -573,7 +566,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
                 <span className="lp-text">
                   <span className="lp-title">{space.name}</span>
                   <span className="lp-sub sm-sub">
-                    <span className="sm-chip">{space.profile}</span>
+                    {space.profile !== '' && <span className="sm-chip">{space.profile}</span>}
                     {tp('space-manage.onglets', space.tabs)}
                   </span>
                 </span>

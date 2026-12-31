@@ -228,8 +228,6 @@ describe('the rows of the site panel that are on or off', () => {
 
 describe('the "Contraste de la page" row of the site panel', () => {
   const url = 'https://www.exemple.fr/a'
-  const readableButton = (props: Record<string, unknown>) => props['className'] === 'scc-setting' && String(props['title']).startsWith('Contraste de la page pour ce site')
-
   /** The panel's elements (the folded section holds its rows all the same), as `click` reads them. */
   function panelElements(settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}): ReactElement<Record<string, unknown>>[] {
     snapshotWith(settings, open)
@@ -241,33 +239,37 @@ describe('the "Contraste de la page" row of the site panel', () => {
     renderToStaticMarkup(createElement(Probe))
     return elementsOf(tree)
   }
-  const textOf = (node: ReactNode): string => (Array.isArray(node) ? node.map(textOf).join('') : typeof node === 'string' ? node : isValidElement(node) ? textOf((node.props as { children?: ReactNode }).children) : '')
-  /** What the row says (its title and its two lines), or null when the panel has no such row. */
-  const rowOf = (settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}) => {
-    const button = panelElements(settings, open).find((element) => element.type === 'button' && readableButton(element.props))
-    return button ? textOf(button.props['children'] as ReactNode) : null
+  const listOf = (settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}) => panelElements(settings, open).find((element) => element.props['className'] === 'scc-contrast')
+  /** What the list of the row shows, or null when the panel has no such row. */
+  const rowOf = (settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}): string | null => {
+    const list = listOf(settings, open)
+    if (!list) return null
+    return (list.props['options'] as Array<{ value: string; label: string }>).find((option) => option.value === list.props['value'])!.label
   }
 
   it('says what the site has: the default while it has nothing of its own, then its own mode', () => {
-    expect(rowOf({})).toBe('Contraste de la pagePar défaut · Original')
-    expect(rowOf({ readableMode: 'dark' })).toBe('Contraste de la pagePar défaut · Sombre')
-    expect(rowOf({ readableMode: 'auto' })).toBe('Contraste de la pagePar défaut · Automatique')
-    expect(rowOf({ readableMode: 'dark', siteReadableMode: { 'exemple.fr': 'light' } })).toBe('Contraste de la pageClair')
-    expect(rowOf({ siteReadableMode: { 'exemple.fr': 'original' } })).toBe('Contraste de la pageOriginal')
+    expect(rowOf({})).toBe('Par défaut · Original')
+    expect(rowOf({ readableMode: 'dark' })).toBe('Par défaut · Sombre')
+    expect(rowOf({ readableMode: 'auto' })).toBe('Par défaut · Automatique')
+    expect(rowOf({ readableMode: 'dark', siteReadableMode: { 'exemple.fr': 'light' } })).toBe('Clair')
+    expect(rowOf({ siteReadableMode: { 'exemple.fr': 'original' } })).toBe('Original')
     // The parent domain’s mode is the page’s own.
-    expect(rowOf({ siteReadableMode: { 'exemple.fr': 'dark' } }, { url: 'https://blog.exemple.fr/' })).toBe('Contraste de la pageSombre')
+    expect(rowOf({ siteReadableMode: { 'exemple.fr': 'dark' } }, { url: 'https://blog.exemple.fr/' })).toBe('Sombre')
   })
 
-  it('goes through the choices one click at a time: the default, Sombre, Clair, Original, and back to the default', () => {
-    const own = (mode: 'dark' | 'light' | 'original') => ({ siteReadableMode: { 'exemple.fr': mode } })
-    const steps: Array<[Partial<SidebarState['settings']>, 'dark' | 'light' | 'original' | null]> = [[{}, 'dark'], [own('dark'), 'light'], [own('light'), 'original'], [own('original'), null]]
-    for (const [settings, next] of steps) {
-      click(settings, readableButton, { url })
-      const [{ call, request }] = holder.asked as [{ call: string; request: { type: string; site: string; mode: unknown; tabId: string } }]
-      expect(call).toBe('dispatch')
-      expect(request, JSON.stringify(settings)).toMatchObject({ type: 'readable/site', site: url, mode: next })
-      expect(typeof request.tabId).toBe('string')
-      expect(request.tabId).not.toBe('')
+  it('offers the default and the three modes in a list, and writes the one picked', () => {
+    const list = listOf({ readableMode: 'dark' }, { url })!
+    expect((list.props['options'] as Array<{ value: string; label: string }>).map(({ value, label }) => [value, label])).toEqual([
+      ['', 'Par défaut · Sombre'],
+      ['original', 'Original'],
+      ['dark', 'Sombre'],
+      ['light', 'Clair']
+    ])
+    expect(list.props['value']).toBe('')
+    for (const [picked, mode] of [['light', 'light'], ['original', 'original'], ['', null]] as const) {
+      holder.asked.length = 0
+      ;(list.props['onChange'] as (value: string) => void)(picked)
+      expect(holder.asked).toEqual([{ call: 'dispatch', request: { type: 'readable/site', site: url, mode, tabId: expect.any(String) } }])
     }
   })
 

@@ -121,16 +121,16 @@ export const SETTINGS_KEYS = {
     'resolveFavicons',
     'autoBackup', 'autoBackupMinutes', 'autoBackupKeep'
   ],
-  // Extensions · Retouches · Partage des Retouches · Outils web · Traduction
+  // Extensions · Retouches · Partage des Retouches · Performances · Traduction
   tools: [
     'webStoreInstall', 'webStoreUpdates', 'extensionPaths', 'chromeNativeHosts', 'extensionOverflow', 'extensionDataApis', 'extensionTabCapture',
     'boostsEnabled', 'boostSharing', 'boostScriptImport',
     'batterySaver', 'saverStillVideo', 'softwareDrawing', 'gpuChoice',
     'translateLocal', 'translateSystemEngine', 'translateTarget', 'translateModelsDir', 'translateAlways', 'translateNeverSites'
   ],
-  // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
+  // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M, ⌥⌘P) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'shareModeShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)
@@ -516,7 +516,7 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   icon: 'settings.icone-de-l-application',
   about: 'about-settings.a-propos',
   status: 'engine-status.etat-d-lucium',
-  engine: 'settings-profiles.moteur-de-recherche',
+  engine: 'settings.section-recherche',
   links: 'little-arc-settings.mini-fenetre',
   shortcuts: 'cmd.modifier-les-raccourcis-clavier',
   permissions: 'settings.autorisations-memorisees',

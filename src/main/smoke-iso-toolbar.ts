@@ -16,6 +16,7 @@ import { SPLIT_GAP, SPLIT_RING } from '@shared/split'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac, findMenuEntry, requestOf, submenuLabels } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { t } from '@shared/i18n'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -288,7 +289,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const forward = await rectByLabel('Suivant')
   const reload = await rectByLabel('Actualiser')
   check('toolbar: back, forward and reload are in the bar, in this order, without overlapping', inside(back, bar) && inside(forward, bar) && inside(reload, bar) && leftOf(back, forward) && leftOf(forward, reload), `${fmt(back)} | ${fmt(forward)} | ${fmt(reload)}`)
-  const control = await rectByLabel('Infos et protection du site')
+  const control = await rectByLabel(t('toolbar.infos-et-reglages-du-site'))
   check('toolbar: the control centre is in the bar (the page actions are tiles of its panel, not buttons of the bar)', inside(control, bar), fmt(control))
   const link = await rectByLabel('Copier l’adresse')
   const urlText = await rectOf('.tb-host')
@@ -324,7 +325,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     bar: await rectOf('.page-toolbar'),
     link: await rectByLabel('Copier l’adresse'),
     text: await rectOf('.tb-url'),
-    control: await rectByLabel('Infos et protection du site'),
+    control: await rectByLabel(t('toolbar.infos-et-reglages-du-site')),
     left: await rectOf('.tb-left'),
     right: await rectOf('.tb-right'),
     icons: await rectOf('.page-toolbar browser-action-list')

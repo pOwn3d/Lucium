@@ -11,10 +11,12 @@ import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
 import { isModified, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { placementOf, type RowPlacement } from '@shared/settings-placement'
 import { subpageById, subpageSummary, subpageTitle } from '@shared/settings-subpages'
+import { newMarkRuns } from '@shared/new-mark'
 import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
 import { t, type MessageKey } from '@shared/i18n'
 import type { PlusAnchor } from '@shared/plus-menu'
+import { api } from './api'
 import { FoldPassContext, GroupContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
@@ -132,8 +134,11 @@ const groupId = (pane: string | null, title: string | undefined, id: string | un
  * same title; a group draws nothing in a part where it has no row. Drawn alone (a test, a search) it draws every row. `bare`: its title is drawn by
  * what holds it (the folded sections of « Fonctions en option »), the group keeps it for its anchor and for the path of a result.
  */
-export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey, bare, aside }: { /** At the right of the title: the way to another category. */ aside?: ReactNode; title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId; bare?: boolean }) {
+export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey, bare, aside, notePlacement }: { /** The part of the page the note goes with, when its rows are not at the top. */ notePlacement?: RowPlacement; /** At the right of the title: the way to another category. */ aside?: ReactNode; title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId; bare?: boolean }) {
   const titleId = `${useId()}-title`
+  const bodyId = `${titleId}-rows`
+  // In « Plus de réglages » each section folds by its title; it opens with the fold, so that nothing is one click further.
+  const [folded, setFolded] = useState(false)
   const pass = useContext(FoldPassContext)
   const pane = useContext(PaneContext)
   const subpage = useContext(SubpageContext)
@@ -163,14 +168,23 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   const sectionId = part === 'more' && groupPlacement === 'page' ? undefined : groupId(pane, title, id)
   const context = { title, id: sectionId }
   // The note of a group says one line; the rest of what it told waits behind the « i » of its title (SPEC § 8.3), one for the group.
-  const noteShown = part !== 'more' || groupPlacement === 'more'
+  const noteShown = notePlacement && part !== null ? part === notePlacement : part !== 'more' || groupPlacement === 'more'
   const hasMore = noteShown && paragraphsOf(more).length > 0
   // On a subpage the window shows, a group named as the subpage has no title of its own: the head of the subpage says it once.
   const repeated = subpage.alone && subpage.current !== null && title === subpageTitle(subpage.current)
   const titled = !!title && !repeated && !bare
+  const folds = part === 'more' && titled
   // The button is named with the title of the group, which a hidden copy of it lends (the title itself keeps its markup).
   const learn = hasMore && <LearnMore more={more} name={title ? titleId : undefined} title={title} />
-  const note = footnote && noteShown && <p className="pref-note">{footnote}</p>
+  // A group whose title is not drawn has the « i » at the end of its note, never alone on a line.
+  const learnInNote = !titled && learn
+  const Note = learnInNote ? 'div' : 'p'
+  const note = footnote && noteShown && (
+    <Note className="pref-note">
+      {footnote}
+      {learnInNote}
+    </Note>
+  )
   return (
     <GroupContext.Provider value={context}>
       <section className="pref-section" id={sectionId} data-setting={ownKeys.length > 0 ? ownKeys.join(' ') : undefined} data-search={part === 'more' && groupPlacement === 'page' ? undefined : searchKey} data-placement={groupPlacement}>
@@ -181,15 +195,22 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
         )}
         {titled && (
           <h3>
-            <span className="pref-title">{title}</span>
+            {folds ? (
+              <button type="button" className="pref-section-toggle" aria-expanded={!folded} aria-controls={bodyId} onClick={() => setFolded(!folded)}>
+                <span className="pref-title">{title}</span>
+              </button>
+            ) : (
+              <span className="pref-title">{title}</span>
+            )}
             {learn}
           </h3>
         )}
         {titled && aside && <span className="pref-aside">{aside}</span>}
-        <div className={`pref-group ${className ?? ''}`}>{shown}</div>
-        {note}
-        {/* A group whose title is not drawn has the « i » on its note line instead. */}
-        {!titled && learn && <div className="pref-note pref-note-more">{learn}</div>}
+        <div className={`pref-group ${className ?? ''}`} {...(folds ? { id: bodyId, hidden: folded } : {})}>
+          {shown}
+        </div>
+        {!(folds && folded) && note}
+        {!note && learnInNote && <div className="pref-note pref-note-more">{learnInNote}</div>}
       </section>
     </GroupContext.Provider>
   )
@@ -213,11 +234,52 @@ export function Place({ at, children }: { at: RowPlacement; children: ReactNode 
 const CHEVRON_RIGHT = <SizedIcon name="chevron-right" size={14} className="subpage-chevron" />
 export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="subpage-chevron" />
 
-/** « Nouveau », on a row added in the last version: it goes in the next one. */
-export function NewMark() {
+/** The rows « Nouveau » that were on screen once, kept for the next visit. */
+export const NEW_SEEN_KEY = 'lucium.settings.new-seen'
+
+const readNewSeen = (): string[] => {
+  try {
+    const kept: unknown = JSON.parse(window.localStorage.getItem(NEW_SEEN_KEY) ?? '[]')
+    return Array.isArray(kept) ? kept.filter((id): id is string => typeof id === 'string') : []
+  } catch (error) {
+    console.warn('[settings] the rows already seen as new cannot be read:', error)
+    return []
+  }
+}
+
+/**
+ * « Nouveau », outlined, so that it is not taken for « Modifié ». `since` is the version the row was marked on: the mark is for the one that follows
+ * (`newMarkRuns`), and gone at the visit after the first one. A row drawn by a search, or in the fold while it is closed, was not visited.
+ */
+export function NewMark({ id, since }: { id: string; since: string }) {
+  const { searching } = useContext(SearchingContext)
+  const [unseen] = useState(() => !readNewSeen().includes(id))
+  const [running, setRunning] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    api()
+      .aboutVersion()
+      .then((value) => live && setRunning(value))
+      .catch((error: unknown) => console.warn('[settings] the version could not be read, no row is marked as new:', error))
+    return () => {
+      live = false
+    }
+  }, [])
+  const shown = unseen && running !== null && newMarkRuns(since, running)
+  useEffect(() => {
+    if (!shown || searching) return
+    const seen = readNewSeen()
+    if (seen.includes(id)) return
+    try {
+      window.localStorage.setItem(NEW_SEEN_KEY, JSON.stringify([...seen, id]))
+    } catch (error) {
+      console.warn('[settings] a row seen as new cannot be kept:', error)
+    }
+  }, [id, searching, shown])
+  if (!shown) return null
   return (
     <span className="pref-new">
-      <Tag tone="accent">{t('settings.nouveau')}</Tag>
+      <Tag>{t('settings.nouveau')}</Tag>
     </span>
   )
 }
@@ -245,7 +307,7 @@ export function KeyCaps({ keys, id }: { keys: readonly string[]; id?: string }) 
  * Drawn on the page and in its fold only (in a part drawn whole there too, the catalogue of « Fonctions en option »); a page drawn whole (a search,
  * « Réglages modifiés ») shows what the subpage holds instead.
  */
-export function SubpageEntry({ id, snapshot, summary, label, hint, isNew }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; isNew?: boolean }) {
+export function SubpageEntry({ id, snapshot, summary, label, hint, newSince }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; newSince?: string }) {
   const pass = useContext(FoldPassContext)
   const { open } = useContext(SubpageContext)
   if (pass !== 'page' && pass !== 'more' && pass !== 'whole') return null
@@ -256,7 +318,7 @@ export function SubpageEntry({ id, snapshot, summary, label, hint, isNew }: { id
       <button type="button" className="subpage-open" onClick={() => open(id)}>
         <span className="pref-label">
           {label ?? t(subpage.title)}
-          {isNew && <NewMark />}
+          {newSince && <NewMark id={id} since={newSince} />}
           <ChangedMark keys={subpage.keys} />
           {hint && <span className="pref-hint">{hint}</span>}
         </span>
@@ -539,14 +601,13 @@ function useDescription(hint: string | undefined, info: string | undefined): { h
   return { hintId, infoId, describedBy: [infoId, hintId].filter(Boolean).join(' ') || undefined }
 }
 
-export function Row({ label, hint: hintProp, info, more: moreProp, icon, children, className, resetBeside, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string; /** « Rétablir » beside the label, in a place kept for it, instead of before the control (SPEC § 8.2, § 19.8): nothing moves when it appears. */ resetBeside?: boolean } & RowMarks) {
+export function Row({ label, hint: hintProp, info, more: moreProp, icon, children, className, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string } & RowMarks) {
   const { hint, more, cut } = helpOf(hintProp, moreProp)
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const nameId = `${useId()}-name`
   const hasMore = paragraphsOf(more).length > 0
   const keys = changeKeysOf(settingKey, changeKeys)
   const reset = <ResetButton keys={keys} label={typeof label === 'string' ? label : undefined} scope={scope} />
-  const changed = useChanged(keys, scope)
   const mirrors = useContext(MirrorsContext)
   if (mirror && !mirrors) return null
   return (
@@ -558,7 +619,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
           {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} hasHint={!!hint && !cut} />}
           {info && <InfoTip text={info} id={infoId} />}
           <ChangedMark keys={keys} scope={scope} />
-          {resetBeside && <span className="pref-reset-slot">{reset}</span>}
+          {reset}
           {hint && (
             <div className="pref-hint" id={hintId}>
               {hint}
@@ -566,18 +627,13 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
           )}
           <OpenIn settingKey={settingKey ?? searchKey} />
         </div>
-        {(children || (changed && !resetBeside)) && (
-          <div className="pref-control">
-            {!resetBeside && reset}
-            {describedControls(children, describedBy)}
-          </div>
-        )}
+        {children && <div className="pref-control">{describedControls(children, describedBy)}</div>}
       </div>
     </>
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, newSince, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; /** For a row with a `settingKey`: that key is what is kept as seen, never a text of the interface. */ newSince?: string; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -585,12 +641,14 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   const describedBy = [described, keysId].filter(Boolean).join(' ') || undefined
   const caps = shortcut && <KeyCaps keys={shortcut} id={keysId} />
   const keys = changeKeysOf(settingKey, changeKeys)
+  const reset = <ResetButton keys={keys} label={label} scope={scope} />
   const text = (
     <>
       {label}
-      {isNew && <NewMark />}
+      {newSince && settingKey && <NewMark id={settingKey} since={newSince} />}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
+      {reset}
       {hint && (
         <div className="pref-hint" id={hintId}>
           {hint}
@@ -600,7 +658,6 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   )
   const open = <OpenIn settingKey={settingKey ?? searchKey} />
   const attributes = rowAttributes({ settingKey, placement, searchKey, mirror, scope, profile })
-  const reset = <ResetButton keys={keys} label={label} scope={scope} />
   const mirrors = useContext(MirrorsContext)
   if (mirror && !mirrors) return null
   const input = <input id={paragraphsOf(more).length > 0 ? id : undefined} type="checkbox" role="switch" aria-label={label} aria-describedby={describedBy} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
@@ -609,16 +666,17 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
   if (paragraphsOf(more).length > 0)
     return (
       <>
-        <div className="pref-row pref-check pref-check-split" {...attributes}>
+        <div className={`pref-row pref-check pref-check-split${sub ? ' pref-sub' : ''}`} {...attributes}>
           {icon}
           <div className="pref-label">
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            {isNew && <NewMark />}
+            {newSince && settingKey && <NewMark id={settingKey} since={newSince} />}
             <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />
+            {reset}
             {hint && (
               <div className="pref-hint" id={hintId}>
                 {hint}
@@ -627,7 +685,6 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
             {open}
           </div>
           <div className="pref-control">
-            {reset}
             {caps}
             {input}
           </div>
@@ -642,7 +699,6 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
         {text}
         {open}
       </div>
-      {reset}
       {caps}
       {input}
     </label>

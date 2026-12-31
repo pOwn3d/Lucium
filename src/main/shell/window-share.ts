@@ -3,7 +3,7 @@
 // passage mode sends the clicks of the view to the shared window (Accessibility, see window-share-native.ts). The frames stay in memory: nothing
 // is recorded, written to disk or sent. Built by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts).
 
-import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, screen, session, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { guardOwnSession } from '../engine/session-hooks'
 import {
   WINDOW_SHARE_CHANNEL,
@@ -28,11 +28,9 @@ import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
-import { COMMAND_WIDTH, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type Opener } from './share-palette-window'
+import { PALETTE_SIZE, SHEET_SIZE, boundsAfter, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type Opener } from './share-palette-window'
 import { currentPlatform } from '../platform'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
-
-export { COMMAND_WIDTH }
 
 /** The session of the view window: in memory (no `persist:` prefix), and used by that window alone. */
 const VIEW_PARTITION = 'window-share-view'
@@ -63,6 +61,10 @@ export interface WindowShareDeps {
   language(): string
   /** The native calls of the passage mode, loaded at its first use (koffi, macOS only; see window-share-native.ts). */
   native(): Promise<NativeAccess>
+  /** The setting `shareModeShortcut` (Réglages › Clavier et souris): read each time, no copy is kept here. */
+  passShortcut(): boolean
+  /** The switch of the command window writes the setting. */
+  setPassShortcut(on: boolean): void
   /** The system this runs on (`process.platform` when left out): only macOS has a screen permission to read. */
   platform?: NodeJS.Platform
 }
@@ -80,6 +82,8 @@ function nativeIds(windows: ReadonlyArray<BrowserWindow | null>): Set<string> {
 
 export class WindowShare {
   private command: BrowserWindow | null = null
+  /** The form the command window has now: the sheet that asks for a window, or the palette of a share. */
+  private form: typeof SHEET_SIZE | typeof PALETTE_SIZE = SHEET_SIZE
   /** What had the keyboard when the palette was opened; it gets it back when the palette closes. */
   private opener: Opener | null = null
   private view: BrowserWindow | null = null
@@ -100,8 +104,9 @@ export class WindowShare {
   /** The passage mode: the clicks of the view go to the shared window. Only while a window is shared. */
   private pass = false
   private passNote: PassNote | null = null
-  /** The shortcut ⌥⌘P is wanted (the command window's switch); it is held only while a window is shared. */
-  private shortcutWanted = true
+  /** The state of ⌥⌘P the command window was told last. */
+  private saidShortcut: ShareState['shortcut'] | null = null
+  /** ⌥⌘P is held: only while a window is shared and the setting is on. */
   private shortcutHeld = false
   /** ⌥⌘P is not held because the annotation of a page, which has the same shortcut, holds it. */
   private shortcutOwn = false
@@ -141,7 +146,7 @@ export class WindowShare {
       if (this.fromCommand(event) && typeof on === 'boolean') return this.setPass(on)
     })
     ipcMain.handle(WINDOW_SHARE_CHANNEL.shortcut, (event: IpcMainInvokeEvent, on: unknown): void => {
-      if (this.fromCommand(event) && typeof on === 'boolean') this.setShortcut(on)
+      if (this.fromCommand(event) && typeof on === 'boolean') this.deps.setPassShortcut(on)
     })
     // A click of the view, checked here: it must come from the view, be well formed, and be in the passage mode (clickSource checks the rest).
     ipcMain.on(WINDOW_SHARE_CHANNEL.click, (event: IpcMainEvent, raw: unknown): void => {
@@ -170,14 +175,15 @@ export class WindowShare {
     // The keyboard is given back to this window (and the page inside it) when the palette closes. Read before the new window takes it.
     this.opener = { win: BrowserWindow.getFocusedWindow(), contents: focusedContents() }
     const win = new BrowserWindow({
-      // A popover of Lucium without a frame (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
-      ...paletteWindowOptions(640),
+      // A window without a frame, first as the sheet that asks for a window (renderer/window-share-command.html draws both forms).
+      ...paletteWindowOptions(SHEET_SIZE),
       title: t('window-share.titre-commande'),
       webPreferences: { preload: this.deps.preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
     })
     keepAbove(win)
     hideFromSwitchers(win, this.deps.platform ?? process.platform)
     this.command = win
+    this.form = SHEET_SIZE
     win.once('ready-to-show', () => win.show())
     // Closing the command window ends the share: nothing is left shared without its controls.
     win.on('closed', () => {
@@ -235,6 +241,7 @@ export class WindowShare {
     this.syncShortcut()
     this.syncNotice()
     this.showView()
+    this.syncForm()
     this.notify()
     // The state of the window (minimized or not) is read now, not two seconds later.
     void this.checkPresence()
@@ -255,6 +262,7 @@ export class WindowShare {
     const view = this.view
     this.view = null
     if (view && !view.isDestroyed()) view.close()
+    this.syncForm()
     this.notify()
   }
 
@@ -365,6 +373,16 @@ export class WindowShare {
     view.webContents.send(WINDOW_SHARE_CHANNEL.draw, action)
   }
 
+  /** Gives the command window the size of what it shows: the palette while a window is shared, the sheet otherwise. */
+  private syncForm(): void {
+    const command = this.command
+    const form = this.source ? PALETTE_SIZE : SHEET_SIZE
+    if (!command || command.isDestroyed() || form === this.form) return
+    this.form = form
+    const current = command.getBounds()
+    command.setBounds(boundsAfter(current, form, screen.getDisplayMatching(current).workArea))
+  }
+
   private notify(): void {
     const command = this.command
     if (!command || command.isDestroyed()) return
@@ -378,11 +396,12 @@ export class WindowShare {
       hidden: this.hidden,
       blank: this.blank
     }
+    this.saidShortcut = state.shortcut
     command.webContents.send(WINDOW_SHARE_CHANNEL.state, state)
   }
 
   private shortcutState(): ShareState['shortcut'] {
-    if (!this.shortcutWanted || !this.offersPass()) return 'off'
+    if (!this.deps.passShortcut() || !this.offersPass()) return 'off'
     if (this.shortcutHeld) return 'on'
     return this.source ? (this.shortcutOwn ? 'own' : 'taken') : 'off'
   }
@@ -393,7 +412,7 @@ export class WindowShare {
    * without it is another application.
    */
   private syncShortcut(): void {
-    const wanted = this.source !== null && this.shortcutWanted && this.offersPass()
+    const wanted = this.source !== null && this.deps.passShortcut() && this.offersPass()
     if (wanted && !this.shortcutHeld) {
       this.shortcutOwn = globalShortcut.isRegistered(this.passKeys)
       this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(this.passKeys, () => void this.setPass(!this.pass))
@@ -403,10 +422,10 @@ export class WindowShare {
     }
   }
 
-  private setShortcut(on: boolean): void {
-    this.shortcutWanted = on
+  /** The setting changed, here or in Réglages: the key is taken or let go, and the command window says it. */
+  refreshShortcut(): void {
     this.syncShortcut()
-    this.notify()
+    if (this.shortcutState() !== this.saidShortcut) this.notify()
   }
 
   /**

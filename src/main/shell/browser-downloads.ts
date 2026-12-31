@@ -224,6 +224,20 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (resumeAllowed(this.store.get().settings, this.leader.downloads.find((d) => d.id === id), this.isPrivate())) this.engine.resumeDownload(id)
   }
 
+  /** « Relancer » on an interrupted download: it begins again in its row. When nothing comes the row stays, and the person is told. */
+  async retryDownload(id: string): Promise<void> {
+    const row = this.leader.downloads.find((d) => d.id === id)
+    if (row?.state !== 'interrupted' || row.retryable !== true) return
+    // What is left of a file that cannot go on is of no use, and holds its name.
+    if (row.resumable !== true) {
+      const outcome = discardPartialFile(row)
+      if (outcome.kind === 'failed') console.error(`[downloads] cannot remove the partial file ${row.path}: ${outcome.reason}`)
+    }
+    if (await this.engine.retryDownload(id)) return
+    // A row removed meanwhile has nothing left to say.
+    if (this.leader.downloads.some((d) => d.id === id)) this.showToast(t('browser.telechargement-non-relance', { filename: row.filename }))
+  }
+
   /**
    * "Ouvrir" on a finished download: the application remembered for its type of file when the setting is on and the file may be handed to
    * one, else the system's own way. A remembered application that cannot be used is said so and the system opens the file instead.

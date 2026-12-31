@@ -63,7 +63,7 @@ describe('the Tweak editor', () => {
       const html = renderToStaticMarkup(createElement(CodeView, { view, draft, savedJs: '', previewNote: null, onView: noop, onEdit: noop, onSaveScript: noop, onPreview: noop, onZap: noop, onDevTools: noop }))
       const described = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
       expect(described, view).toBeTruthy()
-      expect(html).toContain(`<p id="${described}" class="bx-keys">${frenchSpaces('Tab ajoute deux espaces ; ⇧Tab sort du champ, Échap revient à Style.')}</p>`)
+      expect(html).toContain(`<p id="${described}" class="bx-keys">${frenchSpaces('Tab ajoute deux espaces ; ⇧⇥ sort du champ, Échap revient à Style.')}</p>`)
     }
   })
 

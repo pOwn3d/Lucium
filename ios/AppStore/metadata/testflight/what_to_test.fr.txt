@@ -1,5 +1,5 @@
 • La navigation, les espaces, les onglets, les dossiers et l’archive
-• Le bloqueur : sites cassés, bannières ou publicités restantes
+• Le bloqueur : sites cassés, bandeaux ou publicités restants
 • Le verrou Face ID, pour un espace et pour l’application
 • Les téléchargements, puis le fichier dans l’app Fichiers
 • L’iPad en paysage et avec un clavier

@@ -92,7 +92,7 @@ describe('the layer, for a screen reader', () => {
     const buttons = [...mounted!.container.querySelectorAll('.capture-full')]
     expect(buttons.map((button) => [button.textContent, button.getAttribute('aria-keyshortcuts'), button.getAttribute('title')])).toEqual([
       ['Page entière', '2', 'Capturer toute la page, du haut en bas (touche 2)'],
-      ['Fenêtre visible', '3', 'Capturer ce qui est affiché à l’écran (touche 3)']
+      ['Partie visible', '3', 'Capturer ce qui est affiché à l’écran (touche 3)']
     ])
   })
 })

@@ -26,7 +26,7 @@ export function downloadProgress(download: Pick<DownloadInfo, 'state' | 'receive
   return Math.min(1, Math.max(0, download.receivedBytes / download.totalBytes))
 }
 
-type StatusFields = Pick<DownloadInfo, 'state' | 'receivedBytes' | 'totalBytes'> & Partial<Pick<DownloadInfo, 'paused' | 'resumable' | 'temporary' | 'reason'>>
+type StatusFields = Pick<DownloadInfo, 'state' | 'receivedBytes' | 'totalBytes'> & Partial<Pick<DownloadInfo, 'paused' | 'resumable' | 'retryable' | 'temporary' | 'reason'>>
 
 /** The line under the file name: the size, with how much is done while it runs, and whether it waits for the user. */
 export function downloadStatus(download: StatusFields): string {
@@ -44,7 +44,8 @@ export function downloadStatus(download: StatusFields): string {
       return t('downloads-view.annule')
     case 'interrupted':
       if (download.reason === 'disk-full') return download.resumable === true ? t('downloads-view.interrompu-disque-plein-peut-reprendre') : t('downloads-view.interrompu-disque-plein')
-      return download.resumable === true ? t('downloads-view.interrompu-peut-reprendre') : t('downloads-view.interrompu')
+      if (download.resumable === true) return t('downloads-view.interrompu-peut-reprendre')
+      return download.retryable === false ? t('downloads-view.interrompu-relancer-depuis-la-page') : t('downloads-view.interrompu')
   }
 }
 
@@ -131,6 +132,9 @@ export function shownDownload(raw: DownloadInfo, buttons: DownloadButtons): Down
 
 /** The resume button: the pause setting offers it for any download that can go on, the record setting for a row that stands for a record. */
 export const offersResume = (download: DownloadInfo, buttons: DownloadButtons): boolean => canResumeDownload(download) && (buttons.pause || (buttons.resumeRecorded && download.recorded === true))
+
+/** The button that asks again: for an interrupted download that is not offered to go on. It needs no setting: without it the row could only be removed. */
+export const offersRetry = (download: DownloadInfo, buttons: DownloadButtons): boolean => download.state === 'interrupted' && download.retryable === true && !offersResume(download, buttons)
 
 /**
  * Whether a request to resume `download` is carried out. A running or paused download, or one Chromium can carry on, needs the pause

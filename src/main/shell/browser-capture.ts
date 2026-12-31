@@ -258,7 +258,7 @@ export abstract class BrowserCapture extends BrowserReload {
   }
 
   /**
-   * Forgets a page in the history of `profileId`: the profile whose list showed it. The panel sends this up to six seconds after the click
+   * Forgets a page in the history of `profileId`: the profile whose list showed it. The panel sends this up to ten seconds after the click
    * (the time to undo), or as it closes; the space on screen may be of another profile by then, whose history must not lose the same address
    * while the page stays in the one it was listed from. Without a profile: the one on screen. `undoable` (the command bar, which forgets at once and
    * then offers « Annuler »): the history keeps the page aside for a few seconds, the time for `putBackHistory` to put it back.

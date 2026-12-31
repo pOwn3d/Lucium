@@ -43,7 +43,9 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
         preload: join(preloadDir, 'window-share.js'),
         viewPreload: join(preloadDir, 'window-share-view.js'),
         language: () => getLanguage(),
-        native: loadNativeAccess
+        native: loadNativeAccess,
+        passShortcut: () => sharedStore.get().settings.shareModeShortcut,
+        setPassShortcut: (shareModeShortcut) => sharedStore.dispatch({ type: 'settings/update', patch: { shareModeShortcut } })
       })
     : null
 
@@ -95,6 +97,7 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
       })
     : null
   sharedStore.subscribe(() => {
+    annotateShare?.refreshShortcut()
     pageAnnotate?.syncToggleShortcut()
     pageAnnotate?.refreshPosition()
     pageAnnotate?.refreshAutoClear()

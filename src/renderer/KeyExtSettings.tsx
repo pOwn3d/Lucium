@@ -49,7 +49,7 @@ export function SiteList({ title, footnote, hosts, label, onChange, settingKey, 
       )}
       {hosts.map((host) => (
         <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" onClick={() => onChange(hosts.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
+          <button className="link-button remove" onClick={() => onChange(hosts.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
             {t('settings.retirer')}
           </button>
         </Row>
@@ -76,7 +76,7 @@ export function VimKeysSettings({ snapshot, update }: Props) {
   return (
     <>
       <Group
-        title={t('key-ext-settings.navigation-au-clavier-de-type-vim')}
+        title={t('key-ext-settings.section-vim')}
         footnote={
           settings.vimKeys
             ? t('key-ext-settings.les-touches-restent-a-la-page-dans-un-champ')
@@ -119,7 +119,7 @@ export function OmniboxKeywordSettings({ snapshot, update }: Props) {
   const seen = new Set<string>()
   return (
     <Group
-      title={t('key-ext-settings.mots-cles-d-extension-dans-la-barre-de-commandes')}
+      title={t('key-ext-settings.section-mots-cles')}
       footnote={
         settings.omniboxKeywords
           ? t('key-ext-settings.tapez-le-mot-cle-un-espace-et-votre-texte-l')

@@ -686,6 +686,8 @@ export interface DownloadInfo {
   paused?: boolean
   /** An interrupted download (`interrupted`) that the engine can carry on from where it stopped. */
   resumable?: boolean
+  /** An interrupted download that Lucium can ask for once more; false when only its page can (a form, a file made by a worker of the site). */
+  retryable?: boolean
   /** A record on disk can carry this download on even after a restart (setting `downloadResume`); the row's address is then only its host and path. */
   recorded?: boolean
   /** Opened without being kept: the file is in the application's temporary folder and goes when the application quits. */

@@ -43,7 +43,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the sidebar without a tab', () => {
   it('says it in two facts, with the shortcut of the archive', () => {
     const markup = draw(false)
-    expect(markup).toContain('<div class="today-empty"><span>Aucun onglet aujourd’hui.</span><span>⌥⌘A ouvre l’archive.</span></div>')
+    expect(markup).toContain('<div class="today-empty"><span>Aucun onglet aujourd’hui.</span><span>⌥⌘A ouvre l’Archive.</span></div>')
     expect(markup).not.toContain('private-note')
   })
 
@@ -57,7 +57,7 @@ describe('the sidebar without a tab', () => {
     const markup = draw(true)
     expect(markup).toContain('Navigation privée</b>')
     expect(markup).not.toContain('today-empty')
-    expect(markup).not.toContain('ouvre l’archive')
+    expect(markup).not.toContain('ouvre l’Archive')
     expect(markup).not.toContain('today-archives')
   })
 })

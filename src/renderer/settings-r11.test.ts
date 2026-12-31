@@ -13,6 +13,7 @@ import { GuardSettings } from './GuardSettings'
 import { eraseFailureText } from '@shared/history-scope'
 import { PrivacyExtraSettings } from './PrivacyExtraSettings'
 import { PrivacySettings } from './PrivacySettings'
+import { SiteExceptionsSettings } from './SiteExceptionsSettings'
 import { ProxyEditor } from './ProxyEditor'
 import { SYSTEM_PROXY } from '@shared/proxy'
 import { Choice } from './settings-parts'
@@ -108,7 +109,7 @@ describe('Settings › Vie privée et sécurité › Plus de réglages › Scrip
 
 describe('Settings › Vie privée et sécurité › Exceptions par site › Sites sans blocage', () => {
   it('says that these sites also lose the fingerprint protection, which reads the same list', () => {
-    const markup = render({ blockExceptions: ['exemple.org'] })
+    const markup = renderToStaticMarkup(createElement(SiteExceptionsSettings, { snapshot: snapshotWith({ blockExceptions: ['exemple.org'] }), update: () => undefined }))
     expect(markup).toContain('la protection contre l’empreinte numérique est aussi désactivée')
   })
 })
@@ -151,23 +152,21 @@ describe('Settings › Profils › moteur de recherche personnalisé', () => {
 })
 
 describe('the switches that were named only by the text around them', () => {
-  // The text is read as it is: a label may hold brackets (« (signal GPC) »).
+  // The text is read as it is: a label may hold brackets (« (GPC) »).
   const labelOf = (markup: string, text: string): string | undefined => new RegExp(`aria-label="(${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^"]*)"`).exec(markup)?.[1]
 
   it('carry their own label, so that a screen reader says the label and not the label with its whole explanation', () => {
     const blocking = render({ blockAds: true })
     expect(labelOf(blocking, 'Masquer les encarts publicitaires')).toBe('Masquer les encarts publicitaires dans les pages')
     const privacy = renderToStaticMarkup(createElement(PrivacySettings, { snapshot: snapshotWith({}), update: () => undefined }))
-    for (const text of ['Toujours essayer HTTPS d’abord', 'Demander aux sites de ne pas me suivre (signal GPC)', 'Retirer les paramètres de suivi des adresses']) expect(labelOf(privacy, text), text).toBe(text)
+    for (const text of ['Toujours essayer HTTPS d’abord', 'Signal de confidentialité (GPC)', 'Retirer les paramètres de suivi des adresses']) expect(labelOf(privacy, text), text).toBe(text)
   })
 })
 
-describe('the note on the syntax of the filter lists (BlockingSettings.tsx)', () => {
-  it('is one sentence in one element: a row puts its children side by side, and the code in the middle would cut it in three columns', () => {
+describe('the syntax of the filter lists (BlockingSettings.tsx)', () => {
+  it('is told whole in one paragraph behind « i » of the custom lists, its code included', () => {
     const markup = renderToStaticMarkup(createElement(FilterListsSettings, { snapshot: snapshotWith({ blockAds: true }), update: () => undefined }))
-    const note = /<div class="pref-row pref-message">(<span>[^<]*<code>##\+js\(…\)<\/code>[^<]*<\/span>)<\/div>/.exec(markup)?.[1]
-    expect(note).toBeDefined()
-    expect(note!.startsWith('<span>Syntaxe des filtres')).toBe(true)
+    expect(markup).toMatch(/<p>Syntaxe des filtres[^<]*##\+js\(…\)[^<]*<\/p>/)
   })
 })
 

@@ -3,7 +3,7 @@
 // navigates); the licences open the folder of the documentation.
 
 import { useEffect, useState } from 'react'
-import { ABOUT_NAME, ABOUT_ROWS, aboutFootnote, aboutTagline, aboutVersionLabel } from '@shared/about'
+import { ABOUT_NAME, ABOUT_ROWS, aboutFootnote, aboutTagline, aboutVersionLabel, aboutShownDetail } from '@shared/about'
 import { api } from './api'
 import { ARROW_RIGHT, Group, Row } from './settings-parts'
 import './about.css'
@@ -33,9 +33,9 @@ export function AboutSettings() {
         </Row>
         <Row className="about-tagline" label={aboutTagline()} />
         {ABOUT_ROWS.map((row) => (
-          <button key={row.target} type="button" className="pref-row nav-row about-link" aria-label={`${row.label} (${row.detail})`} onClick={() => api().openAbout(row.target)}>
+          <button key={row.target} type="button" className="pref-row nav-row about-link" aria-label={`${row.label} (${aboutShownDetail(row.detail)})`} onClick={() => api().openAbout(row.target)}>
             <span className="pref-label">{row.label}</span>
-            <span className="about-detail">{row.detail}</span>
+            <span className="about-detail">{aboutShownDetail(row.detail)}</span>
             <span className="nav-arrow">{ARROW_RIGHT}</span>
           </button>
         ))}

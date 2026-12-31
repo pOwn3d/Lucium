@@ -126,7 +126,8 @@ struct PageCard: View {
             // A locked space takes no new tab (`SpacesModel.newTab`).
             ChromeButton(icon: .plus, label: "tabs.new", enabled: !model.activeSpaceCovered) { model.newTab() }
         }
-        .frame(height: 44)
+        .frame(minHeight: 44)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var addressField: some View {

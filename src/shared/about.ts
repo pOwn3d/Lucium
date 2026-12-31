@@ -9,7 +9,7 @@ import { updatesByHand } from './platform'
 export const ABOUT_NAME = 'Lucium'
 export const ABOUT_LICENSE = 'GPL-3.0-or-later'
 export const ABOUT_YEAR = 2026
-export const ABOUT_COMPANY = 'ConsilioWeb'
+export const ABOUT_COMPANY = 'ConsilioWEB'
 
 /** The company's site, shown as "consilioweb.fr". */
 export const COMPANY_URL = 'https://consilioweb.fr'
@@ -68,6 +68,9 @@ export const ABOUT_ROWS: readonly AboutRow[] = [
   { target: 'news', get label() { return t('about.nouveautes') }, detail: displayAddress(`${REPOSITORY_URL}/releases/latest`) },
   { target: 'licenses', get label() { return t('about.licences-des-composants') }, detail: LICENSES_DOC }
 ]
+
+/** What a row of « À propos » shows of where it leads: the file of the licences is named for what it holds, not by its path in the repository. */
+export const aboutShownDetail = (detail: string): string => (detail === LICENSES_DOC ? t('about.voir-la-liste') : detail)
 
 const VERSION = /^\d+(?:\.\d+){0,3}(?:[-+][0-9A-Za-z.-]{1,32})?$/
 

@@ -1,14 +1,35 @@
 import { describe, expect, it, vi } from 'vitest'
-import { COMMAND_WIDTH, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type PaletteWindow } from './share-palette-window'
+import { PALETTE_SIZE, SHEET_SIZE, boundsAfter, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type PaletteWindow } from './share-palette-window'
 
 describe('the options of the palette window', () => {
-  it('has no frame, is 280 px wide and the height asked, and stays out of the taskbar', () => {
-    expect(paletteWindowOptions(640)).toMatchObject({ frame: false, width: 280, height: 640, skipTaskbar: true })
-    expect(COMMAND_WIDTH).toBe(280)
+  it('has no frame, takes the size of its form, and stays out of the taskbar', () => {
+    expect(paletteWindowOptions(PALETTE_SIZE)).toMatchObject({ frame: false, width: 280, height: PALETTE_SIZE.height, skipTaskbar: true })
+    expect(paletteWindowOptions(SHEET_SIZE)).toMatchObject({ frame: false, width: 560, height: SHEET_SIZE.height, skipTaskbar: true })
   })
 
   it('cannot be minimized (it would leave no icon to find it by), resized or put in full screen, and is moved by its header', () => {
-    expect(paletteWindowOptions(640)).toMatchObject({ minimizable: false, maximizable: false, resizable: false, fullscreenable: false, movable: true })
+    expect(paletteWindowOptions(PALETTE_SIZE)).toMatchObject({ minimizable: false, maximizable: false, resizable: false, fullscreenable: false, movable: true })
+  })
+})
+
+describe('where the window goes when it changes form', () => {
+  const area = { x: 100, y: 30, width: 1400, height: 800 }
+  const sheet = { width: 560, height: 360 }
+  const palette = { width: 280, height: 640 }
+
+  it('keeps its top and its middle', () => {
+    expect(boundsAfter({ x: 500, y: 100, ...sheet }, palette, area)).toEqual({ x: 640, y: 100, ...palette })
+    expect(boundsAfter({ x: 640, y: 100, ...palette }, sheet, area)).toEqual({ x: 500, y: 100, ...sheet })
+  })
+
+  it('stays whole in the work area: raised from the bottom, brought back from each side', () => {
+    expect(boundsAfter({ x: 500, y: 400, ...sheet }, palette, area)).toMatchObject({ y: 190 })
+    expect(boundsAfter({ x: 100, y: 100, ...palette }, sheet, area)).toMatchObject({ x: 100 })
+    expect(boundsAfter({ x: 1220, y: 100, ...palette }, sheet, area)).toMatchObject({ x: 940 })
+  })
+
+  it('is no taller than the work area', () => {
+    expect(boundsAfter({ x: 500, y: 100, ...sheet }, palette, { ...area, height: 500 })).toMatchObject({ y: 30, height: 500 })
   })
 })
 

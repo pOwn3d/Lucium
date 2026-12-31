@@ -222,7 +222,7 @@ describe('the sheet', () => {
 
   it('keeps the buttons of a fixed place as boxes', () => {
     const boxes = [...sheet().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Ajouter aux favoris', 'Copier l’adresse'])
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Barre latérale (quand elle est masquée)', 'Infos et réglages du site', 'Ajouter aux favoris', 'Copier l’adresse'])
   })
 
   it('moves the chosen button with ⌥↓ and ⌥↑, says where it went, and keeps the focus on it', () => {

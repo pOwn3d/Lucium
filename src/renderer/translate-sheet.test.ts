@@ -6,6 +6,7 @@
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
+import { createInitialState } from '@shared/sidebar'
 import type { TranslateRequest, TranslateView } from '@shared/translate-local'
 import { button, click, mount, settle, type Mounted } from './dom.test-support'
 
@@ -155,5 +156,34 @@ describe('a model that came with the application', () => {
     const own = await panel({ ...VIEW, ready: ['bergamot'], packs: [{ ...pack, folder: 'fr-en' }] })
     await click(own.querySelector(`[aria-label="${t('translate.autre-moteur')}"]`)!)
     expect(own.querySelector('[data-action="remove"]')).not.toBeNull()
+  })
+})
+
+describe('a request that fails', () => {
+  const failing = async (translateLocal: boolean): Promise<HTMLElement> => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    bridge.snapshot = { state: { ...state, settings: { ...state.settings, translateLocal } }, runtime: { tabs: {} } }
+    bridge.translate = async (request) => (asked.push(request as TranslateRequest), null)
+    mounted = mount(createElement(TranslatePanel))
+    await settle()
+    return mounted.container
+  }
+
+  it('says the translation is off, and opens the page of Settings that switches it on', async () => {
+    const opened: unknown[] = []
+    ;(bridge as unknown as { openOverlay: (request: unknown) => void }).openOverlay = (request) => void opened.push(request)
+    const root = await failing(false)
+    expect(root.textContent).toContain(t('translate.desactivee'))
+    await click(button(root, t('translate.ouvrir-les-reglages')))
+    expect(opened).toEqual([{ panel: 'settings', pane: 'tools' }])
+  })
+
+  it('says there was no answer while it is on, and asks again', async () => {
+    const root = await failing(true)
+    expect(root.textContent).toContain(t('translate.unavailable'))
+    expect(root.textContent).not.toContain(t('translate.desactivee'))
+    const before = asked.length
+    await click(button(root, t('templates.reessayer')))
+    expect(asked.length).toBe(before + 1)
   })
 })

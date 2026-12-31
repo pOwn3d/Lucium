@@ -53,23 +53,19 @@ const MANY: Answers = {
 const heads = (root: HTMLElement) => [...root.querySelectorAll('.site-permissions-head')].map((head) => head.querySelector('.site-permissions-name')!.textContent)
 
 describe('the head of « Vie privée et sécurité »', () => {
-  it('has a chip for each section of the page, then the two pages apart', async () => {
+  it('has a chip for each section of the page, and none for a page a section already leads to', async () => {
     const root = await open('#protection')
     const chips = [...root.querySelectorAll('.settings-summary button')].map((chip) => chip.textContent)
     const titles = [...root.querySelectorAll<HTMLElement>('main .pref-section[id] > h3 .pref-title')].filter((title) => !title.closest('.more-settings')).map((title) => title.textContent)
     expect(titles.length).toBeGreaterThan(3)
-    expect(chips).toEqual([...titles, 'Mots de passe', 'Autorisations des sites'])
+    expect(chips).toEqual(titles)
   })
 
-  it('takes the focus to the section of a chip, and opens a page apart', async () => {
+  it('takes the focus to the section of a chip', async () => {
     const root = await open('#protection')
     await click(button(root.querySelector('.settings-summary')!, t('settings.section-reseau')))
     expect(document.activeElement?.tagName).toBe('H3')
     expect(document.activeElement?.textContent).toContain(t('settings.section-reseau'))
-    await click(button(root.querySelector('.settings-summary')!, 'Mots de passe'))
-    expect(location.hash).toBe('#protection/passwords')
-    await settle(() => void window.dispatchEvent(new Event('hashchange')))
-    expect(root.querySelector('#pane-heading')!.textContent).toBe('Mots de passe')
   })
 
   it('has no summary on the other pages', async () => {
@@ -84,6 +80,24 @@ describe('the head of « Vie privée et sécurité »', () => {
     await settle()
     expect(cleared).toHaveLength(1)
     expect(root.querySelector('.settings-toast')!.textContent).toBe(t('settings-profiles.donnees-du-profil-label-effacees', { label: profileLabel((holder.snapshot as { state: SidebarState }).state.settings, cleared[0]!) }))
+  })
+})
+
+describe('the two buttons that clear the data', () => {
+  it('have one name, the head and the row asking the same question, and « Effacer » alone is the one of a period', async () => {
+    const root = await open('#protection')
+    const named = [...root.querySelectorAll<HTMLButtonElement>('main button')].filter((one) => one.textContent === t('settings.effacer-les-donnees'))
+    expect(named.map((one) => one.closest('[data-search]')?.getAttribute('data-search') ?? 'head')).toEqual(['head', 'clearProfileData'])
+    for (const one of named) {
+      await click(one)
+      expect(document.body.textContent).toContain(t('settings-profiles.effacer-les-donnees-de-navigation-2'))
+      await click(button(document.body, t('settings.confirmer-l-effacement')))
+      await settle()
+    }
+    expect(cleared).toHaveLength(2)
+    expect(cleared[0]).toBe(cleared[1])
+    const period = [...root.querySelectorAll('main button')].filter((one) => one.textContent === t('history-days.effacer-periode-bouton'))
+    expect(period.map((one) => one.closest('[data-search]')?.getAttribute('data-search'))).toEqual(['clearHistoryRange'])
   })
 })
 

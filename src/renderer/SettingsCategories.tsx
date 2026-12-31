@@ -28,12 +28,13 @@ import { ExtensionRows } from './ExtensionSettings'
 import { FaviconSettings } from './FaviconSettings'
 import { FeatureSwitch } from './FeaturesSettings'
 import { InterfaceSettings, UpdatesSettings } from './GeneralSettings'
+import { SiteExceptionsSettings } from './SiteExceptionsSettings'
 import { GuardSettings } from './GuardSettings'
 import { HardwareSettings } from './HardwareSettings'
 import { CertificateChoicesSettings } from './CertificateChoicesSettings'
 import { IconLink, IconSettings } from './IconSettings'
 import { VimKeysSettings } from './KeyExtSettings'
-import { AnnotateShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
+import { AnnotateShortcutRow, ShareModeShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
 import { LockSettings } from './LockSettings'
 import { PasswordsSettings } from './PasswordsSettings'
 import { PrivacyDashboard } from './PrivacyDashboard'
@@ -172,8 +173,8 @@ function AppearanceCategory({ snapshot, update }: Omit<CategoryProps, 'goTo'>) {
 }
 
 /**
- * Clavier et souris: the shortcuts valid outside Lucium (⌥⌘N, ⌥⌘M: a shortcut that works in every application is set here), the row of the editor of
- * the shortcuts with ⌃Tab, the mouse gestures and the scroll with the middle button, the swipe of the trackpad, the Vim keys; the editor itself on its
+ * Clavier et souris: the shortcuts valid outside Lucium (⌥⌘N, ⌥⌘M, ⌥⌘P: a shortcut that works in every application is set here), the row of the editor of
+ * the shortcuts with ⌃⇥, the mouse gestures and the scroll with the middle button, the swipe of the trackpad, the Vim keys; the editor itself on its
  * subpage (`#keyboard/shortcuts`; the help of the shortcuts is a feature to add).
  */
 function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
@@ -183,8 +184,9 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
       <Group title={t('settings.section-raccourcis-partout')}>
         <LittleShortcutRow snapshot={snapshot} update={update} />
         <AnnotateShortcutRow snapshot={snapshot} update={update} />
+        <ShareModeShortcutRow snapshot={snapshot} update={update} />
       </Group>
-      <Group title={t('settings.section-raccourcis-clavier')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
+      <Group title={t('settings.section-raccourcis-lucium')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
         <SubpageEntry id="shortcuts" snapshot={snapshot} hint={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} />
         <Check
           settingKey="tabCycleRecent"
@@ -240,6 +242,7 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
       <BlockingSettings snapshot={snapshot} update={update} />
       <PrivacySettings snapshot={snapshot} update={update} />
       <GuardSettings snapshot={snapshot} update={update} />
+      <SiteExceptionsSettings snapshot={snapshot} update={update} />
     </>
   )
 }
@@ -274,7 +277,7 @@ function SitesCategory({ snapshot, update }: PaneProps) {
         </Row>
       </Group>
       {nothing ? (
-        <Group id="permissions" keys={['siteMuted']}>
+        <Group id="permissions" keys={['siteMuted']} title={t('settings.sub-permissions')}>
           <EmptyState icon="shield" title={t('settings.aucune-autorisation-titre')}>
             {t('settings.aucune-autorisation-texte')}
           </EmptyState>
@@ -282,8 +285,9 @@ function SitesCategory({ snapshot, update }: PaneProps) {
       ) : (
         <SitePermissionsList snapshot={snapshot} />
       )}
-      <AutoplaySettings snapshot={snapshot} update={update} />
-      <SiteAutoplayList snapshot={snapshot} formOnly={nothing} />
+      {/* With no site to list, the field that adds one stands under the choice for every site, not in a card of its own. */}
+      <AutoplaySettings snapshot={snapshot} update={update} withForm={nothing} />
+      {!nothing && <SiteAutoplayList snapshot={snapshot} />}
       {!nothing && <SiteMutedList snapshot={snapshot} />}
       <HardwareSettings snapshot={snapshot} update={update} />
       <CertificateChoicesSettings snapshot={snapshot} />
@@ -401,14 +405,14 @@ function ExtensionFolders({ snapshot, update }: PaneProps) {
       {extensionPaths.map((path) => (
         // The main process follows the list (extension-folders.ts): the row going away takes the extension out of every profile at once.
         <Row key={path} label={<code>{path}</code>} hint={t('settings.l-extension-est-aussi-dechargee-tout-de-suite')}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: path })} onClick={() => update({ extensionPaths: extensionPaths.filter((p) => p !== path) })}>
+          <button className="link-button remove" aria-label={t('settings.retirer-name', { name: path })} onClick={() => update({ extensionPaths: extensionPaths.filter((p) => p !== path) })}>
             {t('settings.retirer')}
           </button>
         </Row>
       ))}
       <Row label={t('settings.extension-non-empaquetee-dossier-avec-manifest-json')}>
         <button className="button" onClick={() => void api().loadExtension()}>
-          {t('settings.charger-une-extension')}
+          {t('extpage.charger-l-extension-non-empaquetee')}
         </button>
       </Row>
     </Group>

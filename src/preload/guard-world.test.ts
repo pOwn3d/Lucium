@@ -25,6 +25,7 @@ win.setTimeout = function setTimeout(fn, ms) { win.__timeouts.push([fn, ms]); re
 win.setInterval = function setInterval(fn, ms) { win.__intervals.push([fn, ms]); return win.__intervals.length };
 win.__reply = null;
 win.fetch = function fetch(input) { const address = typeof input === 'string' ? input : input.url; win.__fetched.push(address); return win.__reply ? win.__reply(address) : Promise.resolve({ native: true }) };
+win.Request = class Request { #url; constructor(url) { this.#url = url } get url() { return this.#url } };
 win.Response = class Response { constructor(body, init) { this.body = body; this.init = init } json() { return Promise.resolve(this.body === '' ? { ads: [1], keep: 1 } : JSON.parse(this.body)) } text() { return Promise.resolve(this.body) } };
 win.XMLHttpRequest = class XMLHttpRequest { open(method, url) { this.__url = url } get responseText() { return this.__body } get response() { return this.responseType === 'json' ? JSON.parse(this.__body) : this.__body } };
 win.open = function open(url) { win.__opened.push(url); return { native: true } };
@@ -119,6 +120,9 @@ describe('Global Privacy Control', () => {
 })
 
 describe('the scriptlets', () => {
+  /** The error a script of the page is stopped with: letters and digits drawn each time. The script can catch it, so it must not say which browser stopped it. */
+  const STOPPED = /^[a-z0-9]{1,10}$/
+
   it('set-constant: the property reads as the constant, and the page cannot change it', () => {
     const page = world()
     page.eval(`window.ads = { enabled: true, fn: function () { return 1 } }`)
@@ -140,6 +144,60 @@ describe('the scriptlets', () => {
     expect(page.eval('Array.isArray(emptyOne)')).toBe(true)
   })
 
+  it('set-constant: every rule waiting for the same object applies when the page makes it, however deep the steps they share', () => {
+    const page = world()
+    page.eval('window.ready = { a: 1 }')
+    page.run({
+      scriptlets: [
+        call('set-constant', 'later.a', 'false'),
+        call('set-constant', 'ready.a', 'false'),
+        call('set-constant', 'later.deep.b', 'true'),
+        call('set-constant', 'later.deep.c', 'emptyArr'),
+        call('abort-on-property-read', 'later.d')
+      ]
+    })
+    const read = '({ a: later.a, b: later.deep.b, c: later.deep.c, other: later.deep.other })'
+    page.eval('window.later = { a: 1, d: 1 }')
+    expect(page.eval('later.a')).toBe(false)
+    expect(() => page.eval('later.d')).toThrow(STOPPED)
+    page.eval('later.deep = { b: 1, c: [1], other: 1 }')
+    expect(page.eval(read)).toEqual({ a: false, b: true, c: [], other: 1 })
+    // A second object put in the same place is not left out.
+    page.eval('later = { a: 2, d: 2, deep: { b: 2, c: [2], other: 2 } }')
+    expect(page.eval(read)).toEqual({ a: false, b: true, c: [], other: 2 })
+    expect(() => page.eval('later.d')).toThrow(STOPPED)
+    expect(page.eval('ready.a')).toBe(false)
+    expect(page.logs.warn).toEqual([])
+  })
+
+  it('set-constant: a rule that cannot be applied to the object the page made stops neither the others nor the page', () => {
+    const page = world()
+    page.run({ scriptlets: [call('set-constant', 'later.absent', 'true'), call('set-constant', 'later.flag', 'true')] })
+    page.eval('window.later = Object.preventExtensions({ flag: false })')
+    expect(page.eval('later.flag')).toBe(true)
+    expect(page.eval(`'absent' in later`)).toBe(false)
+    expect(page.logs.warn).toHaveLength(1)
+    expect(page.logs.warn[0]).toContain('absent')
+  })
+
+  it('a step waited for on an object is not shared with the objects that inherit from it', () => {
+    const page = world()
+    page.run({ scriptlets: [call('set-constant', 'base.deep.a', 'true'), call('set-constant', 'child.deep.b', 'true')] })
+    page.eval('window.base = {}; window.child = Object.create(base); child.deep = { a: 1, b: 1 }')
+    expect(page.eval('child.deep')).toEqual({ a: 1, b: true })
+    expect(page.eval('typeof base.deep')).toBe('undefined')
+  })
+
+  it('a rule that waits is not applied twice when the page puts the same object again', () => {
+    const page = world()
+    page.run({ scriptlets: [call('abort-current-script', 'later.deep.value', 'adblock')] })
+    page.eval('window.later = {}; later = later; later = later')
+    page.eval(`__reads = 0; Object.defineProperty(document, 'currentScript', { get() { __reads++; return null } })`)
+    page.eval('later.deep = { value: 1 }')
+    expect(page.eval('later.deep.value')).toBe(1)
+    expect(page.eval('__reads')).toBe(1)
+  })
+
   it('set-constant: understands every constant the grammar allows, and never evaluates the text', () => {
     const values = ['undefined', 'false', 'true', 'null', 'noopFunc', 'trueFunc', 'falseFunc', 'emptyObj', 'emptyArr', 'yes', 'no', "''", '0', '-1', '12345']
     for (const value of values) expect(isConstantValue(value), value).toBe(true)
@@ -148,9 +206,6 @@ describe('the scriptlets', () => {
     const read = values.map((_, i) => page.eval(`(() => { const v = c${i}; return typeof v === 'function' ? 'fn:' + String(v()) : JSON.stringify(v) === undefined ? 'undefined' : JSON.stringify(v) })()`))
     expect(read).toEqual(['undefined', 'false', 'true', 'null', 'fn:undefined', 'fn:true', 'fn:false', '{}', '[]', '"yes"', '"no"', '""', '0', '-1', '12345'])
   })
-
-  /** The error a script of the page is stopped with: letters and digits drawn each time. The script can catch it, so it must not say which browser stopped it. */
-  const STOPPED = /^[a-z0-9]{1,10}$/
 
   it('stops a script with an error whose message is drawn each time and names nothing', () => {
     const page = world()
@@ -251,7 +306,7 @@ describe('the scriptlets', () => {
   // The page's scripts come after the guard: a global they replace must not be what a scriptlet runs when the page calls a wrapped function.
   it('goes on working, unseen, when the page replaces the functions of the language afterwards', async () => {
     const page = world()
-    page.run({ scriptlets: [call('json-prune', 'ads list.[].sponsored *.tracking'), call('no-fetch-if', 'url:/ads/'), call('no-setTimeout-if', 'adblock', '500'), call('set-constant', 'later.flag', 'true')] })
+    page.run({ scriptlets: [call('json-prune', 'ads list.[].sponsored *.tracking'), call('no-fetch-if', 'url:/ads/'), call('no-setTimeout-if', 'adblock', '500'), call('set-constant', 'later.flag', 'true'), call('set-constant', 'later.deep.a', 'true'), call('set-constant', 'later.deep.b', 'true')] })
     page.eval(`
       globalThis.__seen = [];
       const spy = (name, answer) => function () { __seen.push(name); return answer };
@@ -266,6 +321,8 @@ describe('the scriptlets', () => {
       String = function (value) { __seen.push('String'); return NativeString('lie') };
       Number = spy('Number', 7);
       RegExp = spy('RegExp', { test: () => false });
+      WeakMap.prototype.get = spy('WeakMap.get', undefined);
+      WeakMap.prototype.set = spy('WeakMap.set', undefined);
     `)
     const parsed = page.eval<Record<string, unknown>>(`JSON.parse('{"ads":{"x":1},"list":[{"sponsored":1,"title":"a"}],"meta":{"tracking":1,"id":2}}')`)
     expect(parsed).toEqual({ list: [{ title: 'a' }], meta: { id: 2 } })
@@ -276,20 +333,48 @@ describe('the scriptlets', () => {
     expect(page.eval('__timeouts.map(([fn]) => fn.name)')).toEqual(['noopFunc', 'fine'])
     page.eval('later = { flag: false }')
     expect(page.eval('later.flag')).toBe(true)
+    page.eval('later.deep = { a: false, b: false }')
+    expect(page.eval('[later.deep.a, later.deep.b]')).toEqual([true, true])
     // None of the replaced functions was called by the guard: the page learns nothing of what it does.
     expect(page.eval('__seen')).toEqual([])
     expect(page.logs.warn).toEqual([])
   })
 
-  it('the YouTube rules: a player response loses its ad entries, a JSON that is not one is left alone (fictive data, no network)', async () => {
+  // YouTube looks for a blocker by reading answers it wrote itself and comparing them with what it expects: through `JSON.parse`, through a Response it
+  // built, and through a request whose address it disguised as the player's. A rule that changes one of them stops the playback (LUC-1157).
+  describe('the YouTube rules leave alone what the page made to look for a blocker (fictive data, no network)', () => {
+    const BAIT = '{"videoDetails":{"title":"t"},"adPlacements":[{"x":1}],"playerAds":[{"y":1}],"adSlots":[{"z":1}],"playerResponse":{"adPlacements":[1],"playerAds":[1]}}'
+    const guarded = (): World => {
+      const page = world()
+      page.run({ scriptlets: YOUTUBE_SCRIPTLETS.map((c) => ({ id: c.id, args: [...c.args] })) })
+      return page
+    }
+
+    it('JSON.parse of a text that looks like a player answer', () => {
+      expect(guarded().eval(`JSON.parse('${BAIT}')`)).toEqual(JSON.parse(BAIT))
+    })
+
+    it('json() and text() of a Response the page built', async () => {
+      const page = guarded()
+      expect(await page.eval<Promise<unknown>>(`new Response('${BAIT}').json()`)).toEqual(JSON.parse(BAIT))
+      expect(await page.eval<Promise<unknown>>(`new Response('${BAIT}').text()`)).toBe(BAIT)
+    })
+
+    it('a request whose `url` the page redefined: its real address is the one that counts', async () => {
+      const page = guarded()
+      page.eval(`__reply = () => Promise.resolve(new Response('${BAIT}'))`)
+      page.eval(`__disguised = new Request('data:application/json,x'); Object.defineProperty(__disguised, 'url', { get: () => 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false' })`)
+      expect(await page.eval<Promise<unknown>>(`fetch(__disguised).then((r) => r.json())`)).toEqual(JSON.parse(BAIT))
+      // The witness: a real request to the player is still cleaned, given as a Request.
+      expect(await page.eval<Promise<unknown>>(`fetch(new Request('https://www.youtube.com/youtubei/v1/player')).then((r) => r.json())`)).not.toHaveProperty('adPlacements')
+    })
+  })
+
+  it('the YouTube rules empty every ad entry of the first player response, the one the page writes itself', () => {
     const page = world()
     page.run({ scriptlets: YOUTUBE_SCRIPTLETS.map((c) => ({ id: c.id, args: [...c.args] })) })
-    const player = page.eval<Record<string, unknown>>(
-      `JSON.parse('{"videoDetails":{"title":"t"},"adPlacements":[{"x":1}],"playerAds":[{"y":1}],"adSlots":[{"z":1}],"streamingData":{"formats":[]}}')`
-    )
-    expect(player).toEqual({ videoDetails: { title: 't' }, streamingData: { formats: [] } })
-    const otherJson = page.eval<Record<string, unknown>>(`JSON.parse('{"adPlacements":[{"x":1}],"items":[]}')`)
-    expect(otherJson).toEqual({ adPlacements: [{ x: 1 }], items: [] })
+    page.eval(`window.ytInitialPlayerResponse = { videoDetails: { title: 't' }, adPlacements: [{ x: 1 }], playerAds: [{ y: 1 }], adSlots: [{ z: 1 }] }`)
+    expect(page.eval('ytInitialPlayerResponse')).toEqual({ videoDetails: { title: 't' }, adPlacements: [], playerAds: [], adSlots: [] })
   })
 
   describe('prune-response: the answers of the player, through fetch and XHR (fictive answers, no network)', () => {
@@ -316,6 +401,15 @@ describe('the scriptlets', () => {
       answering(page, ADS)
       const value = await page.eval<Promise<unknown>>(`fetch('https://m.youtube.com/youtubei/v1/next').then((r) => r.json())`)
       expect(value).toEqual(PRUNED)
+    })
+
+    it('every host of youtube.com is covered (YouTube Music too), since nothing else removes the entries there', async () => {
+      const page = world()
+      page.run({ scriptlets: rule })
+      answering(page, ADS)
+      for (const host of ['www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'tv.youtube.com', 'youtube.com']) {
+        expect(await page.eval<Promise<unknown>>(`fetch('https://${host}/youtubei/v1/player').then((r) => r.json())`), host).toEqual(PRUNED)
+      }
     })
 
     it('an answer with no ad entry is returned as it was, byte for byte (nothing is re-serialised)', async () => {
@@ -348,7 +442,7 @@ describe('the scriptlets', () => {
       const page = world()
       page.run({ scriptlets: rule })
       answering(page, ADS)
-      for (const address of ['https://news.test/youtubei/v1/player', 'https://www.youtube.com/api/stats/qoe', 'https://evilyoutube.com/watch', 'https://www.youtube.com/watch_fragments']) {
+      for (const address of ['https://news.test/youtubei/v1/player', 'https://youtube.com.evil.test/youtubei/v1/player', 'https://www.youtube.com/api/stats/qoe', 'https://evilyoutube.com/watch', 'https://www.youtube.com/watch_fragments']) {
         expect(await page.eval<Promise<string>>(`fetch('${address}').then((r) => r.text())`), address).toBe(ADS)
       }
     })

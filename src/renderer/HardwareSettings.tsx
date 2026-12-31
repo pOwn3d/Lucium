@@ -74,7 +74,7 @@ export function HardwareSettings({ snapshot, update }: { snapshot: UiSnapshot; u
           {grants.length === 0 && <Row label={<span className="muted">{t('hardware-settings.aucun-appareil-autorise')}</span>} />}
           {grants.map((grant) => (
             <Row key={grant.id} label={<span>{grant.device}</span>} hint={`${grant.kindName} · ${grant.site}`}>
-              <button className="link-button" onClick={() => ask({ kind: 'revoke', id: grant.id })}>
+              <button className="link-button remove" onClick={() => ask({ kind: 'revoke', id: grant.id })}>
                 {t('settings.retirer')}
               </button>
             </Row>

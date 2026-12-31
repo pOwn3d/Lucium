@@ -143,6 +143,8 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
     }
   }, [])
   const summary = processSummary(rows)
+  // Nothing was read yet (or the reading failed): « 0 Mo » would be a figure nobody measured.
+  const measured = rows.length > 0
   // Sleeping tabs hold no process: at the bottom, whatever the column.
   const sorted = sleepingLast(sortProcessRows(filterProcessRows(rows, query), sort.key, sort.direction))
   const byProcess = view === 'processes'
@@ -219,10 +221,10 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
       <div className="task-summary" aria-live="polite">
         <Segmented label={t('taskmanager.vue')} options={VIEWS} value={view} onChange={(next) => setView(next as View)} />
         <span className="lu-tag task-pill">
-          {t('taskmanager.memoire')} <b>{t('taskmanager.mb-mo', { mb: summary.memoryMb })}</b>
+          {t('taskmanager.memoire')} <b>{measured ? t('taskmanager.mb-mo', { mb: summary.memoryMb }) : '—'}</b>
         </span>
         <span className="lu-tag task-pill">
-          {t('taskmanager.processeur')} <b>{formatProcessor(summary.cpu)}</b>
+          {t('taskmanager.processeur')} <b>{measured ? formatProcessor(summary.cpu) : '—'}</b>
         </span>
         <input className="task-filter" type="search" value={query} placeholder={t('taskmanager.filtrer')} aria-label={t('taskmanager.filtrer-les-processus')} onChange={(e) => setQuery(e.target.value)} />
       </div>

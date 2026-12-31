@@ -163,7 +163,7 @@ export function PanelSizeView({ settings, screens }: { settings: Settings; scree
               <div className="pref-control">
                 <span className="panel-screen-choice">{row.percent === null ? t('panel-size.automatique') : t('panel-size.pourcentage', { percent: row.percent })}</span>
                 {row.percent !== null && (
-                  <button type="button" className="link-button" aria-label={t('settings.retirer-name', { name: screenText(row.screen) })} onClick={() => void api().dispatch({ type: 'panel-size/set', screen: infoOf(row.screen), percent: null })}>
+                  <button type="button" className="link-button remove" aria-label={t('settings.retirer-name', { name: screenText(row.screen) })} onClick={() => void api().dispatch({ type: 'panel-size/set', screen: infoOf(row.screen), percent: null })}>
                     {t('settings.retirer')}
                   </button>
                 )}

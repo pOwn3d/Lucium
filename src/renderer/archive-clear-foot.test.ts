@@ -41,7 +41,7 @@ describe('« Vider l’archive… » at the foot of Archive', () => {
   it('is there, red, and empties nothing by itself', async () => {
     const container = panel([entry('a'), entry('b')])
     const clear = foot(container, 'clear')!
-    expect(clear.textContent).toBe('Vider l’archive…')
+    expect(clear.textContent).toBe('Vider l’Archive…')
     expect(clear.className).toContain('text-danger')
     await click(clear)
     expect(holder.dispatched).toEqual([])
@@ -64,5 +64,14 @@ describe('« Vider l’archive… » at the foot of Archive', () => {
     expect(foot(container, 'clear')).toBeNull()
     expect(container.querySelector('[role="alert"]')).toBeNull()
     expect(holder.dispatched).toEqual([])
+  })
+})
+
+describe('the origin chips of Archive', () => {
+  it('are there with pages to sort, and left out while there is none', () => {
+    expect(panel([entry('a')]).querySelector('[role="radiogroup"]')).not.toBeNull()
+    mounted?.unmount()
+    mounted = null
+    expect(panel([]).querySelector('[role="radiogroup"]')).toBeNull()
   })
 })

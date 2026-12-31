@@ -48,7 +48,7 @@ describe('the layer where a zone is chosen for a capture', () => {
     ;(button('Page entière')?.props['onClick'] as () => void)()
     expect(act.captureFullPage).toHaveBeenCalledTimes(1)
     expect(act.captureVisible).not.toHaveBeenCalled()
-    ;(button('Fenêtre visible')?.props['onClick'] as () => void)()
+    ;(button('Partie visible')?.props['onClick'] as () => void)()
     expect(act.captureVisible).toHaveBeenCalledTimes(1)
   })
 

@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import { HINT_BUBBLE, hintBounds,
+import { COLOR_KEYS_LINE, HINT_BUBBLE, POPOVER_SIZES, hintBounds, popoverBounds,
   BAR_DRAG_THRESHOLD,
   BAR_INSET,
   BAR_METRICS,
@@ -248,7 +248,7 @@ describe('the size of the bar', () => {
     expect(barSize('row', none, { width: 500, height: 800 })).toEqual({ width: 460 + 22, height: 2 * 36 + 4 + 14 })
   })
 
-  // Guard: the narrowest window of Lucium is 720 wide: whatever the bar shows, its row is no wider than that window less the insets, and is two lines at most.
+  // Guard: the row is laid out for 720 at the narrowest (MIN_WINDOW_WIDTH): whatever the bar shows, its row is no wider than that less the insets, and is two lines at most.
   it('fits the narrowest window, with every button, whatever it shows', () => {
     const budget = barBudget({ x: 0, y: 0, width: MIN_WINDOW_WIDTH, height: 480 }, AREA)
     expect(budget.width).toBe(MIN_WINDOW_WIDTH - BAR_INSET * 2)
@@ -271,7 +271,7 @@ describe('the size of the bar', () => {
   })
 
   it('stands alone on its line when a group is wider than the room', () => {
-    // 198 for the drawing tools alone, 22 for the frame: a room of 100 cannot hold them, and they are not cut in two (no window is that narrow: 720 is the least).
+    // 198 for the drawing tools alone, 22 for the frame: a room of 100 cannot hold them, and they are not cut in two (no layout is that narrow: MIN_WINDOW_WIDTH is the least).
     const size = barSize('row', none, { width: 100, height: 800 })
     expect(size.width).toBe(198 + 22)
   })
@@ -561,5 +561,16 @@ describe('where the bubble of the first-use hint stands', () => {
     const at = hintBounds(corner, 'column', { x: 1200, y: 700, width: 240, height: 200 }, screen)
     expect(at.x + at.width).toBeLessThanOrEqual(screen.width)
     expect(at.y + at.height).toBeLessThanOrEqual(screen.height)
+  })
+})
+
+describe('the window of a popover', () => {
+  const bar = { x: 312, y: 200, width: 44, height: 400 }
+  const at = (popover: 'colors' | 'shapes', letterKeys?: boolean) => popoverBounds(popover, { x: 20, y: 100 }, bar, 'column', WINDOW, AREA, letterKeys)
+
+  it('leaves out the line of the letter keys when they are off, in the colours only', () => {
+    expect(at('colors')).toMatchObject(POPOVER_SIZES.colors)
+    expect(at('colors', false)).toMatchObject({ width: POPOVER_SIZES.colors.width, height: POPOVER_SIZES.colors.height - COLOR_KEYS_LINE })
+    expect(at('shapes', false)).toMatchObject(POPOVER_SIZES.shapes)
   })
 })

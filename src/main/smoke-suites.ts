@@ -288,6 +288,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-download-mark')).runDownloadMarkSmoke(context)
   },
   {
+    name: 'stuck-worker',
+    chain: true,
+    what: 'The checks of a service worker installed and never activated: another Electron leaves the state on disk, a plain session stays stuck on it, a profile of Lucium activates the worker.',
+    order: 'After the download checks (the files a site makes in its worker are what it breaks): a server, a space and a profile of its own, the space removed afterwards; before the About group is checked.',
+    run: async (context) => (await import('./smoke-stuck-worker')).runStuckWorkerSmoke(context)
+  },
+  {
     name: 'a11y',
     chain: true,
     what: 'The accessibility checks (tree of every surface, Tab order, contrast), the forced dark mode and the look of the window.',

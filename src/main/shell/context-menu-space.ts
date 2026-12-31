@@ -181,7 +181,7 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
         {
           label: t('ctx.supprimer-l-espace'),
           enabled: state.spaces.length > 1,
-          // One rule for every way to delete a space: it goes at once, and « Gérer les espaces » says so for eight seconds with « Annuler ».
+          // One rule for every way to delete a space: it goes at once, and « Gérer les espaces » says so for ten seconds with « Annuler ».
           click: () => browser.openOverlay({ panel: 'spaces', remove: space.id })
         },
         true

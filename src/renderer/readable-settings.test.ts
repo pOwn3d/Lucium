@@ -76,14 +76,14 @@ describe('the readable mode in the settings', () => {
 
   it('shows the list of sites even while the default is Original, empty with a sentence that says where to set one', async () => {
     const { markup } = await appearance({})
-    expect(markup).toContain('Sites avec un contraste de la page à part')
-    expect(markup).toContain('Aucun site n’a de mode à part')
+    expect(markup).toContain('>Sites<')
+    expect(markup).toContain('Aucun site n’a de contraste à part')
   })
 
   it('lists each site with its mode, and no "forced dark" switch or exception list is left', async () => {
     const { markup } = await appearance({ siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'dark', 'jour.example': 'light' } })
     for (const host of ['banque.example', 'nuit.example', 'jour.example']) expect(markup).toContain(`<code>${host}</code>`)
-    expect(markup).not.toContain('Aucun site n’a de mode à part')
+    expect(markup).not.toContain('Aucun site n’a de contraste à part')
     expect(markup).not.toContain('Forcer le mode sombre')
     expect(markup).not.toContain('Sites sans mode sombre forcé')
   })

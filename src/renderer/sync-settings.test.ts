@@ -460,8 +460,38 @@ describe('the subpage', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     installBridge({ sync: vi.fn(async () => Promise.reject(new Error('the channel is gone'))) })
     const page = await openPage('#files/sync')
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe(t('sync.error.internal'))
+    const alert = page.querySelector<HTMLElement>('[role="alert"]')!
+    expect(alert.textContent).toContain(t('sync.error.internal'))
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('[sync]'), expect.anything())
+    // Not a red line alone: the detail is one click away, and the request can be made again.
+    await click(button(alert, 'Voir le détail'))
+    expect(location.hash).toContain('about')
+  })
+
+  it('asks again on « Réessayer », and draws the page once it is answered', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    let broken = true
+    installBridge({ sync: vi.fn(async () => (broken ? Promise.reject(new Error('gone')) : { ok: true, status: OFF })) })
+    const page = await openPage('#files/sync')
+    broken = false
+    await click(button(page.querySelector<HTMLElement>('[role="alert"]')!, 'Réessayer'))
+    await settle()
+    expect(page.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('says « Erreur » on the rows of the page when the state cannot be read, or when an open synchronization hears no iPhone', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    installBridge({ sync: vi.fn(async () => Promise.reject(new Error('gone'))) })
+    const page = await openPage('#files')
+    const state = (id: string) => page.querySelector(`[data-subpage-entry="${id}"]`)!.textContent
+    expect(state('sync')).toContain('Erreur')
+    mounted!.unmount()
+    bridge(() => ({ ...ON, listening: false, devices: [{ id: 'a', name: 'iPhone', platform: 'ios' }] as never }))
+    const deaf = await openPage('#files')
+    expect(deaf.querySelector('[data-subpage-entry="sync"]')!.textContent).toContain('Erreur')
+    mounted!.unmount()
+    bridge(() => OFF)
+    expect((await openPage('#files')).querySelector('[data-subpage-entry="sync"]')!.textContent).toContain('Désactivée')
   })
 })
 
