@@ -46,8 +46,8 @@ export type PageMode = (typeof PAGE_MODES)[number]
 
 /** The brush of the page layer: the same colours and thicknesses as the window share, and the tools above. */
 export type PageBrush = Omit<Brush, 'tool' | 'color'> & { tool: PageTool; color: PageColor }
-/** The colours of the page annotation, in the order of their keys 1 to 6: those of the drawing of a shared window, and black. */
-export const PAGE_COLORS = [...DRAW_COLORS, '#1b1a24'] as const
+/** The colours of the page annotation, in the order of their keys 1 to 6: the same palette as the drawing of a shared window. */
+export const PAGE_COLORS = DRAW_COLORS
 export type PageColor = (typeof PAGE_COLORS)[number]
 /** The shapes of the bar, which share one button and its menu. */
 export const PAGE_SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const satisfies readonly PageTool[]

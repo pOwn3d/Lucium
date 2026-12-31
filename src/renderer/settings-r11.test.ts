@@ -163,12 +163,10 @@ describe('the switches that were named only by the text around them', () => {
   })
 })
 
-describe('the note on the syntax of the filter lists (BlockingSettings.tsx)', () => {
-  it('is one sentence in one element: a row puts its children side by side, and the code in the middle would cut it in three columns', () => {
+describe('the syntax of the filter lists (BlockingSettings.tsx)', () => {
+  it('is told whole in one paragraph behind « i » of the custom lists, its code included', () => {
     const markup = renderToStaticMarkup(createElement(FilterListsSettings, { snapshot: snapshotWith({ blockAds: true }), update: () => undefined }))
-    const note = /<div class="pref-row pref-message">(<span>[^<]*<code>##\+js\(…\)<\/code>[^<]*<\/span>)<\/div>/.exec(markup)?.[1]
-    expect(note).toBeDefined()
-    expect(note!.startsWith('<span>Syntaxe des filtres')).toBe(true)
+    expect(markup).toMatch(/<p>Syntaxe des filtres[^<]*##\+js\(…\)[^<]*<\/p>/)
   })
 })
 

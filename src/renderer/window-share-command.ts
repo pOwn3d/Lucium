@@ -104,7 +104,8 @@ const COLOR_LABEL: Record<DrawColor, () => string> = {
   '#fdd835': () => t('window-share.couleur-jaune'),
   '#43a047': () => t('window-share.couleur-vert'),
   '#1e88e5': () => t('window-share.couleur-bleu'),
-  '#ffffff': () => t('window-share.couleur-blanc')
+  '#ffffff': () => t('window-share.couleur-blanc'),
+  '#1b1a24': () => t('window-share.couleur-noir')
 }
 
 const WIDTH_LABEL: Record<DrawWidth, () => string> = {

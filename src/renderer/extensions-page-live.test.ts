@@ -213,7 +213,7 @@ describe('the page in a tab', () => {
 
   it('goes to the shortcuts and back to the list from its menu, at the addresses chrome://extensions has', async () => {
     const container = await pageAt('/')
-    await settle(() => button(container, t('extpage.menu-principal'))?.click())
+    await settle(() => button(container, t('toolbar.plus-d-actions'))?.click())
     const open = [...container.querySelectorAll('.xp-item')]
     await settle(() => (open.find((item) => item.textContent === t('extpage.raccourcis-clavier')) as HTMLElement).click())
     expect(location.pathname).toBe('/shortcuts')
