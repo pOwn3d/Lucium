@@ -110,7 +110,7 @@ body.overlay .scc-badge.on { background: var(--espace-plein, var(--accent)); col
 body.overlay .scc-setting-text { display: flex; flex-direction: column; min-width: 0; line-height: 17px; }
 body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }
-body.overlay .scc-language { flex: none; margin-left: auto; }
+body.overlay .scc-language, body.overlay .scc-contrast { flex: none; margin-left: auto; }
 /* « Affichage »: every row shows its icon the same way, without the disc; the line under the name says what is on. */
 body.overlay #scc-section-display .scc-badge { background: transparent; color: var(--text-2); }
 

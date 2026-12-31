@@ -19,3 +19,7 @@
 - **Settings › Keyboard and mouse**: ⌥⌘P (drawing or passing clicks, during an annotated share) has its switch, kept from one launch to the next (macOS).
 - **Annotation and sharing**: the current choice has a check mark; “Clear all” answers ⇧⌥⌘⌫ in both; the shared window is no longer named twice.
 - **Texts**: one name for the tab used just before (⌃⇥), the reload buttons, the visible part of a capture and the Chrome Web Store; a single tab that does not answer is said in the singular.
+- **Site info**: the page contrast is picked from a list, and the button has one name, “Site Info and Settings”.
+- **Clear some sites on leaving**: with the switch off, the list and the options that depend on it are greyed and indented.
+- **Security check**: the engine line offers to check for updates.
+- **Texts**: one name for the privacy signal (GPC).

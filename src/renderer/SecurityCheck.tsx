@@ -2,11 +2,12 @@
 // answers to the sites (shared/security-check.ts). Read-only: no line has a switch, and none writes a setting; the line says where to set it, and a line worth
 // a look has « Régler… », which only opens that place.
 
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import { CHECK_AREAS, checkTarget, checksToReview, securityCheck, securityCheckSummary, type CheckArea, type CheckRow, type CheckStatus } from '@shared/security-check'
 import { settingsPath } from '@shared/settings-path'
 import { t, tp, type MessageKey } from '@shared/i18n'
+import { api } from './api'
 import { activeProtectionsText } from '@shared/privacy-dashboard'
 import { FoldPassContext, SearchingContext, SubpageContext } from './settings-context'
 import { Group, Row } from './settings-parts'
@@ -39,7 +40,7 @@ function StatusPill({ status, children }: { status: CheckStatus; children: strin
   )
 }
 
-const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.state.settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform, updatesByStore: snapshot.updatesByStore, cookiesWithoutKeyring: snapshot.cookiesWithoutKeyring })
+const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.state.settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform, updatesByStore: snapshot.updatesByStore, updatesByHand: snapshot.updatesByHand, cookiesWithoutKeyring: snapshot.cookiesWithoutKeyring })
 
 /**
  * The card at the head of « Vie privée et sécurité »: the protections that are on (no figure), how many points are to be read again, and « Relire », which opens the subpage. It is the entry of
@@ -80,6 +81,23 @@ export function FixButton({ line, jump }: { line: CheckRow; jump: (target: NonNu
   )
 }
 
+/** « Rechercher les mises à jour » of the engine line: the same look as the About window, whose answer is a box of the system. */
+export function CheckUpdatesButton() {
+  const [checking, setChecking] = useState(false)
+  const check = () => {
+    setChecking(true)
+    api()
+      .aboutCheckUpdates()
+      .catch((error: unknown) => console.warn('[about] the update check of the security check failed:', error))
+      .finally(() => setChecking(false))
+  }
+  return (
+    <button type="button" className="button" disabled={checking} onClick={check}>
+      {checking ? t('about-window.recherche') : t('about-window.rechercher-les-mises-a-jour')}
+    </button>
+  )
+}
+
 /** The lines of the check as the page draws them, area by area. */
 export function SecurityCheck({ snapshot }: { snapshot: UiSnapshot }) {
   const rows = rowsOf(snapshot)
@@ -94,6 +112,7 @@ export function SecurityCheck({ snapshot }: { snapshot: UiSnapshot }) {
               <Row key={line.id} label={line.text} hint={line.where ? t('security-check.where', { path: settingsPath(line.where) }) : undefined}>
                 <StatusPill status={line.status}>{t(STATUS_WORDS[line.status])}</StatusPill>
                 <FixButton line={line} jump={jump} />
+                {line.action === 'checkUpdates' && <CheckUpdatesButton />}
               </Row>
             ))}
           </Group>

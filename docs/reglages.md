@@ -15,7 +15,7 @@ La carte **« Régler en quelques questions »** pose les questions les plus cou
 Tapez dans le champ en haut de la barre latérale (⌘F, ou la touche /). La recherche lit les réglages tels qu'ils s'affichent, et comprend aussi les mots de tous les jours :
 
 - « mode sombre » trouve « Apparence de Lucium » ;
-- « ne pas me suivre » trouve le signal GPC ;
+- « ne pas me suivre » trouve le signal de confidentialité (GPC) ;
 - « vpn » trouve le proxy, « sauvegarde » les copies automatiques, « mémoire » la mise en veille ;
 - « taille du texte » trouve « Taille de l'interface ».
 

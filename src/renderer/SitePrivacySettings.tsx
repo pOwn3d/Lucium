@@ -28,7 +28,7 @@ function checkSite(input: string, known: readonly string[], normalize: (site: st
   return { host }
 }
 
-export function SiteForm({ label, known, normalize, max, onAdd, children }: { label: string; known: readonly string[]; normalize: (site: string) => string | null; max: number; onAdd: (host: string) => void; children?: ReactNode }) {
+export function SiteForm({ label, known, normalize, max, onAdd, children, disabled, sub }: { /** The list it feeds only counts while the switch above is on: off, the field is greyed, and `sub` indents it under that switch. */ disabled?: boolean; sub?: boolean; label: string; known: readonly string[]; normalize: (site: string) => string | null; max: number; onAdd: (host: string) => void; children?: ReactNode }) {
   const [draft, setDraft] = useState('')
   const verdict = checkSite(draft, known, normalize, max)
   const add = () => {
@@ -38,10 +38,10 @@ export function SiteForm({ label, known, normalize, max, onAdd, children }: { la
   }
   return (
     <>
-      <div className="pref-row pref-form">
-        <input className="field" placeholder={t('settings.exemple-org')} aria-label={label} aria-invalid={verdict !== null && 'error' in verdict} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+      <div className={sub ? `pref-row pref-form pref-sub` : 'pref-row pref-form'}>
+        <input className="field" disabled={disabled} placeholder={t('settings.exemple-org')} aria-label={label} aria-invalid={verdict !== null && 'error' in verdict} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         {children}
-        <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
+        <button className="button" disabled={disabled || !verdict || 'error' in verdict} onClick={add}>
           {t('settings.ajouter')}
         </button>
       </div>
@@ -227,6 +227,8 @@ function ClearAllKeepList({ snapshot, update }: { snapshot: UiSnapshot; update: 
 function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
   const { settings } = snapshot.state
   const hosts = settings.siteDataClearOnClose
+  const off = !settings.siteDataClearOnCloseEnabled
+  const dependent = off ? 'pref-sub pref-off' : 'pref-sub'
   if (snapshot.private) {
     return (
       <Group title={t('site-privacy-settings.effacer-les-donnees-de-ces-sites-a-la-fermeture')}>
@@ -248,18 +250,20 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
         onChange={(siteDataClearOnCloseEnabled) => update({ siteDataClearOnCloseEnabled })}
       />
       {hosts.length === 0 && (
-        <div className="pref-row pref-message" role="status">
+        <div className={`pref-row pref-message ${dependent}`} role="status">
           {t('site-privacy-settings.aucun-site-le-menu-d-un-onglet-et-le')}
         </div>
       )}
       {hosts.map((host) => (
-        <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
+        <Row key={host} className={dependent} label={<code>{host}</code>}>
+          <button className="link-button" disabled={off} aria-label={t('settings.retirer-name', { name: host })} onClick={() => void api().dispatch({ type: 'siteclear/site', site: host, on: false })}>
             {t('settings.retirer')}
           </button>
         </Row>
       ))}
       <SiteForm
+        sub
+        disabled={off}
         label={t('site-privacy-settings.site-a-effacer-a-la-fermeture')}
         known={hosts}
         normalize={(site) => {
@@ -271,6 +275,7 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       />
       <Check
         settingKey="siteDataClearOnQuit"
+        sub
         label={t('site-privacy-settings.aussi-a-la-fermeture-d-lucium')}
         hint={t('site-privacy-settings.les-sites-de-la-liste-sont-aussi-effaces')} more={t('site-privacy-settings.les-sites-de-la-liste-sont-effaces-dans')}
         disabled={!settings.siteDataClearOnCloseEnabled}
@@ -279,6 +284,7 @@ function ClearOnCloseList({ snapshot, update }: { snapshot: UiSnapshot; update: 
       />
       <Check
         settingKey="siteDataClearOnQuitAll"
+        sub
         label={t('site-privacy-settings.tous-les-sites-a-la-fermeture-pas-seulement-ceux-de')}
         hint={t('site-privacy-settings.les-cookies-et-le-stockage-de-tous-les-sites')}
         disabled={!settings.siteDataClearOnCloseEnabled || !settings.siteDataClearOnQuit}
