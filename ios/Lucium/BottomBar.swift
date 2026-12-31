@@ -55,13 +55,18 @@ struct BottomBar: View {
         )
     }
 
-    /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle).
+    /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle). The sidebar that is out covers it, so it is not drawn then and only
+    /// its room is kept: the `accessibilityHidden` of the page behind does not take it out of the accessibility tree.
     @ViewBuilder private var sidebarButton: some View {
         if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
-            barButton(.sidebar, label: model.drawerShown ? "sidebar.hide" : "sidebar.show", enabled: true) {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
+            if model.drawerShown {
+                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+            } else {
+                barButton(.sidebar, label: "sidebar.show", enabled: true) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
+                }
+                .accessibilityIdentifier("bar-sidebar")
             }
-            .accessibilityIdentifier("bar-sidebar")
         }
     }
 
@@ -102,7 +107,9 @@ struct BottomBar: View {
             .foregroundStyle(.fieldHint)
             .accessibilityLabel(Text(model.isLoading ? "bar.stop" : "bar.reload"))
         }
-        .frame(height: 44)
+        // 44 points at least, and as tall as its line at the largest sizes.
+        .frame(minHeight: 44)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
         .contextMenu {
             CopyAddressButton(model: model)
@@ -174,7 +181,13 @@ struct AddressLabel: View {
                 if words { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
             }
             if model.host.isEmpty {
-                Text("bar.address.placeholder").foregroundStyle(.fieldHint)
+                // The whole hint when the pill has the room for it, one word otherwise: never cut in the middle. VoiceOver reads the whole one
+                // (the label of the button).
+                ViewThatFits(in: .horizontal) {
+                    Text("bar.address.placeholder").fixedSize()
+                    Text("bar.address.short").minimumScaleFactor(0.5)
+                }
+                .foregroundStyle(.fieldHint)
             } else {
                 // At the largest sizes the name shrinks to stay whole before it is cut.
                 Text(verbatim: model.host).truncationMode(.head).minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 1)

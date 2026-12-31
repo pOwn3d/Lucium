@@ -30,10 +30,16 @@ struct SpacePastille: View {
     let colors: [Color]
     var size: CGFloat = 36
     var selected = false
+    /// The pastille grows with the text, as far as the other icons of the bars do (`IconView`: 1.5 times).
+    @ScaledMetric(relativeTo: .body) private var factor: CGFloat = 1
 
     var body: some View {
-        Text(space.emoji)
-            .font(.system(size: size * 0.5))
+        let size = size * min(factor, 1.5)
+        // Drawn, not laid out as a text: the emoji is a picture at the size of its circle. As a `Text`, hidden from VoiceOver or not, Apple's
+        // accessibility audit still judged it (clipped text, on the iPad with no element to name it).
+        Canvas { context, canvas in
+            context.draw(Text(verbatim: space.emoji).font(.system(size: size * 0.5)), at: CGPoint(x: canvas.width / 2, y: canvas.height / 2))
+        }
             .frame(width: size, height: size)
             .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
             .overlay { if selected { Circle().strokeBorder(.accentText, lineWidth: Stroke.ring).padding(-3) } }

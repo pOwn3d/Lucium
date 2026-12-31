@@ -32,6 +32,18 @@ final class LargeTextSourceTests: XCTestCase {
         XCTAssertTrue(try part("TabsSheet.swift", from: "private var footer", to: ".background(.bar)").contains("VStackLayout"))
     }
 
+    /// What Apple's audit saw cut or fixed on the first screen (`AccessibilityAuditUITests`).
+    func testTheFirstScreenFollowsTheSizeOfText() throws {
+        let pastille = try part("ProjectIcon.swift", from: "struct SpacePastille", to: "func swatch")
+        XCTAssertTrue(pastille.contains("@ScaledMetric(relativeTo: .body) private var factor"))
+        XCTAssertTrue(pastille.contains("size * min(factor, 1.5)"))
+        let field = try part("StartView.swift", from: "private var searchField", to: "private var favorites")
+        XCTAssertFalse(field.contains(".lineLimit("))
+        let pill = try part("BottomBar.swift", from: "private var addressPill", to: "private func spaceButton")
+        XCTAssertFalse(pill.contains(".frame(height: 44)\n        .background"))
+        XCTAssertTrue(try source("BottomBar.swift").contains(#"Text("bar.address.short")"#))
+    }
+
     func testTheSwitchGoesUnderItsWordsEverywhere() throws {
         XCTAssertTrue(try source("BrowserScreen.swift").contains(".toggleStyle(LargeTextToggleStyle())"))
     }

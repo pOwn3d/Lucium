@@ -110,18 +110,20 @@ struct EdgeDrawerHost<Page: View>: View {
 
     private func finish(translation: Double, velocity: Double) {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
-        let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
-        withAnimation(settle) {
-            drag = nil
-            model.drawerEvent(open ? .pulledOpen : .pushedClosed)
-        }
+        comeToRest(open: EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width))
     }
 
-    private func cancel() {
-        let wasOpen = drag?.wasOpen ?? model.drawerShown
-        withAnimation(settle) {
-            drag = nil
-            model.drawerEvent(wasOpen ? .pulledOpen : .pushedClosed)
+    private func cancel() { comeToRest(open: drag?.wasOpen ?? model.drawerShown) }
+
+    /// The end of a drag, applied one turn of the main actor later, never inside the recognizer's callback. There, SwiftUI draws the views again while the
+    /// model is still announcing the change (`willSet`): they read the old value and are not told a second time, so the sidebar stayed away after a full
+    /// drag, or the bar kept its button under it (seen on the iOS 26.5 simulator, about one drag in two).
+    private func comeToRest(open: Bool) {
+        Task {
+            withAnimation(settle) {
+                drag = nil
+                model.drawerEvent(open ? .pulledOpen : .pushedClosed)
+            }
         }
     }
 
