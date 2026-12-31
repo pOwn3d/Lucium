@@ -616,7 +616,7 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
 
     // ---- the list in Settings: shown, and a real click removes a site ----
     const sw2 = await openSettings('clearonclose')
-    check('close: Settings › Vie privée et sécurité › Effacer certains sites en partant lists the sites', sw2 !== undefined && (await waitFor(async () => (await evaluate<string>(sw2, 'document.body.innerText')).includes(B) && (await evaluate<string>(sw2, 'document.body.innerText')).includes('Effacer les données de ces sites à la fermeture'), 8000)))
+    check('close: Settings › Vie privée et sécurité › Effacer certains sites en partant lists the sites', sw2 !== undefined && (await waitFor(async () => (await evaluate<string>(sw2, 'document.body.innerText')).includes(B) && (await evaluate<string>(sw2, 'document.body.innerText')).includes('Sites à effacer'), 8000)))
     if (sw2) {
       await evaluate(sw2, `document.querySelector('button[aria-label="Retirer ${A}"]')?.scrollIntoView({ block: 'center' })`)
       await sleep(300)

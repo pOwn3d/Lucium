@@ -94,10 +94,10 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
       {!settings.mouseGestures && !settings.vimKeys && (
         <SubpageEmpty id="siteexclusions" icon="globe" title={t('settings.empty-siteexclusions-title')} text={t('settings.empty-siteexclusions-text')}
           action={
-            <>
+            <div className="lu-empty-actions">
               <Button onClick={() => update({ mouseGestures: true })}>{t('settings.empty-gestures-action')}</Button>
               <Button onClick={() => update({ vimKeys: true })}>{t('settings.empty-siteexclusions-vim')}</Button>
-            </>
+            </div>
           } />
       )}
       {settings.mouseGestures && (

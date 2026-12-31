@@ -186,7 +186,7 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
         <AnnotateShortcutRow snapshot={snapshot} update={update} />
         <ShareModeShortcutRow snapshot={snapshot} update={update} />
       </Group>
-      <Group title={t('settings.section-raccourcis-clavier')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
+      <Group title={t('settings.section-raccourcis-lucium')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
         <SubpageEntry id="shortcuts" snapshot={snapshot} hint={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} />
         <Check
           settingKey="tabCycleRecent"
@@ -277,7 +277,7 @@ function SitesCategory({ snapshot, update }: PaneProps) {
         </Row>
       </Group>
       {nothing ? (
-        <Group id="permissions" keys={['siteMuted']}>
+        <Group id="permissions" keys={['siteMuted']} title={t('settings.sub-permissions')}>
           <EmptyState icon="shield" title={t('settings.aucune-autorisation-titre')}>
             {t('settings.aucune-autorisation-texte')}
           </EmptyState>
@@ -285,8 +285,9 @@ function SitesCategory({ snapshot, update }: PaneProps) {
       ) : (
         <SitePermissionsList snapshot={snapshot} />
       )}
-      <AutoplaySettings snapshot={snapshot} update={update} />
-      <SiteAutoplayList snapshot={snapshot} formOnly={nothing} />
+      {/* With no site to list, the field that adds one stands under the choice for every site, not in a card of its own. */}
+      <AutoplaySettings snapshot={snapshot} update={update} withForm={nothing} />
+      {!nothing && <SiteAutoplayList snapshot={snapshot} />}
       {!nothing && <SiteMutedList snapshot={snapshot} />}
       <HardwareSettings snapshot={snapshot} update={update} />
       <CertificateChoicesSettings snapshot={snapshot} />

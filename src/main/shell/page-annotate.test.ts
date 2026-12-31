@@ -2190,6 +2190,14 @@ describe('the position of the bar', () => {
       expect(popover('colors')!.options).not.toHaveProperty('focusable')
     })
 
+    it('opens the colours without the room of the letter keys when they are off', async () => {
+      annotate.dispose()
+      annotate = new PageAnnotate({ ...deps, letterKeys: () => false })
+      await startBar()
+      await ask(colors)
+      expect(popover('colors')!.options).toMatchObject(popoverBounds('colors', colors, barNow(), 'column', WINDOW, AREA, false))
+    })
+
     it('takes a brush and an edit from its own window, and closes on request, giving the focus back to the bar', async () => {
       await startBar()
       await ask(colors)

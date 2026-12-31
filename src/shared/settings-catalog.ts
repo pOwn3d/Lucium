@@ -516,7 +516,7 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   icon: 'settings.icone-de-l-application',
   about: 'about-settings.a-propos',
   status: 'engine-status.etat-d-lucium',
-  engine: 'settings-profiles.moteur-de-recherche',
+  engine: 'settings.section-recherche',
   links: 'little-arc-settings.mini-fenetre',
   shortcuts: 'cmd.modifier-les-raccourcis-clavier',
   permissions: 'settings.autorisations-memorisees',

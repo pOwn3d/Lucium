@@ -479,9 +479,9 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   it('sends a group that waits whole to the fold, with its title and its rows; a group of no setting stays at the top', () => {
     const fold = settled('protection', {}, 'more')
     // The title may be followed by the « i » button of its group (SPEC § 8.3), so it is read up to its span.
-    expect(fold).toContain('<span class="pref-title">Mode de blocage</span>')
-    expect(fold.split('<span class="pref-title">Mode de blocage</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
-    expect(settled('protection', {}, 'page')).not.toContain('Mode de blocage')
+    expect(fold).toContain('<span class="pref-title">Blocage des requêtes</span>')
+    expect(fold.split('<span class="pref-title">Blocage des requêtes</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
+    expect(settled('protection', {}, 'page')).not.toContain('Blocage des requêtes')
     // A group that informs, placed outright in the fold, goes there whole with no count: it holds no setting.
     expect(settled('about', {}, 'more')).toContain('<h3><span class="pref-title">État de Lucium</span></h3>')
     // The filter lists are on their subpage, whole (its head names them: the group has no title of its own there); the page says them by the row that
@@ -493,7 +493,7 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
     // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
-    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
+    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Recherche'))
     expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
     for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
   })
@@ -576,7 +576,7 @@ describe('the subpages (shared/settings-subpages.ts)', () => {
   it('puts the editor of the shortcuts on its subpage, and ⌃Tab with the row that opens it at the top of Clavier et souris', () => {
     const top = settled('keyboard', {}, 'page')
     expect(top).not.toContain('class="shortcuts-layout"')
-    const section = top.split('<span class="pref-title">Raccourcis clavier</span>')[1]!.split('</section>')[0]!
+    const section = top.split('<span class="pref-title">Raccourcis dans Lucium</span>')[1]!.split('</section>')[0]!
     expect(section).toContain('data-subpage-entry="shortcuts"')
     expect(section).toContain('data-setting="tabCycleRecent"')
     expect(section.indexOf('data-subpage-entry="shortcuts"')).toBeLessThan(section.indexOf('data-setting="tabCycleRecent"'))

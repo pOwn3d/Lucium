@@ -317,6 +317,15 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           {t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
         </button>
       </InputTabs>
+      {/* The default shortcuts that take a key macOS gives to another command, said before the list, which is long (and under ⌃Tab, on the page). It says nothing elsewhere: the keys of that sentence are the ones of macOS. */}
+      {platform === 'darwin' && (
+        <>
+          <p className="pref-note">{t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')}</p>
+          <div className="pref-note pref-note-more">
+            <MoreText more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })} />
+          </div>
+        </>
+      )}
       {/* Before the long list: one click for a person whose hands know the keys of another browser. Its outcome is said here, where the click was. */}
       <div className="shortcuts-aside shortcuts-preset">
         <h2>{t('settings-shortcuts.comme-les-autres')}</h2>
@@ -407,15 +416,6 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           </div>
         </div>
       </div>
-      {/* The default shortcuts that take a key macOS gives to another command, said where the shortcuts are (and under ⌃Tab, on the page). It says nothing elsewhere: the keys of that sentence are the ones of macOS. */}
-      {platform === 'darwin' && (
-        <>
-          <p className="pref-note">{t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')}</p>
-          <div className="pref-note pref-note-more">
-            <MoreText more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })} />
-          </div>
-        </>
-      )}
     </>
   )
 }

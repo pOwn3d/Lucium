@@ -121,7 +121,7 @@ export function SearchSettings({ snapshot, update }: PaneProps) {
   return (
     <>
       {/* The page also holds the size, the shape and the width of the command bar (CommandBarSettings, below): the card draws the bar as they set it. */}
-      <Group id="engine" title={t('settings-profiles.moteur-de-recherche')}>
+      <Group id="engine" title={t('settings.section-recherche')}>
         <EngineRows snapshot={snapshot} update={update} profileId={activeProfileId(snapshot.state)} place="category" />
         <PrivateEngineRow settings={settings} update={update} />
       </Group>
