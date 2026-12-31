@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-29",
-  "url": "https://chromium.googlesource.com/chromium/src/+/05aba600759debabd379c735ace0ba70a2b5bfdc/net/http/transport_security_state_static.json",
-  "commit": "05aba600759debabd379c735ace0ba70a2b5bfdc",
+  "builtAt": "2026-12-31",
+  "url": "https://chromium.googlesource.com/chromium/src/+/deaa5134f9a72678c4568d4790e23afe78ce0b09/net/http/transport_security_state_static.json",
+  "commit": "deaa5134f9a72678c4568d4790e23afe78ce0b09",
   "licence": "BSD-3-Clause",
   "sourceSha256": "c4253b92e85ef5779d08a1cc76f265efeb66060e1fe1cced690de13a139a12db",
   "names": 98069,
