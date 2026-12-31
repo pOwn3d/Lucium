@@ -31,4 +31,11 @@ describe('the YouTube rules apply to youtube.com and nothing else', () => {
     expect(YOUTUBE_COSMETIC_CSS).toContain('ytd-ad-slot-renderer')
     expect(YOUTUBE_COSMETIC_CSS).toMatch(/\{ display: none !important; \}$/)
   })
+
+  it('hides no block by its id alone: YouTube adds an empty `#player-ads` to the page and stops the playback when it is hidden', () => {
+    const selectors = YOUTUBE_COSMETIC_CSS.replace(/\{.*$/s, '').split(',').map((one) => one.trim())
+    expect(selectors.length).toBeGreaterThan(5)
+    expect(selectors.filter((one) => one.startsWith('#'))).toEqual([])
+    expect(YOUTUBE_COSMETIC_CSS).not.toContain('player-ads')
+  })
 })

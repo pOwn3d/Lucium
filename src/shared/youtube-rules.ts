@@ -29,21 +29,22 @@ export function isYouTubeAdRequest(url: string): boolean {
 }
 
 /**
- * The address of the answers that carry the player's data on youtube.com: the player request, the "next" request (the list beside the video)
- * and the watch page's own request, which answers JSON when the page asks for it (`pbj=1`, an array of responses). An HTML answer is not JSON:
- * the scriptlet leaves it as it is.
+ * The address of the answers that carry the player's data on youtube.com and its subdomains (YouTube Music included): the player request, the
+ * "next" request (the list beside the video) and the watch page's own request, which answers JSON when the page asks for it (`pbj=1`, an array
+ * of responses). An HTML answer is not JSON: the scriptlet leaves it as it is.
  */
-const YOUTUBE_PLAYER_ANSWERS = '/^https:\\/\\/(www\\.youtube\\.com|m\\.youtube\\.com|youtube\\.com)\\/(youtubei\\/v1\\/(player|next)|watch)(\\?|$)/'
+const YOUTUBE_PLAYER_ANSWERS = '/^https:\\/\\/([a-z]{1,9}\\.youtube\\.com|youtube\\.com)\\/(youtubei\\/v1\\/(player|next)|watch)(\\?|$)/'
 
 /**
- * The scriptlets of a YouTube page. `json-prune` removes the ad entries from the JSON the page reads (`JSON.parse`, `Response.json()`), and only
- * from a player response (the one with `videoDetails`). `set-constant` empties the same entries of the first player response, which the page
- * writes inline: when the page declares it as a plain variable the constant is not applied and nothing else changes. `prune-response` removes
- * the same ad entries from the answers the page reads through `fetch` (`text()`, `json()`) and `XMLHttpRequest` (`response`, `responseText`),
- * and only from the answers whose address is one of the player's above: the address is the whole rule, it names youtube.com.
+ * The scriptlets of a YouTube page. `set-constant` empties the ad entries of the first player response, which the page writes inline: when the
+ * page declares it as a plain variable the constant is not applied and nothing else changes. `prune-response` removes the same entries from the
+ * answers the page reads through `fetch` (`text()`, `json()`) and `XMLHttpRequest` (`response`, `responseText`), and only from the answers whose
+ * address is one of the player's above: the address is the whole rule, it names youtube.com.
+ *
+ * No `json-prune` here: it changes what `JSON.parse` and `Response.json()` give for any text that looks like a player response, and YouTube parses
+ * such a text of its own to look for a blocker. When the entries are missing it stops the playback (LUC-1157).
  */
 export const YOUTUBE_SCRIPTLETS: readonly ScriptletCall[] = [
-  { id: 'json-prune', args: ['playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots', 'videoDetails'] },
   { id: 'set-constant', args: ['ytInitialPlayerResponse.adPlacements', 'emptyArr'] },
   { id: 'set-constant', args: ['ytInitialPlayerResponse.playerAds', 'emptyArr'] },
   { id: 'set-constant', args: ['ytInitialPlayerResponse.adSlots', 'emptyArr'] },
@@ -53,7 +54,11 @@ export const YOUTUBE_SCRIPTLETS: readonly ScriptletCall[] = [
   }
 ]
 
-/** Blocks that carry advertising on the home page, in the results and in the player. Hidden only with the cosmetic switch. */
+/**
+ * Blocks that carry advertising on the home page, in the results and in the player. Hidden only with the cosmetic switch.
+ * Never an id alone: YouTube adds an empty `<div id="player-ads">` to the page, and stops the playback when it finds it hidden (LUC-1157). The
+ * elements that hold the advertising have tag names of their own, which that `div` does not have.
+ */
 const YOUTUBE_AD_SELECTORS = [
   'ytd-ad-slot-renderer',
   'ytd-in-feed-ad-layout-renderer',
@@ -63,8 +68,8 @@ const YOUTUBE_AD_SELECTORS = [
   'ytd-banner-promo-renderer',
   'ytd-statement-banner-renderer',
   'ytd-video-masthead-ad-v3-renderer',
-  '#player-ads',
-  '#masthead-ad',
+  'ytd-player-legacy-desktop-watch-ads-renderer',
+  'ytd-rich-grid-renderer > #masthead-ad',
   '.ytp-ad-module',
   '.ytp-ad-overlay-container'
 ]

@@ -378,10 +378,14 @@
 					lastOut = out;
 					return out;
 				};
+				// The address of a Request is read with the browser's own getter: a page can redefine `url` on the object to pass any request off as the
+				// player's, and see by its answer that a guard is there.
+				const NativeRequest = w.Request;
+				const requestUrl = w.Request && w.Request.prototype ? describe(w.Request.prototype, "url")?.get : undefined;
 				/** The absolute address of a request (`fetch` takes a string, a URL or a Request; XHR takes a string that may be relative to the page). */
 				const absolute = (input) => {
 					try {
-						const raw = typeof input === "string" ? input : isObjectLike(input) && typeof input.url === "string" ? input.url : String_(input);
+						const raw = requestUrl && input instanceof NativeRequest ? apply(requestUrl, input, []) : String_(input);
 						return new w.URL(raw, w.location.href).href;
 					} catch (error) {
 						// An address that cannot be read is not one the rule is about: the request goes on as it is.

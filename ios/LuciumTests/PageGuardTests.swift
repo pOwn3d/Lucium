@@ -233,7 +233,7 @@ final class PageGuardTests: XCTestCase {
         let guardInBundle = try XCTUnwrap(PageGuard.load(), "guard-runtime.js is missing from the application: run scripts/ios-guard.mjs")
         let rules = try XCTUnwrap(guardInBundle.rules, "guard-rules.json is missing from the application")
         XCTAssertFalse(rules.youtube.scriptlets.isEmpty)
-        XCTAssertTrue(rules.youtube.scriptlets.map(\.id).contains("json-prune"))
+        XCTAssertTrue(rules.youtube.scriptlets.map(\.id).contains("prune-response"))
         // A list of an older copy goes when the current one is compiled.
         _ = try await ContentBlocker.compile("[{\"trigger\":{\"url-filter\":\"^x\"},\"action\":{\"type\":\"block\"}}]", identifier: "\(GuardRules.identifierPrefix)stale", in: store)
         let list = try await guardInBundle.compileNetworkRules(in: store)
