@@ -7118,7 +7118,7 @@ export const fr = {
   'first-launch.etape-1-titre': 'Reprendre vos signets et votre historique ?',
   'first-launch.etape-i-sur-n': 'Étape {i} sur {n}',
   'first-launch.etape-3-blocker-aide': 'Les listes se téléchargent une fois.',
-  'first-launch.etape-3-bannieres-aide': 'Masque aussi celles qui restent.',
+  'first-launch.etape-3-bannieres-aide': 'Masque aussi ceux qui restent.',
   'first-launch.etape-1-intro': 'Lucium les lit sur ce Mac ; rien n’est envoyé.',
   'first-launch.etape-1-intro.hors-mac': 'Lucium les lit sur cet ordinateur ; rien n’est envoyé.',
   'first-launch.etape-2-titre': 'Votre apparence',

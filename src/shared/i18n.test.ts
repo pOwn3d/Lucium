@@ -210,6 +210,11 @@ describe('the catalogues', () => {
     expect(said.sort()).toEqual(other.sort())
   })
 
+  it('agree in the masculine with « bandeau » where a pronoun stands for the cookie banners', () => {
+    expect(fr['blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode']).toContain('; pour eux, le mode')
+    expect(fr['first-launch.etape-3-bannieres-aide']).toBe('Masque aussi ceux qui restent.')
+  })
+
   it('lean on no space of their own: a text starts and ends with a character, except the known joints the code puts between two texts', () => {
     // A joint (« ; » between the items of a list, a bracket added after a sentence) carries its space; a sentence does not, or it is the
     // code that reads it which decides how two sentences are spaced. No new text joins this list: the code spaces what it assembles.
