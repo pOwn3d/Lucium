@@ -4,7 +4,7 @@
 // Nothing is sent anywhere, no account: a link is a word the main process turns into a tab (or the folder of the licences).
 
 import { useEffect, useState } from 'react'
-import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutShowsCheckNote, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState } from '@shared/about'
+import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutShowsCheckNote, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState, aboutShownDetail } from '@shared/about'
 import { t } from '@shared/i18n'
 import { api } from './api'
 // The logo, in its default version (the icon of the application): Vite gives the file of resources/app-icons its address.
@@ -24,7 +24,7 @@ const LINKS: ReadonlyArray<{ target: AboutTarget; icon: string }> = [
   { target: 'licenses', icon: 'document' }
 ]
 const rowOf = (target: AboutTarget) => ABOUT_ROWS.find((row) => row.target === target)!
-const nameOf = (target: AboutTarget) => `${rowOf(target).label} (${rowOf(target).detail})`
+const nameOf = (target: AboutTarget) => `${rowOf(target).label} (${aboutShownDetail(rowOf(target).detail)})`
 
 export function AboutWindow() {
   // null while the main process answers; '' when it gave no version (the label then says "Version inconnue").

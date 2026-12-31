@@ -124,7 +124,7 @@ describe('the menu bar of MENUS.md § 3', () => {
   it('names the history of the person in Historique, back and forward first', () => {
     const history = entries(menu(stateWith(), 'Historique'))
     expect(history.slice(0, 2)).toEqual(['Page précédente', 'Page suivante'])
-    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Tout effacer…', 'Nouvelle identité…']))
+    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’Archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’Archive', 'Effacer l’historique de navigation…', 'Tout effacer…', 'Nouvelle identité…']))
   })
 
   it('gathers the site, its data and the tools at the end of Page', () => {

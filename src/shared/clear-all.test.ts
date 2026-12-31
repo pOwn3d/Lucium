@@ -95,7 +95,7 @@ describe('the confirmation', () => {
     for (const kind of ['everything', 'identity'] as const) {
       const { detail } = clearAllPrompt(single, 'default', kind)
       expect(detail).toContain('illisibles')
-      expect(detail).toContain('L’archive des onglets fermés est effacée')
+      expect(detail).toContain('L’Archive des onglets fermés est effacée')
       expect(detail).toContain('ces copies ne pourront plus les restaurer')
     }
   })

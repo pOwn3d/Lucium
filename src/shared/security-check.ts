@@ -98,7 +98,7 @@ function allowedLines(facts: SecurityFacts): CheckRow[] {
 function protectionLevelLine(settings: Settings): CheckRow {
   const chosen = presetOf(PRESETS.protection, settings)
   const label = PRESETS.protection.options.find((option) => option.id === chosen)?.label ?? 'settings.personnalise'
-  return { id: 'prot-level', area: 'protection', status: 'info', text: t('security-check.prot-level', { level: t(label) }), where: 'protection' }
+  return { id: 'prot-level', area: 'protection', status: chosen === 'renforcee' || chosen === 'stricte' ? 'good' : 'info', text: t('security-check.prot-level', { level: t(label) }), where: 'protection' }
 }
 
 /** A line that is in order when a setting is on, and worth a look when it is off. */

@@ -30,7 +30,7 @@ interface PaneProps {
 
 /**
  * "Air Traffic Control": which space a site opens in when a link comes from another app. The rules, each with « Retirer », and the form that adds one:
- * on the subpage « Diriger les liens de certains sites vers un espace » (it was a box over the window before).
+ * on the subpage « Diriger les liens venus d’autres applications vers un espace » (it was a box over the window before).
  */
 export function LinkRoutes({ snapshot, update }: PaneProps) {
   const { settings, spaces } = snapshot.state

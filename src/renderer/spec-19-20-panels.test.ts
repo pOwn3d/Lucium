@@ -66,9 +66,9 @@ describe('the empty states (SPEC § 19.2)', () => {
     expect(panels).toContain(`<EmptyState icon="download" title={t('empty.downloads.title')}>`)
     expect(panels).not.toMatch(/<EmptyState icon="download" title=\{t\('sidebar\.telechargements'\)\}/)
   })
-  it('say « Aucun fichier » in the library and « Rien à lire plus tard » in the reading list', () => {
+  it('say « Aucun fichier » in the library and « Aucune page à lire plus tard » in the reading list', () => {
     expect(t('file-library.aucun-fichier')).toBe('Aucun fichier')
-    expect(t('read-later.rien-a-lire-plus-tard')).toBe('Rien à lire plus tard')
+    expect(t('read-later.rien-a-lire-plus-tard')).toBe('Aucune page à lire plus tard')
   })
 })
 

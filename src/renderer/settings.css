@@ -368,8 +368,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-new { margin-left: 6px; }
 /* « Nouveau » is outlined: « Modifié » is the filled one. */
 .settings-window .pref-new .lu-tag { background: transparent; box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte-2); }
-.pref-keys { display: inline-flex; gap: 3px; }
-.pref-keys kbd { min-width: 22px; padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--text-2); font: inherit; font-size: var(--t-s); text-align: center; }
+/* One pill for the whole shortcut, as the other places that show one. */
+.pref-keys { display: inline-flex; gap: 3px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px; }
+.pref-keys kbd { color: var(--text-2); font: inherit; font-size: var(--t-s); text-align: center; }
+/* A row that says « Modifié » keeps it beside its title: the control wraps under before the tag does. */
+.pref-row > .pref-label:has(.pref-changed):has(~ .pref-control) { flex-basis: 280px; }
 .keyword-chip { margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: var(--tile); }
 .features-others { margin: var(--sp-4, 16px) 0 var(--sp-2); font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
 /* Folded sections that follow one another are the rows of one card. */
@@ -567,7 +570,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pane-links .links-text + .pref-section { margin-top: 25px; }
 .pane-links .pref-section.routing { margin-top: 25px; }
 .pane-links .routing .pref-row { min-height: 42px; }
-.pref-hint.italic, .pane-links .pref-hint { font-style: italic; color: var(--text-3); }
 
 /* ---- Verrouillage and the sealed export: a row of phrase fields and their buttons wraps under its label rather than overflowing the card ---- */
 .pref-row.lock-form { flex-wrap: wrap; row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }

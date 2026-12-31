@@ -61,7 +61,7 @@ function entry(front: ReturnType<typeof windowWith>, main = windowWith('main', 5
     restartWithoutExtensions: () => {}
   })
   const flat = (items: Item[]): Item[] => items.flatMap((item) => (item.submenu ? flat(item.submenu) : [item]))
-  return flat(seen.menu as Item[]).find((item) => item.label === 'Vider l’archive')!
+  return flat(seen.menu as Item[]).find((item) => item.label === 'Vider l’Archive')!
 }
 
 beforeEach(() => {
@@ -69,7 +69,7 @@ beforeEach(() => {
   seen.answer = 0
 })
 
-describe('Page › Vider l’archive', () => {
+describe('Page › Vider l’Archive', () => {
   it('is greyed out in a private window, even with an archive', () => {
     expect(entry(windowWith('private', 2)).enabled).toBe(false)
   })

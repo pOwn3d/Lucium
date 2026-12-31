@@ -512,7 +512,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
                 <span className="lp-title">{space.name}</span>
                 <span className="lp-sub sm-sub">
                   {space.current && <span className="sm-chip current">{t('space-manage.actuel')}</span>}
-                  <span className="sm-chip">{space.profile}</span>
+                  {space.profile !== '' && <span className="sm-chip">{space.profile}</span>}
                   {tp('space-manage.onglets', space.tabs)}
                 </span>
               </span>
@@ -567,7 +567,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
                 <span className="lp-text">
                   <span className="lp-title">{space.name}</span>
                   <span className="lp-sub sm-sub">
-                    <span className="sm-chip">{space.profile}</span>
+                    {space.profile !== '' && <span className="sm-chip">{space.profile}</span>}
                     {tp('space-manage.onglets', space.tabs)}
                   </span>
                 </span>

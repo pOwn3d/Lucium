@@ -3,7 +3,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { ABOUT_ROWS } from '@shared/about'
+import { ABOUT_ROWS, aboutShownDetail } from '@shared/about'
 import { setLanguage } from '@shared/i18n'
 
 vi.mock('./api', () => ({ api: () => ({ aboutVersion: () => new Promise(() => undefined), aboutEngine: () => new Promise(() => undefined), aboutUpdateState: () => new Promise(() => undefined) }) }))
@@ -23,7 +23,7 @@ describe('the About window', () => {
     expect(html).toContain('Rien n’est envoyé à ConsilioWEB')
     expect(html).toContain('Fourni sans aucune garantie (GPL-3.0, sections 15 et 16).')
     expect(html).toContain('© 2026 les contributeurs de Lucium — un projet de ConsilioWEB')
-    for (const row of ABOUT_ROWS) expect(html).toContain(`aria-label="${row.label} (${row.detail})"`)
+    for (const row of ABOUT_ROWS) expect(html).toContain(`aria-label="${row.label} (${aboutShownDetail(row.detail)})"`)
     // Nothing to copy before the main process has answered.
     expect(html).toMatch(/<button type="button" class="lu lu-btn secondary" aria-disabled="true" data-action="copy"/)
   })

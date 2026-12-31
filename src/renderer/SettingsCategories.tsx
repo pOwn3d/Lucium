@@ -411,7 +411,7 @@ function ExtensionFolders({ snapshot, update }: PaneProps) {
       ))}
       <Row label={t('settings.extension-non-empaquetee-dossier-avec-manifest-json')}>
         <button className="button" onClick={() => void api().loadExtension()}>
-          {t('settings.charger-une-extension')}
+          {t('extpage.charger-l-extension-non-empaquetee')}
         </button>
       </Row>
     </Group>

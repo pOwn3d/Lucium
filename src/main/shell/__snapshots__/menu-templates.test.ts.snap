@@ -1061,14 +1061,14 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
-  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
+  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’Archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=false label="Vider l’archive" click
+  - accelerator=undefined enabled=false label="Vider l’Archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
   - accelerator=undefined enabled=true label="Tout effacer…" click
   - accelerator=undefined enabled=true label="Nouvelle identité…" click
@@ -1409,14 +1409,14 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click(brings back)
-  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click(brings back)
+  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’Archive…" click(brings back)
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click(brings back)
   - enabled=true label="Fichiers" click(brings back)
   - accelerator=undefined enabled=true label="Liste de lecture…" click(brings back)
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=true label="Vider l’archive" click(brings back)
+  - accelerator=undefined enabled=true label="Vider l’Archive" click(brings back)
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click(brings back)
   - accelerator=undefined enabled=true label="Tout effacer…" click(brings back)
   - accelerator=undefined enabled=true label="Nouvelle identité…" click(brings back)
@@ -1755,14 +1755,14 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=false label="Afficher l’historique" click
-  - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’archive…" click
+  - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’Archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=false label="Fichiers" click
   - accelerator=undefined enabled=false label="Liste de lecture…" click
   - enabled=false label="Rappels d’onglets" visible=false
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=false label="Vider l’archive" click
+  - accelerator=undefined enabled=false label="Vider l’Archive" click
   - accelerator=undefined enabled=false label="Effacer l’historique de navigation…" click
   - accelerator=undefined enabled=false label="Tout effacer…" click
   - accelerator=undefined enabled=false label="Nouvelle identité…" click
@@ -2115,14 +2115,14 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
-  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
+  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’Archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=true label="Vider l’archive" click
+  - accelerator=undefined enabled=true label="Vider l’Archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
   - accelerator=undefined enabled=true label="Tout effacer…" click
   - accelerator=undefined enabled=true label="Nouvelle identité…" click
@@ -2475,14 +2475,14 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
-  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
+  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’Archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=true label="Vider l’archive" click
+  - accelerator=undefined enabled=true label="Vider l’Archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
   - accelerator=undefined enabled=true label="Tout effacer…" click
   - accelerator=undefined enabled=true label="Nouvelle identité…" click
@@ -2815,14 +2815,14 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="Ctrl+CmdOrCtrl+Right" enabled=false label="Page suivante" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
-  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
+  - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’Archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=true label="Vider l’archive" click
+  - accelerator=undefined enabled=true label="Vider l’Archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
   - accelerator=undefined enabled=true label="Tout effacer…" click
   - accelerator=undefined enabled=true label="Nouvelle identité…" click

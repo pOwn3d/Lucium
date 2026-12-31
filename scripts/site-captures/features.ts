@@ -103,7 +103,7 @@ export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<strin
   awake: { fr: 'Sites gardés éveillés', en: 'Sites kept awake' },
   containers: { fr: 'Vos conteneurs', en: 'Your containers' },
   sitesearches: { fr: 'Recherches par mot-clé', en: 'Keyword searches' },
-  linkroutes: { fr: 'Diriger les liens de certains sites vers un espace', en: 'Send links from certain sites to a Space' },
+  linkroutes: { fr: 'Diriger les liens venus d’autres applications vers un espace', en: 'Send links from other applications to a Space' },
   exceptions: { fr: 'Exceptions par site', en: 'Exceptions by site' },
   clearonclose: { fr: 'Effacer certains sites en partant', en: 'Clear some sites when you leave' },
   permissions: { fr: 'Autorisations des sites', en: 'Site permissions' },
@@ -384,7 +384,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   )),
   // The demonstration has the protection « Renforcée » of a new profile (demo.ts): the cookie banners, the GPC signal and the tracking parameters are on
   // as they ship, and shown so with no change.
-  setting('fn-block-cookie-banners', 'block-cookie-banners', t('Bloquer les bannières de cookies', 'Block cookie banners'), 'protection', 'blockCookieBanners', { label: t('Quand un site demande votre accord', 'When a site asks for your consent'), choice: t('Refuser pour moi', 'Refuse for me'), why: network }),
+  setting('fn-block-cookie-banners', 'block-cookie-banners', t('Bloquer les bandeaux de cookies', 'Block cookie banners'), 'protection', 'blockCookieBanners', { label: t('Quand un site demande votre accord', 'When a site asks for your consent'), choice: t('Refuser pour moi', 'Refuse for me'), why: network }),
   setting('fn-block-scriptlets', 'block-scriptlets', t('Règles étendues du bloqueur', 'Extended blocker rules'), 'protection', 'blockScriptlets', { fold: true, why: network }),
   setting('fn-fingerprint', 'fingerprint', t('Protection contre l’empreinte numérique', 'Fingerprinting protection'), 'protection', 'reduceFingerprint', { patch: { reduceFingerprint: true }, on: true, why: network }),
   setting('fn-https-first', 'https-first', t('HTTPS d’abord', 'HTTPS first'), 'protection', 'httpsUpgrade', { fold: true, label: t('Toujours essayer HTTPS d’abord', 'Always try HTTPS first'), why: network }),

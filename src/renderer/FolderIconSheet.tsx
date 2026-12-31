@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import { t } from '@shared/i18n'
+import type { SpaceIconKind } from '@shared/model'
 import { emojiOnlyChoice, type SpaceIconChoice } from '@shared/space-icon'
 import { api, useSnapshot } from './api'
 import { FolderColorSwatches } from './IconDrawings'
@@ -17,6 +18,7 @@ export function FolderIconSheet({ folderId }: { folderId: string }) {
   // What is picked and not saved yet; null until something is picked (the folder's own is then what shows).
   const [picked, setPicked] = useState<SpaceIconChoice | null>(null)
   const [color, setColor] = useState<string | null>(null)
+  const [tab, setTab] = useState<SpaceIconKind>('symbol')
   const folder = snapshot?.state.folders.find((each) => each.id === folderId)
   if (!folder) return null
 
@@ -57,9 +59,9 @@ export function FolderIconSheet({ folderId }: { folderId: string }) {
         ) : undefined
       }
     >
-      <IconPicker symbols emojiOnly choice={shown} onChange={setPicked} />
+      <IconPicker symbols emojiOnly choice={shown} onChange={setPicked} onTab={setTab} />
       <FolderColorSwatches chosen={color ?? folder.color ?? ''} onChoose={setColor} />
-      <p className="sh-help">{t('folder-icon.aide')}</p>
+      {tab === 'emoji' && <p className="sh-help">{t('folder-icon.aide')}</p>}
     </Sheet>
   )
 }
