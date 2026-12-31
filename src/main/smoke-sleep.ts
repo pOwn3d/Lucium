@@ -501,7 +501,7 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
 
     // The sites kept awake are on their subpage: its row opens it.
     await run(`document.querySelector('[data-subpage-entry="awake"] button')?.click()`)
-    check('the row « Sites gardés éveillés » opens its subpage, the list of sites under its title', await waitFor(async () => (await run<string>(`document.querySelector('#pane-heading')?.textContent ?? ''`)) === 'Sites gardés éveillés' && (await run<string[]>(`[...document.querySelectorAll('.pref-section h3')].map((h) => h.textContent)`)).some((title) => title.startsWith('Sites gardés éveillés, un onglet chacun'))))
+    check('the row « Sites gardés éveillés » opens its subpage, under its title', await waitFor(async () => (await run<string>(`document.querySelector('#pane-heading')?.textContent ?? ''`)) === 'Sites gardés éveillés'))
     const field = 'input[aria-label="Site à garder éveillé"]'
     const addDisabled = () => run<boolean>(`(() => { const b = [...document.querySelectorAll('.pref-form .button')].find((x) => x.textContent.trim() === 'Ajouter'); return b ? b.disabled : true })()`)
     check('"Ajouter" is off while the field is empty', await addDisabled())

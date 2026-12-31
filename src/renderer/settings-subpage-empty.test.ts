@@ -105,6 +105,34 @@ describe('a subpage whose function is off', () => {
   })
 })
 
+describe('what the pages of the Settings leave behind « i », and what stands first', () => {
+  it('keeps the syntax of the filters behind « i » of the custom lists, never as a line of the page', async () => {
+    const window = await open('#protection/filterlists', { customFilterListsEnabled: true })
+    const syntax = [...window.querySelectorAll('main *')].filter((node) => node.children.length === 0 && node.textContent?.includes('##+js(…)'))
+    expect(syntax).toHaveLength(1)
+    expect(syntax[0]!.closest('.pref-more-text')?.hasAttribute('hidden')).toBe(true)
+  })
+
+  it('titles the sites kept awake the same whatever the switch says, with the switch above the list', async () => {
+    for (const sleepExcludedKeepAll of [false, true]) {
+      const window = await open('#tabs/awake', { sleepExcludedKeepAll, sleepExcludedHosts: ['exemple.org'] })
+      const group = window.querySelector('main [data-setting="sleepExcludedKeepAll"]')!.closest('.pref-section')!
+      expect(window.querySelector('#pane-heading')?.textContent).toBe(t('settings.sub-awake'))
+      expect(group.querySelector('h3')).toBeNull()
+      expect(group.textContent).toContain(t('settings.sites-gardes-eveilles-note'))
+      const all = [...group.querySelectorAll('*')]
+      expect(all.indexOf(group.querySelector('[data-setting="sleepExcludedKeepAll"]')!)).toBeLessThan(all.indexOf(group.querySelector('code')!))
+      expect(group.querySelector('.pref-note')).toBeNull()
+      mounted!.unmount()
+      mounted = null
+    }
+  })
+
+  it('says in one plain phrase what « every site » clears', async () => {
+    expect(t('site-privacy-settings.les-cookies-et-le-stockage-de-tous-les-sites')).not.toContain('même listés')
+  })
+})
+
 describe('a subpage with nothing in it', () => {
   it('says once that no permission is remembered, and keeps the field that adds an autoplay', async () => {
     const window = await open('#protection/permissions')

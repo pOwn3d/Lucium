@@ -203,7 +203,7 @@ describe('the catalogues', () => {
     // A joint (« ; » between the items of a list, a bracket added after a sentence) carries its space; a sentence does not, or it is the
     // code that reads it which decides how two sentences are spaced. No new text joins this list: the code spaces what it assembles.
     const joints = [
-      'blocking-settings.ceux-qu-elle-connait-ne-tournent-que-si', 'bookmarks.point-virgule', 'boostshare.avec-javascript', 'boostshare.host-entre-parentheses',
+      'bookmarks.point-virgule', 'boostshare.avec-javascript', 'boostshare.host-entre-parentheses',
       'boostshare.javascript-desactive-suffix', 'boostshare.ligne-line', 'boostshare.nom-entre-guillemets', 'boostshare.point-virgule', 'boostshare.size-ko',
       'export-data.chiffre-garder-la-phrase', 'gestures.separateur', 'import-sheet.fichier-a-choisir', 'vim-keys.separateur'
     ]
@@ -214,7 +214,7 @@ describe('the catalogues', () => {
     const edged = (catalogue: Record<string, string>): string[] => Object.keys(catalogue).filter((key) => catalogue[key] !== catalogue[key]!.trim()).sort()
     expect(edged(fr)).toEqual([...joints, ...sentences].sort())
     // Two French joints open with the space French puts before « : »; their English opens with the colon itself.
-    const beforeColon = ['blocking-settings.ceux-qu-elle-connait-ne-tournent-que-si', 'import-sheet.fichier-a-choisir']
+    const beforeColon = ['import-sheet.fichier-a-choisir']
     expect(edged(en)).toEqual(edged(fr).filter((key) => !beforeColon.includes(key)))
   })
 })

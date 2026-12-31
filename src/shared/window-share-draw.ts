@@ -10,7 +10,7 @@ export const DRAW_TOOLS = ['select', 'pen', 'highlighter', 'rectangle', 'ellipse
 export type DrawTool = (typeof DRAW_TOOLS)[number]
 
 /** The colours the brush may take. Anything else is refused. */
-export const DRAW_COLORS = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff'] as const
+export const DRAW_COLORS = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff', '#1b1a24'] as const
 export type DrawColor = (typeof DRAW_COLORS)[number]
 
 /** The thicknesses, in pixels for a picture of `REFERENCE_HEIGHT` pixels of height (the view scales them with its picture). */

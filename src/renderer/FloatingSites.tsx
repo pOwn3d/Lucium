@@ -62,63 +62,67 @@ export function FloatingSites({ sites, onChange }: { sites: readonly string[]; o
     <div className="floating-sites">
       <p className="floating-sites-text">{t('floating-site.aide')}</p>
       <p className="floating-sites-head">
-        <b>{t('floating-site.sites')}</b> <span>{t('floating-site.sites-aide')}</span>
+        <b>{t('floating-site.sites')}</b>
       </p>
-      {rows.length === 0 ? (
-        <p className="floating-sites-empty" role="status">
-          {t('floating-site.vide')}
-        </p>
-      ) : (
-        <ul className="floating-sites-list">
-          {rows.map((row) =>
-            row.gone ? (
-              <li key={row.site} className="floating-sites-undo">
-                <span role="status">{t('floating-site.retire', { site: row.site })}</span>
-                <button type="button" className="link-button" autoFocus onClick={undo}>
-                  {t('floating-site.annuler')}
-                </button>
-              </li>
-            ) : (
-              <li key={row.site}>
-                <SiteMark site={row.site} />
-                <span className="floating-sites-name">{row.site}</span>
-                <button type="button" className="floating-sites-remove" aria-label={t('settings.retirer-name', { name: row.site })} title={t('settings.retirer-name', { name: row.site })} onClick={() => remove(row.site)}>
-                  <Icon name="close" />
-                </button>
-              </li>
-            )
-          )}
-        </ul>
-      )}
-      <div className="floating-sites-form">
-        <input
-          className="field"
-          type="text"
-          spellCheck={false}
-          placeholder={t('floating-site.exemple')}
-          aria-label={t('floating-site.champ')}
-          aria-invalid={error !== null}
-          aria-describedby="floating-sites-message"
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setError(null)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') add()
-            // Escape empties the field first: the window closes on the next one.
-            else if (e.key === 'Escape' && draft !== '') {
-              e.preventDefault()
-              e.stopPropagation()
-              setDraft('')
+      {/* One card holds the list and the field that fills it. */}
+      <div className="floating-sites-card">
+        {rows.length === 0 ? (
+          <p className="floating-sites-empty" role="status">
+            {t('floating-site.vide')}
+          </p>
+        ) : (
+          <ul className="floating-sites-list">
+            {rows.map((row) =>
+              row.gone ? (
+                <li key={row.site} className="floating-sites-undo">
+                  <span role="status">{t('floating-site.retire', { site: row.site })}</span>
+                  <button type="button" className="link-button" autoFocus onClick={undo}>
+                    {t('floating-site.annuler')}
+                  </button>
+                </li>
+              ) : (
+                <li key={row.site}>
+                  <SiteMark site={row.site} />
+                  <span className="floating-sites-name">{row.site}</span>
+                  <button type="button" className="floating-sites-remove" aria-label={t('settings.retirer-name', { name: row.site })} title={t('settings.retirer-name', { name: row.site })} onClick={() => remove(row.site)}>
+                    <Icon name="close" />
+                  </button>
+                </li>
+              )
+            )}
+          </ul>
+        )}
+        <div className="floating-sites-form">
+          <input
+            className="field"
+            type="text"
+            spellCheck={false}
+            placeholder={t('floating-site.exemple')}
+            aria-label={t('floating-site.champ')}
+            aria-invalid={error !== null}
+            aria-describedby="floating-sites-message"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value)
               setError(null)
-            }
-          }}
-        />
-        <button type="button" className={reduced ? 'button primary' : 'button'} disabled={draft.trim() === ''} onClick={add}>
-          {t('settings.ajouter')}
-        </button>
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') add()
+              // Escape empties the field first: the window closes on the next one.
+              else if (e.key === 'Escape' && draft !== '') {
+                e.preventDefault()
+                e.stopPropagation()
+                setDraft('')
+                setError(null)
+              }
+            }}
+          />
+          <button type="button" className={reduced ? 'button primary' : 'button'} disabled={draft.trim() === ''} onClick={add}>
+            {t('settings.ajouter')}
+          </button>
+        </div>
       </div>
+      <p className="floating-sites-note">{t('floating-site.sites-aide')}</p>
       <p id="floating-sites-message" className={error ? 'floating-sites-message error' : 'floating-sites-message'} role="status">
         {error ? (
           <>

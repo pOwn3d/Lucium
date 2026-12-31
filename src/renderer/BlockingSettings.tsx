@@ -198,7 +198,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       <Check
         settingKey="customFilterListsEnabled"
         label={t('blocking-settings.listes-personnalisees')}
-        hint={t('blocking-settings.vos-propres-listes-au-format-d-easylist-ou-d')} more={t('blocking-settings.ajouter-ses-propres-regles-un-fichier-ou')}
+        hint={t('blocking-settings.vos-propres-listes-au-format-d-easylist-ou-d')} more={[t('blocking-settings.ajouter-ses-propres-regles-un-fichier-ou'), t('blocking-settings.syntaxe-des-filtres-d-easylist-et-d-ublock')]}
         checked={settings.customFilterListsEnabled}
         onChange={(customFilterListsEnabled) => update({ customFilterListsEnabled })}
       />
@@ -267,14 +267,6 @@ export function FilterListsSettings({ snapshot, update }: Props) {
           {outcome.text}
         </div>
       )}
-      <div className="pref-row pref-message">
-        {/* One element: a row lays its children out side by side, and the sentence would be cut in three columns around the code. */}
-        <span>
-          {t('blocking-settings.syntaxe-des-filtres-d-easylist-et-d-ublock')}
-          <code>##+js(…)</code>
-          {t('blocking-settings.ceux-qu-elle-connait-ne-tournent-que-si')}
-        </span>
-      </div>
       <div className="pref-row" data-setting="filterUpdateDays">
         <div className="pref-label">{t('blocking-settings.rechercher-les-mises-a-jour')}</div>
         <div className="pref-control">
