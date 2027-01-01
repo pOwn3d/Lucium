@@ -435,7 +435,7 @@ async function waitForMainPid(info, baseline, timeoutMs) {
 async function openSession(spec, info, urls) {
   const baseline = new Set(psRows().map((r) => r.pid))
   const session = { spec, info, rootPid: null, profile: null, baseline }
-  const chromiumArgs = () => [`--user-data-dir=${session.profile}`, '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen']
+  const chromiumArgs = () => [...core.profileArgs('chromium', session.profile), '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen']
 
   if (spec.mode === 'chromium') {
     session.profile = makeProfile(spec.id)
@@ -466,7 +466,7 @@ async function openSession(spec, info, urls) {
     if (stateVersion === null) throw new Error('la version de l’état de Lucium est introuvable dans src/shared/model.ts')
     session.profile = makeProfile(spec.id)
     writeFileSync(join(session.profile, 'state.json'), JSON.stringify(core.luciumSeedState(stateVersion)))
-    const args = () => [`--user-data-dir=${session.profile}`]
+    const args = () => core.profileArgs('lucium', session.profile)
     const child = spawnBrowser(info.exePath, args())
     session.rootPid = child.pid ?? null
     // The application takes the addresses of a second launch (its single-instance rule), not those of the first one.

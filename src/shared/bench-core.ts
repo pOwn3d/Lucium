@@ -353,6 +353,16 @@ export function benchBrowserEnv(env: Readonly<Record<string, string | undefined>
   return out
 }
 
+/**
+ * The arguments that give a Chromium-based browser, or Lucium, its throw-away profile. The empty home folder above has no keychain: a
+ * Chromium-based browser gets the stand-in of Chromium, without which the first use of the keychain can open a system dialog on the person's
+ * screen. The published Lucium does not get it: it refuses to start with this development switch.
+ */
+export function profileArgs(mode: 'chromium' | 'lucium', profile: string): string[] {
+  const args = [`--user-data-dir=${profile}`]
+  return mode === 'chromium' ? [...args, '--use-mock-keychain'] : args
+}
+
 // ---------- user activity ----------
 
 /** `ioreg -c IOHIDSystem` prints the time since the last keyboard or mouse event, in nanoseconds. */

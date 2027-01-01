@@ -2,7 +2,9 @@
 
 Mesurer la mémoire, le processeur et l'énergie de Lucium face aux autres navigateurs installés, avec les mêmes pages ouvertes. La consommation est un risque propre à Electron.
 
-**État : le banc est écrit et testé, aucune mesure n'est publiée.** Le banc a été vérifié contre une application factice qui imite un navigateur (voir § 6), jamais contre un vrai navigateur : personne n'a encore lancé avec lui un des navigateurs du § 2, Lucium compris. Tant qu'aucune mesure réelle n'est faite, rien de ce document ne doit être repris comme un résultat.
+**État : le banc est écrit et testé, aucune mesure n'est publiée.** Le banc a été vérifié contre une application factice qui imite un navigateur, et essayé le 01/01/2027 avec Google Chrome et Firefox Developer Edition (3 puis 5 onglets, sans valeur de mesure) ; il n'a pas encore fait tourner Lucium (voir § 6). Tant qu'aucune mesure réelle n'est faite, rien de ce document ne doit être repris comme un résultat.
+
+**Arc n'a pas été mesuré** et n'apparaîtra pas dans le tableau des résultats : il n'était pas installé sur le Mac de mesure (constaté le 22/12/2026, puis le 01/01/2027, dans `/Applications` et `~/Applications`). Le banc sait le suivre en mode passif (§ 2), mais ne l'a jamais fait. Ce document ne dit donc rien de sa consommation, ni en bien ni en mal.
 
 Ce banc est le **comparatif** entre navigateurs. `pnpm perf` (`docs/performance.md`) est autre chose : le budget de Lucium seule, contre ses propres seuils. Les deux lisent `ps`, chacun avec son propre code (`src/shared/perf-core.ts` et `src/shared/bench-core.ts`, sans import entre eux).
 
@@ -23,7 +25,7 @@ Ce banc est le **comparatif** entre navigateurs. `pnpm perf` (`docs/performance.
 
 ## 2. Les navigateurs
 
-Le banc cherche chaque application par son chemin, lit sa version dans `Contents/Info.plist` (`plutil`) et ne lance que ce qu'il trouve. Chaque navigateur qu'il lance lui-même reçoit un dossier personnel (`HOME`) vide, créé pour le passage et supprimé avec les profils : rien de ce qu'il lit ou écrit sous `~` n'est à vous (`src/shared/bench-core.ts`, `benchBrowserEnv`). Safari, lancé par `open -a`, n'en tient pas compte. Chaque navigateur y est désigné par son identifiant, celui qu'acceptent `--browsers` et `--app`. `--app <id>=<chemin du .app>` en désigne un autre ; `--chromium <id>=<Nom>=<chemin>` ajoute un navigateur à base de Chromium.
+Le banc cherche chaque application par son chemin, lit sa version dans `Contents/Info.plist` (`plutil`) et ne lance que ce qu'il trouve. Chaque navigateur qu'il lance lui-même reçoit un dossier personnel (`HOME`) vide, créé pour le passage et supprimé avec les profils : rien de ce qu'il lit ou écrit sous `~` n'est à vous (`src/shared/bench-core.ts`, `benchBrowserEnv`). Safari, lancé par `open -a`, n'en tient pas compte. Ce dossier vide n'a pas de trousseau : les navigateurs à base de Chromium reçoivent donc `--use-mock-keychain` (un trousseau de remplacement, en mémoire), pour que macOS n'ouvre pas une boîte « Trousseau introuvable » sur votre écran (`profileArgs`). La Lucium publiée refuse ce drapeau et ne le reçoit pas : son démarrage dans ce dossier vide reste à essayer (§ 6).
 
 | Identifiant | Chemins cherchés | Profil | Comment il reçoit les pages | Comment ses processus sont comptés |
 |---|---|---|---|---|
@@ -113,12 +115,15 @@ Vérifié (tests dans `src/shared/bench-core.test.ts`, `bench-pages.test.ts`, `s
 
 - le chemin « navigateur ouvert par l'utilisateur » (mode passif), **à la main seulement** (il demande un exécutable Mach-O pour que `ps` en donne le chemin, ce qu'un test portable ne peut pas fournir) : le banc a été lancé sous un terminal simulé contre une copie de `node` renommée `Zed.app`, déjà ouverte ; les invites sont apparues, les pages ouvertes « par l'utilisateur » ont été comptées, la copie est restée ouverte. Jamais contre un vrai navigateur.
 
+**Essayé le 01/01/2027** sur un MacBook Pro Apple M4 Max (macOS 27.3.1), machine chargée, donc sans aucune valeur de mesure : Google Chrome 159.0.8154.113 et Firefox Developer Edition 163.0 ont chargé 3 pages puis 5 dans la même session, sans boîte de dialogue vue. Lucium 1.1.32 a refusé `--use-mock-keychain`, retiré pour elle depuis ; elle n'a pas été relancée par le banc.
+
 **Non vérifié, à contrôler au premier essai avec un vrai navigateur** (une commande par navigateur, § 4, et lire la colonne « Pages chargées ») :
 
 - que chaque navigateur ouvre bien **10 puis 30 onglets** avec ces arguments : `chrome` et `brave` (seconde commande vers l'instance ouverte) sont le cas courant ; `firefox` (`-new-tab` sur un profil déjà ouvert), `safari` (`open -a` en onglets d'une seule fenêtre) et Lucium (seconde instance) ne l'ont pas été ici. Le banc détecte un échec (pages manquantes, passe écartée) ; `--fresh` est le repli ;
 - le comportement de `safari` à la fermeture et la rouverture de fenêtres (§ 7) ;
 - `top` et `ioreg` sur un autre modèle que celui des essais (un MacBook Pro Apple M4 Max sous macOS 27) : sur un Mac de bureau, la batterie est absente et le banc le dit (« pas de batterie lisible ») ;
-- toute valeur chiffrée : aucune mesure réelle n'a été faite.
+- toute valeur chiffrée : aucune mesure réelle n'a été faite ;
+- le démarrage de la Lucium publiée avec un dossier personnel vide : elle chiffre ses cookies avec une clé du trousseau, et ce dossier n'en a pas. Faire ce premier essai devant l'écran, et répondre « Annuler » à une boîte « Trousseau introuvable », jamais « Réinitialiser ».
 
 ## 7. Limites
 

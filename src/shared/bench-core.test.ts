@@ -3,6 +3,7 @@ import {
   BENCH_SCHEMA,
   batteryDischargeW,
   benchBrowserEnv,
+  profileArgs,
   isMeasuredByDefault,
   buildReport,
   costPerTab,
@@ -595,5 +596,14 @@ describe('what the bench starts', () => {
   it('gives every browser it starts a home folder of the run, and drops what would make Electron a node', () => {
     const env = benchBrowserEnv({ HOME: '/Users/someone', PATH: '/usr/bin', ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '--inspect' }, '/tmp/run/home')
     expect(env).toEqual({ HOME: '/tmp/run/home', PATH: '/usr/bin' })
+  })
+})
+
+describe('profileArgs', () => {
+  it('gives a Chromium-based browser the throw-away profile and the stand-in keychain, so that no system dialog opens on the screen', () => {
+    expect(profileArgs('chromium', '/tmp/p')).toEqual(['--user-data-dir=/tmp/p', '--use-mock-keychain'])
+  })
+  it('gives Lucium its profile only: the published application refuses to start with the stand-in keychain', () => {
+    expect(profileArgs('lucium', '/tmp/p')).toEqual(['--user-data-dir=/tmp/p'])
   })
 })
