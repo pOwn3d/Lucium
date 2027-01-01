@@ -56,6 +56,18 @@ export async function pollUntil(condition: () => boolean | Promise<boolean>, tim
 }
 
 /**
+ * Waits for one given bubble: on screen AND saying `expected`, never for whichever bubble shows. `shown` answers the text of the bubble on screen,
+ * null while none is. The bound is the one a suite gives the window of the bubble to come up the first time: on a loaded runner its page has
+ * taken 2.5 s to draw, on top of the 1.5 s the interface waits before asking (Smoke run 53009572634). `seen` and `ms` go in the detail of a check.
+ */
+export async function waitForBubble(shown: () => Promise<string | null>, expected: string, timeoutMs = 10_000, stepMs = 40): Promise<{ ok: boolean; seen: string | null; ms: number }> {
+  const from = Date.now()
+  let seen: string | null = null
+  const ok = await pollUntil(async () => (seen = await shown()) === expected, timeoutMs, stepMs)
+  return { ok, seen, ms: Date.now() - from }
+}
+
+/**
  * What `read` answers once it has answered the same, and not null, twice `stepMs` apart: where a row is once its list has stopped moving.
  * After `timeoutMs`, the last answer, so that the check still says what it saw.
  */

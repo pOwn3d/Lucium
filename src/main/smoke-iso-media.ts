@@ -15,7 +15,7 @@ import { MEDIA_TEXT } from '@shared/media-player'
 import { PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER } from './engine/media-scripts'
 import { silentWav } from './smoke-engine-facts-kit'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, waitForBubble } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -464,8 +464,9 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await clickOn((await button(plainTab, 'mp-pip'))!, 300)
   check('media: pressing them changes nothing and breaks nothing', (await inPage<string>(plainTab, 'document.title')) === titleBefore && (await inPage<boolean>(plainTab, 'a.paused')) === false)
   await hoverOn((await button(plainTab, 'mp-previous'))!)
-  const honest = await waitFor(() => bubble()?.isVisible() === true, 3500)
-  check('media: the bubble of a dimmed button tells the truth too', honest && (await bubbleText()) === MEDIA_TEXT.noPrevious, await bubbleText())
+  // This check is about what the bubble says, not when it comes (the delay is timed above): it waits for the bubble of this button.
+  const honest = await waitForBubble(async () => (bubble()?.isVisible() === true ? await bubbleText() : null), MEDIA_TEXT.noPrevious)
+  check('media: the bubble of a dimmed button tells the truth too', honest.ok, `${honest.seen ?? 'no bubble'} after ${honest.ms} ms`)
   await park()
   browser.showTooltip(null)
 
