@@ -451,6 +451,47 @@
 						});
 					});
 				};
+				// YouTube reads `get_watch` (the next video) as a stream, with neither `text()` nor `json()`: the page gets a stream of its own, which reads
+				// the whole answer, then gives it pruned in one piece. The browser's stream is not touched before the page reads.
+				const NativeResponse = w.Response;
+				const NativeStream = w.ReadableStream;
+				const readAll = NativeResponse && NativeResponse.prototype ? describe(NativeResponse.prototype, "arrayBuffer")?.value : undefined;
+				if (NativeStream && readAll) {
+					const Encoder = w.TextEncoder;
+					const Decoder = w.TextDecoder;
+					// One stream of ours per stream of the browser (a `clone()` gives the response a new one), so `body` reads the same each time.
+					const streams = new WeakMap();
+					const prunedStream = (source) => new NativeStream(
+						{
+							// A download that fails rejects here, which errors the stream with the same reason: the page sees it.
+							async pull(controller) {
+								const bytes = await apply(readAll, new NativeResponse(source), []);
+								const text = new Decoder().decode(bytes);
+								const out = pruneText(text);
+								controller.enqueue(out === text ? new Uint8Array(bytes) : new Encoder().encode(out));
+								controller.close();
+							},
+							// Once the reading has started the download is locked to it: it ends on its own and is dropped.
+							cancel: (reason) => source.locked ? undefined : source.cancel(reason)
+						},
+						// Nothing is read until the page asks: `text()` and `json()` still work on a response whose `body` was only looked at.
+						{ highWaterMark: 0 }
+					);
+					wrapGetter(NativeResponse.prototype, "body", (body, thisArg) => {
+						if (!answers.has(thisArg) || !body) return body;
+						const known = streams.get(body);
+						// A body already read by `text()` or `json()` is locked: the page gets the browser's own, which says so.
+						if (known || body.locked) return known ?? body;
+						const ours = prunedStream(body);
+						streams.set(body, ours);
+						return ours;
+					});
+					wrap(NativeResponse.prototype, "clone", (target, thisArg, rest) => {
+						const copy = apply(target, thisArg, rest);
+						if (answers.has(thisArg)) answers.add(copy);
+						return copy;
+					});
+				};
 				if (w.XMLHttpRequest && w.XMLHttpRequest.prototype) {
 					// The address is known when the page opens the request; a reused object is judged again on each `open`.
 					wrap(w.XMLHttpRequest.prototype, "open", (target, thisArg, rest) => {

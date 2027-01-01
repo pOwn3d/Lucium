@@ -30,15 +30,15 @@ export function isYouTubeAdRequest(url: string): boolean {
 
 /**
  * The address of the answers that carry the player's data on youtube.com and its subdomains (YouTube Music included): the player request, the
- * "next" request (the list beside the video) and the watch page's own request, which answers JSON when the page asks for it (`pbj=1`, an array
+ * "next" request (the list beside the video), `get_watch` (the next video, read as a stream) and the watch page's own request, which answers JSON when the page asks for it (`pbj=1`, an array
  * of responses). An HTML answer is not JSON: the scriptlet leaves it as it is.
  */
-const YOUTUBE_PLAYER_ANSWERS = '/^https:\\/\\/([a-z]{1,9}\\.youtube\\.com|youtube\\.com)\\/(youtubei\\/v1\\/(player|next)|watch)(\\?|$)/'
+const YOUTUBE_PLAYER_ANSWERS = '/^https:\\/\\/([a-z]{1,9}\\.youtube\\.com|youtube\\.com)\\/(youtubei\\/v1\\/(player|next|get_watch)|watch)(\\?|$)/'
 
 /**
  * The scriptlets of a YouTube page. `set-constant` empties the ad entries of the first player response, which the page writes inline (as a `var`:
  * the property that waits for it is already on the window, and receives the value). `prune-response` removes the same entries from the answers
- * the page reads through `fetch` (`text()`, `json()`) and `XMLHttpRequest` (`response`, `responseText`), and only from the answers whose
+ * the page reads through `fetch` (`text()`, `json()`, `body`) and `XMLHttpRequest` (`response`, `responseText`), and only from the answers whose
  * address is one of the player's above: the address is the whole rule, it names youtube.com.
  *
  * No `json-prune` here: it changes what `JSON.parse` and `Response.json()` give for any text that looks like a player response, and YouTube parses
@@ -50,7 +50,7 @@ export const YOUTUBE_SCRIPTLETS: readonly ScriptletCall[] = [
   { id: 'set-constant', args: ['ytInitialPlayerResponse.adSlots', 'emptyArr'] },
   {
     id: 'prune-response',
-    args: [YOUTUBE_PLAYER_ANSWERS, 'adPlacements playerAds adSlots adBreakHeartbeatParams [].playerResponse.adPlacements [].playerResponse.playerAds [].playerResponse.adSlots']
+    args: [YOUTUBE_PLAYER_ANSWERS, 'adPlacements playerAds adSlots adBreakHeartbeatParams [].playerResponse.adPlacements [].playerResponse.playerAds [].playerResponse.adSlots [].playerResponse.adBreakHeartbeatParams']
   }
 ]
 

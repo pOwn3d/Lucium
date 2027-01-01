@@ -467,6 +467,124 @@ describe('the scriptlets', () => {
     })
   })
 
+  // YouTube reads `get_watch` (the next video, without a new page) through `Response.body`: these tests give the page Node's real streams and
+  // Response, copied onto a class of its own so that the guard patches nothing of the test process.
+  describe('prune-response: an answer read as a stream (`Response.body`, fictive answers, no network)', () => {
+    const rule = YOUTUBE_SCRIPTLETS.filter((c) => c.id === 'prune-response').map((c) => ({ id: c.id, args: [...c.args] }))
+    const GET_WATCH = 'https://www.youtube.com/youtubei/v1/get_watch?prettyPrint=false'
+    const ANSWER = '[{"playerResponse":{"adPlacements":[1],"playerAds":[2],"adSlots":[3],"adBreakHeartbeatParams":"h","videoDetails":{"title":"é"}}},{"watchNextResponse":{"items":[1]}}]'
+    const PRUNED = [{ playerResponse: { videoDetails: { title: 'é' } } }, { watchNextResponse: { items: [1] } }]
+
+    type Source = string | ReadableStream<Uint8Array>
+    const streaming = (answer: () => Source): { page: World } => {
+      const page = world()
+      class PageResponse extends Response {}
+      for (const name of ['body', 'bodyUsed', 'clone', 'text', 'json', 'arrayBuffer']) {
+        Object.defineProperty(PageResponse.prototype, name, Object.getOwnPropertyDescriptor(Response.prototype, name)!)
+      }
+      // In a browser a clone is a Response of the same window; Node's is one of its own class.
+      const cloned = PageResponse.prototype.clone
+      PageResponse.prototype.clone = function (this: Response) {
+        return Object.setPrototypeOf(cloned.call(this), PageResponse.prototype) as Response
+      }
+      const win = page.eval<Record<string, unknown>>('window')
+      Object.assign(win, { Response: PageResponse, ReadableStream, TextEncoder, TextDecoder, __reply: () => Promise.resolve(new PageResponse(answer())) })
+      page.run({ scriptlets: rule })
+      return { page }
+    }
+    /** What a reader of the stream receives, chunk by chunk, as YouTube reads it. */
+    const drain = async (body: ReadableStream<Uint8Array>): Promise<string> => {
+      const reader = body.getReader()
+      const chunks: Uint8Array[] = []
+      for (let part = await reader.read(); !part.done; part = await reader.read()) chunks.push(part.value)
+      return Buffer.concat(chunks).toString('utf8')
+    }
+    const fetched = (page: World, address = GET_WATCH): Promise<Response> => page.eval<Promise<Response>>(`fetch('${address}')`)
+    /** An answer that arrives in two pieces, cut in the middle of a key (and of the two bytes of "é"). */
+    const inTwoPieces = (text: string): ReadableStream<Uint8Array> => {
+      const bytes = new TextEncoder().encode(text)
+      const cut = Buffer.from(bytes).indexOf('é') + 1
+      return new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes.slice(0, 20))
+          controller.enqueue(bytes.slice(20, cut))
+          controller.enqueue(bytes.slice(cut))
+          controller.close()
+        }
+      })
+    }
+
+    it('get_watch: the ad entries are removed from what the stream gives, even when the answer arrives in pieces', async () => {
+      const { page } = streaming(() => inTwoPieces(ANSWER))
+      expect(JSON.parse(await drain((await fetched(page)).body!))).toEqual(PRUNED)
+      expect(page.logs.warn).toEqual([])
+    })
+
+    it('a clone of the answer is pruned too, and so is the original read after it was cloned', async () => {
+      const { page } = streaming(() => ANSWER)
+      const response = await fetched(page)
+      const before = response.body
+      const clone = response.clone()
+      expect(response.body).not.toBe(before)
+      expect(JSON.parse(await drain(clone.body!))).toEqual(PRUNED)
+      expect(JSON.parse(await drain(response.body!))).toEqual(PRUNED)
+    })
+
+    it('behaves as the browser’s own body: the same stream each time, unused until read, used after; text() still works after a look at it', async () => {
+      const { page } = streaming(() => ANSWER)
+      const response = await fetched(page)
+      const body = response.body!
+      expect(response.body).toBe(body)
+      // Give a stream that reads ahead the time to do so: ours must not, until the page reads.
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect(response.bodyUsed).toBe(false)
+      expect(JSON.parse(await response.text())).toEqual(PRUNED)
+
+      const read = await fetched(page)
+      await drain(read.body!)
+      expect(read.bodyUsed).toBe(true)
+      await expect(read.text()).rejects.toThrow(TypeError)
+
+      const consumed = await fetched(page)
+      await consumed.text()
+      expect(consumed.body!.locked).toBe(true)
+    })
+
+    it('an answer with no ad entry, or that is not JSON, comes out byte for byte; an empty one just ends', async () => {
+      for (const text of ['[ {"playerResponse" :  {"videoDetails":{"title":"é"}}} ]', '<html>adPlacements</html>', '']) {
+        const { page } = streaming(() => text)
+        expect(await drain((await fetched(page)).body!), text).toBe(text)
+      }
+    })
+
+    it('another address keeps the browser’s own stream', async () => {
+      const { page } = streaming(() => ANSWER)
+      expect(await drain((await fetched(page, 'https://www.youtube.com/youtubei/v1/browse')).body!)).toBe(ANSWER)
+    })
+
+    it('a download that fails reaches the reader of the stream as the same error', async () => {
+      const failure = new Error('connection lost')
+      const { page } = streaming(() => new ReadableStream({ pull: () => Promise.reject(failure) }))
+      await expect(drain((await fetched(page)).body!)).rejects.toBe(failure)
+    })
+
+    it('a page that cancels the stream before reading it cancels the download', async () => {
+      const cancelled: unknown[] = []
+      const { page } = streaming(() => new ReadableStream({ cancel: (reason) => void cancelled.push(reason) }))
+      await (await fetched(page)).body!.cancel('left the page')
+      expect(cancelled).toEqual(['left the page'])
+    })
+
+    it('a page that cancels while the answer is still downloading is not refused', async () => {
+      const { page } = streaming(() => new ReadableStream({ pull: () => new Promise<void>(() => {}) }))
+      const reader = (await fetched(page)).body!.getReader()
+      const pending = reader.read()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      await expect(reader.cancel('left the page')).resolves.toBeUndefined()
+      await expect(pending).resolves.toEqual({ done: true, value: undefined })
+    })
+  })
+
   it('remove-attr / remove-class: strip the names from the elements the selector finds, now and when the page changes', () => {
     const page = world()
     page.eval(`window.__elements = [{ removed: [], removeAttribute(n) { this.removed.push('attr:' + n) }, classList: { remove: (n) => window.__removed.push('class:' + n) } }]`)
