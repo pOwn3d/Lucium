@@ -42,6 +42,7 @@ if (existsSync(pidFile) && alive(Number(readFileSync(pidFile, 'utf8')))) {
 writeFileSync(pidFile, String(process.pid))
 writeFileSync(queue, '')
 note(process.pid)
+if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG + '.home', (process.env.HOME || '') + '\\n')
 const helpers = [1, 2, 3].map(() => {
   const child = spawn(process.execPath, ['-e', 'const b=Buffer.alloc(30e6,1);setInterval(()=>{b[0]++},1000)'], { stdio: 'ignore' })
   note(child.pid)
@@ -169,6 +170,19 @@ describe('scripts/compare-browsers.mjs: the command line', () => {
     expect(existsSync(log)).toBe(false)
   })
 
+  it.skipIf(!onMac)('reads the executable name of an application named by --app from its Info.plist (a local build named otherwise)', () => {
+    const trial = join(dir, 'Fake Trial.app')
+    mkdirSync(join(trial, 'Contents/MacOS'), { recursive: true })
+    writeFileSync(
+      join(trial, 'Contents/Info.plist'),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>Fake Trial</string><key>CFBundleShortVersionString</key><string>1.2.3-trial</string></dict></plist>\n'
+    )
+    writeFileSync(join(trial, 'Contents/MacOS/Fake Trial'), standIn)
+    const outcome = plan(['--list', '--app', `fake=${trial}`])
+    expect(outcome.status).toBe(0)
+    expect(outcome.stdout).toContain('1.2.3-trial')
+  })
+
   it.skipIf(!onMac)('refuses a browser it does not know', () => {
     expect(plan(['--browsers', 'netscape'])).toMatchObject({ status: 1, stderr: expect.stringContaining('navigateur inconnu : netscape') })
   })
@@ -187,7 +201,7 @@ describe.skipIf(!onMac)('scripts/compare-browsers.mjs: a run against the stand-i
   beforeAll(() => {
     runs = {
       normal: run('normal', []),
-      missing: run('missing', [], { FAKE_MODE: 'nohello' }),
+      missing: run('missing', ['--own-home', 'fake'], { FAKE_MODE: 'nohello' }),
       crash: run('crash', [], { FAKE_MODE: 'crash' }),
       crashAtRest: run('crash-rest', ['--settle', '8'], { FAKE_MODE: 'crash' })
     }
@@ -222,6 +236,14 @@ describe.skipIf(!onMac)('scripts/compare-browsers.mjs: a run against the stand-i
     expect(r.pids.length).toBeGreaterThanOrEqual(4)
     expect(r.pids.filter(alive)).toEqual([])
     expect(r.profiles).toEqual([])
+  })
+
+  it('gives a browser an empty home folder, and the person\'s own only when --own-home names it', { timeout: 120_000 }, async () => {
+    await runs.normal
+    await runs.missing
+    const home = (name: string) => readFileSync(join(dir, `pids-${name}.home`), 'utf8').split('\n')[0]
+    expect(home('normal')).toContain('lucium-bench-home-')
+    expect(home('missing')).toBe(process.env['HOME'])
   })
 
   it('serves its own address only: a request that names another host is refused', { timeout: 120_000 }, async () => {

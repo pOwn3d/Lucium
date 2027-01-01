@@ -10,7 +10,8 @@
 // Options (all with --run unless said): --browsers safari,chrome,brave,firefox,lucium,arc   --tabs 10,30   --passes 3
 //   --settle 60 (rest after the pages loaded)   --window 60 (measured window)   --sample 5   --cooldown 15   --out <folder>
 //   --load-timeout 90 (seconds given to the pages to load; a third of it, twice, per number of tabs)   --start-wait 12 (Lucium only)
-//   --app <id>=<path to the .app>   --chromium <id>=<Name>=<path to the .app> (another Chromium-based browser)   --passive <id>=<Name>=<path> (a browser
+//   --app <id>=<path to the .app> (its executable is read from its Info.plist)   --own-home <id,id> (these browsers keep your home folder,
+//   for one that needs your keychain; their profile stays a throw-away one)   --chromium <id>=<Name>=<path to the .app> (another Chromium-based browser)   --passive <id>=<Name>=<path> (a browser
 //   that is already open and that you drive yourself; `arc` is declared so by default)   --fresh (one new session per
 //   number of tabs, instead of adding tabs to the open session)   --no-caffeinate
 //
@@ -73,7 +74,7 @@ function parseArgs(argv) {
       const parts = value.split('=')
       if (parts.length < 3 || !parts[0] || !parts[1]) throw new Error(`--${key} attend id=Nom=chemin`)
       opts[key].push({ id: parts[0], name: parts[1], path: parts.slice(2).join('=') })
-    } else if (['browsers', 'tabs', 'passes', 'settle', 'window', 'sample', 'cooldown', 'out', 'arc-version', 'start-wait', 'load-timeout'].includes(key)) {
+    } else if (['browsers', 'tabs', 'passes', 'settle', 'window', 'sample', 'cooldown', 'out', 'arc-version', 'start-wait', 'load-timeout', 'own-home'].includes(key)) {
       opts[key] = value
     } else {
       throw new Error(`option inconnue : --${key}`)
@@ -139,10 +140,12 @@ function sh(cmd, args, { timeout = 20_000 } = {}) {
 /** The home folder of the browsers this run starts (src/shared/bench-core.ts, benchBrowserEnv): empty, made at the first launch, removed with the profiles. */
 let browserHome = null
 /** The environment of a browser we start: not the one of a tool that runs this script as an Electron "node", and not the person's home folder. */
-function browserEnv() {
+function browserEnv(ownHome = false) {
+  if (ownHome) return core.benchBrowserEnv(process.env, homedir())
   browserHome ??= makeProfile('home')
   return core.benchBrowserEnv(process.env, browserHome)
 }
+const ownHomes = () => new Set((opts['own-home'] ?? '').split(',').map((s) => s.trim()).filter(Boolean))
 
 let skippedWarned = false
 function psRows() {
@@ -210,12 +213,15 @@ function specs() {
 }
 
 function findApp(spec) {
-  const app = spec.apps.find((a) => existsSync(join(a, 'Contents/MacOS', spec.exe)))
+  // An application named by --app may be a local build with another executable name than the published one.
+  const exeOf = (a) => (opts.app.has(spec.id) ? (plistValue(a, 'Contents/Info.plist', 'CFBundleExecutable') ?? spec.exe) : spec.exe)
+  const app = spec.apps.find((a) => existsSync(join(a, 'Contents/MacOS', exeOf(a))))
   if (!app) return null
+  const exe = exeOf(app)
   const info = {
     app,
-    exePath: join(app, 'Contents/MacOS', spec.exe),
-    mainSuffix: `${basename(app)}/Contents/MacOS/${spec.exe}`,
+    exePath: join(app, 'Contents/MacOS', exe),
+    mainSuffix: `${basename(app)}/Contents/MacOS/${exe}`,
     version: plistValue(app, 'Contents/Info.plist', 'CFBundleShortVersionString'),
     name: spec.name,
     engine: null,
@@ -233,6 +239,7 @@ function findApp(spec) {
   } else if (spec.mode === 'firefox' && /Developer Edition/i.test(app)) {
     info.notes.push("édition développeur (seule installée) : ses réglages d'usine ne sont pas ceux de la version publique")
   }
+  if (ownHomes().has(spec.id)) info.notes.push("lancé avec le dossier personnel de l'utilisateur (pour son trousseau), et non avec le dossier vide du banc ; le profil reste jetable")
   return info
 }
 
@@ -394,17 +401,17 @@ function makeProfile(id) {
 
 // ---------- sessions: one browser, started with a given number of pages and given more ----------
 
-function spawnBrowser(exePath, args) {
-  const child = spawn(exePath, args, { stdio: 'ignore', env: browserEnv() })
+function spawnBrowser(exePath, args, ownHome) {
+  const child = spawn(exePath, args, { stdio: 'ignore', env: browserEnv(ownHome) })
   child.on('error', (error) => log(`${basename(exePath)} : lancement impossible (${error.message})`))
   if (child.pid) startedRoots.add(child.pid)
   return child
 }
 
 /** Runs a command that hands its addresses to the browser already open and ends. */
-function runAndWait(exePath, args, timeoutMs = 20_000) {
+function runAndWait(exePath, args, ownHome = false, timeoutMs = 20_000) {
   return new Promise((resolveRun) => {
-    const child = spawn(exePath, args, { stdio: 'ignore', env: browserEnv() })
+    const child = spawn(exePath, args, { stdio: 'ignore', env: browserEnv(ownHome) })
     const timer = setTimeout(() => {
       log(`${basename(exePath)} : la commande ne se termine pas, elle est arrêtée`)
       child.kill('SIGTERM')
@@ -435,13 +442,14 @@ async function waitForMainPid(info, baseline, timeoutMs) {
 async function openSession(spec, info, urls) {
   const baseline = new Set(psRows().map((r) => r.pid))
   const session = { spec, info, rootPid: null, profile: null, baseline }
+  const ownHome = ownHomes().has(spec.id)
   const chromiumArgs = () => [...core.profileArgs('chromium', session.profile), '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen']
 
   if (spec.mode === 'chromium') {
     session.profile = makeProfile(spec.id)
-    const child = spawnBrowser(info.exePath, [...chromiumArgs(), ...urls])
+    const child = spawnBrowser(info.exePath, [...chromiumArgs(), ...urls], ownHome)
     session.rootPid = child.pid ?? null
-    session.add = (more) => runAndWait(info.exePath, [...chromiumArgs(), ...more])
+    session.add = (more) => runAndWait(info.exePath, [...chromiumArgs(), ...more], ownHome)
   } else if (spec.mode === 'firefox') {
     session.profile = makeProfile(spec.id)
     // A fresh profile would open its welcome page and ask about the default browser: that is not what a person has open.
@@ -459,20 +467,20 @@ async function openSession(spec, info, urls) {
       ].join('\n')
     )
     const firefoxArgs = () => ['-profile', session.profile, '-new-instance']
-    const child = spawnBrowser(info.exePath, [...firefoxArgs(), ...urls])
+    const child = spawnBrowser(info.exePath, [...firefoxArgs(), ...urls], ownHome)
     session.rootPid = child.pid ?? null
-    session.add = (more) => runAndWait(info.exePath, ['-profile', session.profile, ...more.flatMap((u) => ['-new-tab', u])])
+    session.add = (more) => runAndWait(info.exePath, ['-profile', session.profile, ...more.flatMap((u) => ['-new-tab', u])], ownHome)
   } else if (spec.mode === 'lucium') {
     if (stateVersion === null) throw new Error('la version de l’état de Lucium est introuvable dans src/shared/model.ts')
     session.profile = makeProfile(spec.id)
     writeFileSync(join(session.profile, 'state.json'), JSON.stringify(core.luciumSeedState(stateVersion)))
     const args = () => core.profileArgs('lucium', session.profile)
-    const child = spawnBrowser(info.exePath, args())
+    const child = spawnBrowser(info.exePath, args(), ownHome)
     session.rootPid = child.pid ?? null
     // The application takes the addresses of a second launch (its single-instance rule), not those of the first one.
     log(`Lucium : attente de ${START_WAIT_S} s avant de lui donner les pages`)
     await sleep(START_WAIT_S * 1000)
-    session.add = (more) => runAndWait(info.exePath, [...args(), ...more])
+    session.add = (more) => runAndWait(info.exePath, [...args(), ...more], ownHome)
     await session.add(urls)
   } else if (spec.mode === 'safari') {
     if (core.findMainPids(psRows(), info.mainSuffix).length > 0) throw new Error("Safari est déjà ouvert : il n'a pas de profil jetable, le banc ne peut pas séparer ce qu'il ouvre de ce que vous aviez ouvert. Fermez-le (⌘Q) et recommencez.")

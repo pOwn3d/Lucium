@@ -76,10 +76,11 @@ Sans `--run`, rien n'est lancé. Node 22.18 ou plus récent (le script charge `s
 | `--load-timeout S` | 90 | temps donné aux pages pour se charger (un tiers, deux fois, par palier) |
 | `--fresh` | non | une session neuve par palier au lieu d'ajouter des onglets (repli si l'ajout échoue pour un navigateur) |
 | `--out DOSSIER` | dossier temporaire du système | où écrire `comparatif.json` et `comparatif.md` |
-| `--app id=chemin` | | désigne le `.app` d'un navigateur (`lucium`, `firefox`…) |
+| `--app id=chemin` | | désigne le `.app` d’un navigateur (`lucium`, `firefox`…) ; le nom de l’exécutable est lu dans son `Info.plist` |
 | `--chromium id=Nom=chemin` | | ajoute un autre navigateur à base de Chromium |
 | `--passive id=Nom=chemin` | | un navigateur déjà ouvert que vous pilotez vous-même (`arc` est déclaré ainsi par défaut) |
 | `--arc-version V` | lue dans l'application | version de `arc` à inscrire |
+| `--own-home a,b` | aucun | ces navigateurs gardent votre dossier personnel au lieu du dossier vide du banc, pour celui qui a besoin du trousseau (la Lucium publiée, § 6) ; leur profil reste jetable |
 | `--no-caffeinate` | non | par défaut `caffeinate -d -i` garde l'écran et la machine éveillés pendant la mesure |
 
 Durée : environ 80 minutes pour cinq navigateurs, trois passes et deux paliers (le plan l'affiche), plus le temps que vous mettez à ouvrir les pages dans un navigateur passif. Un `Ctrl-C` arrête ce que le banc a lancé, supprime ses dossiers jetables et écrit le résultat partiel (`comparatif.partial.json`).
