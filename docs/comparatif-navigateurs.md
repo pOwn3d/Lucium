@@ -2,11 +2,52 @@
 
 Mesurer la mémoire, le processeur et l'énergie de Lucium face aux autres navigateurs installés, avec les mêmes pages ouvertes. La consommation est un risque propre à Electron.
 
-**État : le banc est écrit et testé, aucune mesure n'est publiée.** Le banc a été vérifié contre une application factice qui imite un navigateur, et essayé le 01/01/2027 avec Google Chrome et Firefox Developer Edition (3 puis 5 onglets, sans valeur de mesure) ; il n'a pas encore fait tourner Lucium (voir § 6). Tant qu'aucune mesure réelle n'est faite, rien de ce document ne doit être repris comme un résultat.
+**État : une première mesure de Google Chrome et de Firefox Developer Edition a été faite le 01/01/2027, sur une machine qui n'était pas au repos : elle est indicative et ne se publie pas (voir « Résultats »). Lucium n'a pas été mesuré.**
 
 **Arc n'a pas été mesuré** et n'apparaîtra pas dans le tableau des résultats : il n'était pas installé sur le Mac de mesure (constaté le 22/12/2026, puis le 01/01/2027, dans `/Applications` et `~/Applications`). Le banc sait le suivre en mode passif (§ 2), mais ne l'a jamais fait. Ce document ne dit donc rien de sa consommation, ni en bien ni en mal.
 
 Ce banc est le **comparatif** entre navigateurs. `pnpm perf` (`docs/performance.md`) est autre chose : le budget de Lucium seule, contre ses propres seuils. Les deux lisent `ps`, chacun avec son propre code (`src/shared/perf-core.ts` et `src/shared/bench-core.ts`, sans import entre eux).
+
+## Résultats du 01/01/2027 (indicatifs, non publiables)
+
+**À ne citer nulle part** (README, site, annonce) : la règle du § 8 n'est pas remplie. La machine n'était pas au repos (106 % d'un cœur occupés sans navigateur avant la série, 269 % après, dérive de 99 %). **Lucium n'est pas dans le tableau : ces chiffres ne disent rien d'elle.**
+
+Conditions :
+
+- MacBook Pro Apple M4 Max (`Mac16,5`, 36 Gio, 14 cœurs), macOS 27.3.1 (26C91), écran intégré, capot ouvert ; sur secteur (80 %), mode économie d'énergie coupé ; luminosité non relevée.
+- De 15 h 39 à 16 h 07. Personne n'a touché le clavier ni la souris pendant les fenêtres de mesure (aucune passe écartée).
+- Charge moyenne d'environ 4 sur 14 cœurs au début et à la fin (elle avait dépassé 20 plus tôt dans la journée). Tournaient à côté : la Lucium installée et une instance de Google Chrome de l'utilisateur, OrbStack, des agents de code et leur terminal, Raycast, et, relevés juste après la série, une sauvegarde Time Machine (`backupd`) avec `fseventsd` et l'indexation Spotlight. Une copie d'essai de Lucium attendait aussi derrière une boîte système, au repos (0 % de processeur à la lecture).
+- Commande, au commit `706534e1b` : `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/compare-browsers.mjs --run --browsers chrome,firefox --out <dossier>` (Node 26.15.1).
+- 3 passes, pages locales, 10 puis 30 onglets, 60 s de repos puis 60 s de mesure, profils jetables. Toutes les passes sont valides et toutes les pages se sont chargées.
+- Google Chrome 159.0.8154.113 ; Firefox Developer Edition 163.0 (réglages d'usine différents de la version publique).
+
+Médiane (minimum – maximum) des 3 passes :
+
+| Onglets | Navigateur | Empreinte mémoire (Mio) | Mémoire résidente (Mio) | Processeur (% d'un cœur) | Impact énergétique (score) |
+|---|---|---|---|---|---|
+| 10 | Google Chrome | 407 (405 – 415) | 1 491 (1 487 – 1 500) | 0,9 (0,8 – 0,9) | 0,6 (0,6 – 0,6) |
+| 10 | Firefox Dev | 1 134 (1 117 – 1 157) | 2 897 (2 895 – 2 930) | 2,7 (2,6 – 2,9) | 2,3 (2,2 – 2,5) |
+| 30 | Google Chrome | 823 (822 – 828) | 3 301 (3 300 – 3 315) | 0,5 (0,5 – 1,3) | 0,1 (0,1 – 0,8) |
+| 30 | Firefox Dev | 1 634 (1 620 – 1 644) | 2 966 (2 965 – 2 999) | 14,9 (14,9 – 15,2) | 14,6 (14,4 – 14,7) |
+
+Coût d'un onglet de plus (entre 10 et 30), en empreinte : 20,8 Mio pour Google Chrome, 25,0 Mio pour Firefox Developer Edition.
+
+Ce qu'on peut en tirer, et pas plus :
+
+- **Mémoire** : les trois passes s'écartent de moins de 4 %. C'est un ordre de grandeur utilisable pour préparer la vraie mesure, sur cette machine et avec ces pages.
+- **Processeur et impact énergétique** : à refaire sur une machine au repos. Les onglets cachés sont quasi inactifs, et de si petites valeurs sont sensibles à ce qui tourne à côté.
+- **Charge de la machine en watts** : inutilisable (de 13,7 à 35,4 W selon les passes, 12,7 puis 37,8 W sans navigateur). Elle n'est pas reprise dans le tableau.
+- Rien sur les sites réels, la vidéo, la longue durée, ni sur la décharge de la batterie (secteur).
+
+**Pourquoi Lucium manque.** La Lucium mesurable sans toucher à celle qui est installée est une copie d'essai locale (`Lucium Essai` 1.1.32, signature ad hoc, Electron 45.5.0+wvcus), pas la version publiée. Dans le dossier personnel vide du banc, elle ouvre la boîte « Trousseau introuvable ». Avec le dossier personnel de l'utilisateur (`--own-home lucium`), macOS demande le mot de passe pour sa clé « Lucium Essai Safe Storage » ; tant que personne ne répond « Toujours autoriser », aucune page ne se charge. La demande est restée sans cette réponse. Les passes d'essai, sans page chargée, ne sont pas reprises.
+
+Données brutes, telles quelles : [`comparatif-navigateurs-2027-01-01.json`](comparatif-navigateurs-2027-01-01.json).
+
+Pour compléter, machine au repos et quelqu'un devant l'écran au premier lancement, les trois navigateurs dans la même série :
+
+```
+node scripts/compare-browsers.mjs --run --browsers chrome,firefox,lucium --app "lucium=<chemin de Lucium Essai.app>" --own-home lucium
+```
 
 ## 1. Ce que le banc mesure
 
@@ -25,7 +66,7 @@ Ce banc est le **comparatif** entre navigateurs. `pnpm perf` (`docs/performance.
 
 ## 2. Les navigateurs
 
-Le banc cherche chaque application par son chemin, lit sa version dans `Contents/Info.plist` (`plutil`) et ne lance que ce qu'il trouve. Chaque navigateur qu'il lance lui-même reçoit un dossier personnel (`HOME`) vide, créé pour le passage et supprimé avec les profils : rien de ce qu'il lit ou écrit sous `~` n'est à vous (`src/shared/bench-core.ts`, `benchBrowserEnv`). Safari, lancé par `open -a`, n'en tient pas compte. Ce dossier vide n'a pas de trousseau : les navigateurs à base de Chromium reçoivent donc `--use-mock-keychain` (un trousseau de remplacement, en mémoire), pour que macOS n'ouvre pas une boîte « Trousseau introuvable » sur votre écran (`profileArgs`). La Lucium publiée refuse ce drapeau et ne le reçoit pas : son démarrage dans ce dossier vide reste à essayer (§ 6).
+Le banc cherche chaque application par son chemin, lit sa version dans `Contents/Info.plist` (`plutil`) et ne lance que ce qu'il trouve. Chaque navigateur qu'il lance lui-même reçoit un dossier personnel (`HOME`) vide, créé pour le passage et supprimé avec les profils : rien de ce qu'il lit ou écrit sous `~` n'est à vous (`src/shared/bench-core.ts`, `benchBrowserEnv`). Safari, lancé par `open -a`, n'en tient pas compte. Ce dossier vide n'a pas de trousseau (`--own-home lucium` rend le vôtre à un navigateur qui en a besoin) : les navigateurs à base de Chromium reçoivent donc `--use-mock-keychain` (un trousseau de remplacement, en mémoire), pour que macOS n'ouvre pas une boîte « Trousseau introuvable » sur votre écran (`profileArgs`). La Lucium publiée refuse ce drapeau et ne le reçoit pas : dans ce dossier vide, la boîte « Trousseau introuvable » s'ouvre (§ 6).
 
 | Identifiant | Chemins cherchés | Profil | Comment il reçoit les pages | Comment ses processus sont comptés |
 |---|---|---|---|---|
@@ -116,15 +157,15 @@ Vérifié (tests dans `src/shared/bench-core.test.ts`, `bench-pages.test.ts`, `s
 
 - le chemin « navigateur ouvert par l'utilisateur » (mode passif), **à la main seulement** (il demande un exécutable Mach-O pour que `ps` en donne le chemin, ce qu'un test portable ne peut pas fournir) : le banc a été lancé sous un terminal simulé contre une copie de `node` renommée `Zed.app`, déjà ouverte ; les invites sont apparues, les pages ouvertes « par l'utilisateur » ont été comptées, la copie est restée ouverte. Jamais contre un vrai navigateur.
 
-**Essayé le 01/01/2027** sur un MacBook Pro Apple M4 Max (macOS 27.3.1), machine chargée, donc sans aucune valeur de mesure : Google Chrome 159.0.8154.113 et Firefox Developer Edition 163.0 ont chargé 3 pages puis 5 dans la même session, sans boîte de dialogue vue. Lucium 1.1.32 a refusé `--use-mock-keychain`, retiré pour elle depuis ; elle n'a pas été relancée par le banc.
+**Essayé le 01/01/2027** sur un MacBook Pro Apple M4 Max (macOS 27.3.1), machine chargée, donc sans aucune valeur de mesure : Google Chrome 159.0.8154.113 et Firefox Developer Edition 163.0 ont chargé 3 pages puis 5 dans la même session, sans boîte de dialogue vue. Lucium 1.1.32 a refusé `--use-mock-keychain`, retiré pour elle depuis. Relancée le même jour en copie d'essai : « Trousseau introuvable » dans le dossier vide, puis demande de mot de passe du trousseau avec `--own-home lucium` ; aucune page chargée.
 
 **Non vérifié, à contrôler au premier essai avec un vrai navigateur** (une commande par navigateur, § 4, et lire la colonne « Pages chargées ») :
 
-- que chaque navigateur ouvre bien **10 puis 30 onglets** avec ces arguments : `chrome` et `brave` (seconde commande vers l'instance ouverte) sont le cas courant ; `firefox` (`-new-tab` sur un profil déjà ouvert), `safari` (`open -a` en onglets d'une seule fenêtre) et Lucium (seconde instance) ne l'ont pas été ici. Le banc détecte un échec (pages manquantes, passe écartée) ; `--fresh` est le repli ;
+- que chaque navigateur ouvre bien **10 puis 30 onglets** avec ces arguments (vu pour `chrome` et `firefox` le 01/01/2027) : `chrome` et `brave` (seconde commande vers l'instance ouverte) sont le cas courant ; `safari` (`open -a` en onglets d'une seule fenêtre) et Lucium (seconde instance) ne l'ont pas été. Le banc détecte un échec (pages manquantes, passe écartée) ; `--fresh` est le repli ;
 - le comportement de `safari` à la fermeture et la rouverture de fenêtres (§ 7) ;
 - `top` et `ioreg` sur un autre modèle que celui des essais (un MacBook Pro Apple M4 Max sous macOS 27) : sur un Mac de bureau, la batterie est absente et le banc le dit (« pas de batterie lisible ») ;
-- toute valeur chiffrée : aucune mesure réelle n'a été faite ;
-- le démarrage de la Lucium publiée avec un dossier personnel vide : elle chiffre ses cookies avec une clé du trousseau, et ce dossier n'en a pas. Faire ce premier essai devant l'écran, et répondre « Annuler » à une boîte « Trousseau introuvable », jamais « Réinitialiser ».
+- toute valeur chiffrée publiable : la seule série faite l'a été sur une machine qui n'était pas au repos (« Résultats ») ;
+- Lucium jusqu'au bout : elle chiffre ses cookies avec une clé du trousseau. Faire le premier essai devant l'écran ; à une boîte « Trousseau introuvable », répondre « Annuler », jamais « Rétablir les valeurs par défaut ».
 
 ## 7. Limites
 

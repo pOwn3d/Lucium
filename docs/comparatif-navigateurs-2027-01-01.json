@@ -1,0 +1,641 @@
+{
+  "schema": "lucium-compare-browsers/1",
+  "date": "2027-01-01 15:39",
+  "machine": {
+    "model": "Mac16,5",
+    "chip": "Apple M4 Max",
+    "memoryGiB": 36,
+    "cores": 14,
+    "os": "macOS 27.3.1 (26C91)"
+  },
+  "method": {
+    "settleS": 60,
+    "windowS": 60,
+    "sampleS": 5,
+    "passes": 3,
+    "tabSteps": [
+      10,
+      30
+    ]
+  },
+  "conditions": {
+    "powerAtStart": {
+      "source": "ac",
+      "percent": 80,
+      "state": "AC attached"
+    },
+    "lowPowerMode": false,
+    "warnings": [
+      "Sur secteur au départ : la décharge de la batterie n'est pas mesurable (la charge de la machine l'est).",
+      "La machine n'était pas au repos (avant : 106 % d'un cœur utilisé sans navigateur) : fermer les autres applications et recommencer.",
+      "La machine n'était pas au repos (après : 269 % d'un cœur utilisé sans navigateur) : fermer les autres applications et recommencer.",
+      "La machine au repos a dérivé de 99 % entre le début et la fin : ne pas publier ces chiffres."
+    ]
+  },
+  "baseline": {
+    "windows": [
+      {
+        "label": "avant",
+        "systemLoadW": 12.737923076923078,
+        "backgroundCpuPercent": 106.39348309059461
+      },
+      {
+        "label": "après",
+        "systemLoadW": 37.81738461538461,
+        "backgroundCpuPercent": 269.06817994901775
+      }
+    ],
+    "meanSystemLoadW": 25.277653846153846,
+    "driftPercent": 99.21593867493176
+  },
+  "browsers": [
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "version": "159.0.8154.113",
+      "engine": null,
+      "mode": "launched",
+      "notes": []
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "version": "163.0",
+      "engine": null,
+      "mode": "launched",
+      "notes": [
+        "édition développeur (seule installée) : ses réglages d'usine ne sont pas ceux de la version publique"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "browserId": "chrome",
+      "tabs": 10,
+      "pass": 1,
+      "window": {
+        "durationS": 61.066,
+        "samples": 13,
+        "processesMean": 16.307692307692307,
+        "processesMax": 17,
+        "rssMiBMean": 1499.78125,
+        "rssMiBMax": 1508.578125,
+        "rssMiBLast": 1508.578125,
+        "cpuSeconds": 0.5600000000000003,
+        "cpuPercent": 0.9170405790456231
+      },
+      "footprintMiB": 414.9072265625,
+      "energyImpact": 0.6,
+      "systemLoadW": 26.30646153846154,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 30,
+      "pass": 1,
+      "window": {
+        "durationS": 61.055,
+        "samples": 13,
+        "processesMean": 36,
+        "processesMax": 36,
+        "rssMiBMean": 3314.6177884615386,
+        "rssMiBMax": 3331.65625,
+        "rssMiBLast": 3331.65625,
+        "cpuSeconds": 0.2799999999999999,
+        "cpuPercent": 0.4586028990254687
+      },
+      "footprintMiB": 827.5478515625,
+      "energyImpact": 0.1,
+      "systemLoadW": 22.944769230769225,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 10,
+      "pass": 1,
+      "window": {
+        "durationS": 61.085,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2894.65625,
+        "rssMiBMax": 2895.171875,
+        "rssMiBLast": 2893.546875,
+        "cpuSeconds": 1.7700000000000011,
+        "cpuPercent": 2.897601702545635
+      },
+      "footprintMiB": 1117,
+      "energyImpact": 2.5,
+      "systemLoadW": 16.64161538461538,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 30,
+      "pass": 1,
+      "window": {
+        "durationS": 61.201,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2964.986778846154,
+        "rssMiBMax": 2974.421875,
+        "rssMiBLast": 2962.453125,
+        "cpuSeconds": 9.279999999999998,
+        "cpuPercent": 15.163150928906385
+      },
+      "footprintMiB": 1620,
+      "energyImpact": 14.599999999999998,
+      "systemLoadW": 29.951769230769226,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 10,
+      "pass": 2,
+      "window": {
+        "durationS": 61.135,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2929.5,
+        "rssMiBMax": 2931.6875,
+        "rssMiBLast": 2927.9375,
+        "cpuSeconds": 1.6300000000000014,
+        "cpuPercent": 2.666230473542163
+      },
+      "footprintMiB": 1157,
+      "energyImpact": 2.3,
+      "systemLoadW": 16.25384615384616,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 30,
+      "pass": 2,
+      "window": {
+        "durationS": 61.093,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2998.8810096153848,
+        "rssMiBMax": 3006.640625,
+        "rssMiBLast": 2997.03125,
+        "cpuSeconds": 9.120000000000001,
+        "cpuPercent": 14.928060497929389
+      },
+      "footprintMiB": 1644,
+      "energyImpact": 14.699999999999998,
+      "systemLoadW": 23.216923076923077,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 10,
+      "pass": 2,
+      "window": {
+        "durationS": 61.087,
+        "samples": 13,
+        "processesMean": 16.307692307692307,
+        "processesMax": 17,
+        "rssMiBMean": 1486.78125,
+        "rssMiBMax": 1495.234375,
+        "rssMiBLast": 1495.234375,
+        "cpuSeconds": 0.51,
+        "cpuPercent": 0.834874850622882
+      },
+      "footprintMiB": 406.9228515625,
+      "energyImpact": 0.6,
+      "systemLoadW": 35.441230769230756,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 30,
+      "pass": 2,
+      "window": {
+        "durationS": 61.096,
+        "samples": 13,
+        "processesMean": 36,
+        "processesMax": 36,
+        "rssMiBMean": 3301.3834134615386,
+        "rssMiBMax": 3318.78125,
+        "rssMiBLast": 3318.78125,
+        "cpuSeconds": 0.7699999999999999,
+        "cpuPercent": 1.2603116406966086
+      },
+      "footprintMiB": 821.5322265625,
+      "energyImpact": 0.8,
+      "systemLoadW": 13.652846153846152,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 10,
+      "pass": 3,
+      "window": {
+        "durationS": 61.045,
+        "samples": 13,
+        "processesMean": 16.384615384615383,
+        "processesMax": 18,
+        "rssMiBMean": 1491.313701923077,
+        "rssMiBMax": 1495.34375,
+        "rssMiBLast": 1495.34375,
+        "cpuSeconds": 0.5200000000000001,
+        "cpuPercent": 0.8518306167581294
+      },
+      "footprintMiB": 404.9228515625,
+      "energyImpact": 0.6,
+      "systemLoadW": 24.312769230769227,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 30,
+      "pass": 3,
+      "window": {
+        "durationS": 61.055,
+        "samples": 13,
+        "processesMean": 36,
+        "processesMax": 36,
+        "rssMiBMean": 3300.1153846153848,
+        "rssMiBMax": 3323.796875,
+        "rssMiBLast": 3323.796875,
+        "cpuSeconds": 0.31999999999999995,
+        "cpuPercent": 0.5241175988862501
+      },
+      "footprintMiB": 822.5322265625,
+      "energyImpact": 0.1,
+      "systemLoadW": 24.24469230769231,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 10,
+      "pass": 3,
+      "window": {
+        "durationS": 61.037,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2897.424278846154,
+        "rssMiBMax": 2897.859375,
+        "rssMiBLast": 2896.234375,
+        "cpuSeconds": 1.580000000000001,
+        "cpuPercent": 2.5885938037583776
+      },
+      "footprintMiB": 1134,
+      "energyImpact": 2.2,
+      "systemLoadW": 20.329538461538462,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 10,
+      "pagesLoaded": 10,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 30,
+      "pass": 3,
+      "window": {
+        "durationS": 61.138,
+        "samples": 13,
+        "processesMean": 13,
+        "processesMax": 13,
+        "rssMiBMean": 2966.441105769231,
+        "rssMiBMax": 2974.15625,
+        "rssMiBLast": 2964.734375,
+        "cpuSeconds": 9.109999999999998,
+        "cpuPercent": 14.900716412051421
+      },
+      "footprintMiB": 1634,
+      "energyImpact": 14.399999999999999,
+      "systemLoadW": 30.936461538461547,
+      "batteryDischargeW": 0,
+      "onBattery": false,
+      "batteryPercentStart": 80,
+      "batteryPercentEnd": 80,
+      "pagesExpected": 30,
+      "pagesLoaded": 30,
+      "pagesVisible": 1,
+      "inputDuringWindow": false,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "browserId": "chrome",
+      "tabs": 10,
+      "passes": 3,
+      "validPasses": 3,
+      "allInvalid": false,
+      "processes": {
+        "median": 16.307692307692307,
+        "min": 16.307692307692307,
+        "max": 16.384615384615383
+      },
+      "rssMiB": {
+        "median": 1491.313701923077,
+        "min": 1486.78125,
+        "max": 1499.78125
+      },
+      "footprintMiB": {
+        "median": 406.9228515625,
+        "min": 404.9228515625,
+        "max": 414.9072265625
+      },
+      "cpuPercent": {
+        "median": 0.8518306167581294,
+        "min": 0.834874850622882,
+        "max": 0.9170405790456231
+      },
+      "energyImpact": {
+        "median": 0.6,
+        "min": 0.6,
+        "max": 0.6
+      },
+      "systemLoadW": {
+        "median": 26.30646153846154,
+        "min": 24.312769230769227,
+        "max": 35.441230769230756
+      },
+      "batteryDischargeW": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "pagesLoadedMin": 10,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "chrome",
+      "tabs": 30,
+      "passes": 3,
+      "validPasses": 3,
+      "allInvalid": false,
+      "processes": {
+        "median": 36,
+        "min": 36,
+        "max": 36
+      },
+      "rssMiB": {
+        "median": 3301.3834134615386,
+        "min": 3300.1153846153848,
+        "max": 3314.6177884615386
+      },
+      "footprintMiB": {
+        "median": 822.5322265625,
+        "min": 821.5322265625,
+        "max": 827.5478515625
+      },
+      "cpuPercent": {
+        "median": 0.5241175988862501,
+        "min": 0.4586028990254687,
+        "max": 1.2603116406966086
+      },
+      "energyImpact": {
+        "median": 0.1,
+        "min": 0.1,
+        "max": 0.8
+      },
+      "systemLoadW": {
+        "median": 22.944769230769225,
+        "min": 13.652846153846152,
+        "max": 24.24469230769231
+      },
+      "batteryDischargeW": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "pagesLoadedMin": 30,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 10,
+      "passes": 3,
+      "validPasses": 3,
+      "allInvalid": false,
+      "processes": {
+        "median": 13,
+        "min": 13,
+        "max": 13
+      },
+      "rssMiB": {
+        "median": 2897.424278846154,
+        "min": 2894.65625,
+        "max": 2929.5
+      },
+      "footprintMiB": {
+        "median": 1134,
+        "min": 1117,
+        "max": 1157
+      },
+      "cpuPercent": {
+        "median": 2.666230473542163,
+        "min": 2.5885938037583776,
+        "max": 2.897601702545635
+      },
+      "energyImpact": {
+        "median": 2.3,
+        "min": 2.2,
+        "max": 2.5
+      },
+      "systemLoadW": {
+        "median": 16.64161538461538,
+        "min": 16.25384615384616,
+        "max": 20.329538461538462
+      },
+      "batteryDischargeW": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "pagesLoadedMin": 10,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    },
+    {
+      "browserId": "firefox",
+      "tabs": 30,
+      "passes": 3,
+      "validPasses": 3,
+      "allInvalid": false,
+      "processes": {
+        "median": 13,
+        "min": 13,
+        "max": 13
+      },
+      "rssMiB": {
+        "median": 2966.441105769231,
+        "min": 2964.986778846154,
+        "max": 2998.8810096153848
+      },
+      "footprintMiB": {
+        "median": 1634,
+        "min": 1620,
+        "max": 1644
+      },
+      "cpuPercent": {
+        "median": 14.928060497929389,
+        "min": 14.900716412051421,
+        "max": 15.163150928906385
+      },
+      "energyImpact": {
+        "median": 14.599999999999998,
+        "min": 14.399999999999999,
+        "max": 14.699999999999998
+      },
+      "systemLoadW": {
+        "median": 29.951769230769226,
+        "min": 23.216923076923077,
+        "max": 30.936461538461547
+      },
+      "batteryDischargeW": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "pagesLoadedMin": 30,
+      "warnings": [
+        "sur secteur pendant la fenêtre : la décharge de la batterie n'est pas mesurable"
+      ]
+    }
+  ],
+  "perTab": [
+    {
+      "browserId": "chrome",
+      "fromTabs": 10,
+      "toTabs": 30,
+      "rssMiB": 90.50348557692308,
+      "footprintMiB": 20.78046875,
+      "energyImpact": -0.025
+    },
+    {
+      "browserId": "firefox",
+      "fromTabs": 10,
+      "toTabs": 30,
+      "rssMiB": 3.4508413461538567,
+      "footprintMiB": 25,
+      "energyImpact": 0.6149999999999999
+    }
+  ],
+  "notes": [
+    "Pages locales (5 types, adresse 127.0.0.1) : 10 puis 30 onglets. Sites réels non mesurés.",
+    "Mesure terminée."
+  ]
+}
