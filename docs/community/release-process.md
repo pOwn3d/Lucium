@@ -804,6 +804,8 @@ On 16 December 2026 (before 1.1.22), `pnpm audit --prod` still reports no known 
 
 On 25 December 2026 (in 1.1.29), `pnpm audit` and `pnpm audit --prod` report no known vulnerability. `tar` and `semver` are raised by `overrides` in `pnpm-workspace.yaml` (with `node-gyp`, which `tar` 8 needs), and the only advisory still ignored is the one on `glob` 7.2.3. No full packaging by `electron-builder` had been run with these versions when this was written.
 
+On 1 January 2027 (after 1.1.32), `pnpm audit` and `pnpm audit --prod` report no known vulnerability once `tar` (8.2.3) and `minimatch` (11.0.31) are raised in `overrides`, and `ws` (8.23.4) and `js-yaml` (4.3.3) in the lockfile: all four are build or test tools. No full packaging by `electron-builder` had been run with these versions when this was written.
+
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 
 ## If a signing key or a session is compromised
