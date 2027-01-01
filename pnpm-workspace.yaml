@@ -19,7 +19,8 @@ patchedDependencies:
 # 11.0.0 to 11.0.6 to a quadratic compile time (GHSA-cf2h-pxjq-68xw, fixed in 11.0.7). electron-builder (development only: it packages, it is not
 # shipped) asks for both ranges: app-builder-lib for ^10.2.5 (its 26.18.1 and its 27 alpha too) and @electron/universal for ^9.0.3 (its 3 no longer
 # has the dependency, but app-builder-lib 26 keeps the 2). No release of the parents takes a fixed one, so these two requests, and only these, are
-# sent to 11.0.10: the latest release (published 2026-11-30, past the release-age rule of pnpm); 11.0.10 fixes GHSA-3924-r96c-gp9w (a proto key bypassing the cache-key weighting), 11.0.7 was the first with both older fixes. The
+# sent to 11.0.31 (published 2026-12-29): 11.0.25 is the first release with no known advisory (GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8 and
+# GHSA-p9q2-3w37-w9wr came after 11.0.10). The
 # others are not in the range and stay as they are: minimatch 3 (glob 7, @electron/asar, another API) and 5 (jake) are before 7.0.0. Take the
 # overrides out once electron-builder asks for ^11.
 #
@@ -27,17 +28,17 @@ patchedDependencies:
 # major, so that no request jumps to another one; an override and not a plain refresh of the lockfile because app-builder-lib asks for ~7.7.3, which
 # holds no fixed release. Take them out once the parents ask for fixed ranges.
 #
-# tar below 8.0.2 has many advisories (development only: tar is not shipped). tar 8 has no Node.js streams any more and node-gyp 12, asked for by
+# tar below 8.2.1 has many advisories (development only: tar is not shipped). tar 8 has no Node.js streams any more and node-gyp 12, asked for by
 # @electron/rebuild (^12.2.0, under app-builder-lib), still pipes the download of the Node headers into tar.extract(): forced to 8 alone it
 # fails there. So the two move together: node-gyp is sent to 13.2.0, the first line that asks for tar ^8. app-builder-lib 26.18.0 only calls
 # tar.extract() with a file, which tar 8 keeps. Take both overrides out once app-builder-lib asks for tar ^8 and @electron/rebuild for
 # node-gyp ^13.
 overrides:
   adm-zip: 0.6.1
-  tar: 8.0.2
+  tar: 8.2.3
   node-gyp: 13.2.0
-  minimatch@^10.2.5: 11.0.10
-  minimatch@^9.0.3: 11.0.10
+  minimatch@^10.2.5: 11.0.31
+  minimatch@^9.0.3: 11.0.31
   semver@^5: ^5.7.3
   semver@^6: ^6.3.2
   semver@^7: ^7.8.6

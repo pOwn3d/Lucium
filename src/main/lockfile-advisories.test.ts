@@ -24,7 +24,15 @@ const ADVISORIES: readonly Advisory[] = [
   // semver: regular expression denial of service on the parsing of ranges, one row per affected line (medium; build tools, development only).
   { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '0.0.0', before: '5.7.3' },
   { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '6.0.0', before: '6.3.2' },
-  { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '7.0.0', before: '7.8.6' }
+  { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '7.0.0', before: '7.8.6' },
+  // minimatch: the last of the advisories on 11.x after the two above (medium; electron-builder, development only).
+  { id: 'GHSA-p9q2-3w37-w9wr', pkg: 'minimatch', from: '11.0.0', before: '11.0.25' },
+  // tar: the last of the advisories on 8.x (low; the earlier ones, high ones included, are fixed before it).
+  { id: 'GHSA-q375-c72j-q2hj', pkg: 'tar', from: '0.0.0', before: '8.2.1' },
+  // ws: denial of service on the parsing of frames (high; happy-dom, tests only).
+  { id: 'GHSA-25qv-j4h4-x525', pkg: 'ws', from: '8.0.0', before: '8.23.4' },
+  // js-yaml: uncontrolled resource consumption (high; electron-builder, development only).
+  { id: 'GHSA-2xrw-5p2q-h55j', pkg: 'js-yaml', from: '4.0.0', before: '4.3.3' }
 ]
 
 const parts = (version: string): [number, number, number] => {
