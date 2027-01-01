@@ -27,6 +27,24 @@ describe('the YouTube rules apply to youtube.com and nothing else', () => {
     for (const call of YOUTUBE_SCRIPTLETS) expect(parseScriptletCall(call.id, call.args).ok).toBe(true)
   })
 
+  it('cleans the answers that carry the player data, `get_watch` of the next video included, and no other address', () => {
+    const address = YOUTUBE_SCRIPTLETS.find((call) => call.id === 'prune-response')!.args[0]!
+    const rule = new RegExp(address.slice(1, -1))
+    for (const url of [
+      'https://www.youtube.com/youtubei/v1/get_watch?prettyPrint=false',
+      'https://m.youtube.com/youtubei/v1/get_watch',
+      'https://www.youtube.com/youtubei/v1/player?key=k',
+      'https://music.youtube.com/youtubei/v1/next',
+      'https://www.youtube.com/watch?v=abc&pbj=1'
+    ]) expect(rule.test(url), url).toBe(true)
+    for (const url of [
+      'https://www.youtube.com/youtubei/v1/browse',
+      'https://www.youtube.com/youtubei/v1/get_watch_later',
+      'https://rr1.googlevideo.com/youtubei/v1/get_watch',
+      'https://youtube.com.evil.test/youtubei/v1/get_watch'
+    ]) expect(rule.test(url), url).toBe(false)
+  })
+
   it('hides the advertising blocks with display none, and only that', () => {
     expect(YOUTUBE_COSMETIC_CSS).toContain('ytd-ad-slot-renderer')
     expect(YOUTUBE_COSMETIC_CSS).toMatch(/\{ display: none !important; \}$/)
