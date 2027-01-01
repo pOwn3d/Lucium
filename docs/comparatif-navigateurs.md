@@ -2,7 +2,7 @@
 
 Mesurer la mémoire, le processeur et l'énergie de Lucium face aux autres navigateurs installés, avec les mêmes pages ouvertes. La consommation est un risque propre à Electron.
 
-**État : une première mesure de Google Chrome et de Firefox Developer Edition a été faite le 01/01/2027, sur une machine qui n'était pas au repos : elle est indicative et ne se publie pas (voir « Résultats »). Lucium n'a pas été mesuré.**
+**État : aucune mesure publiable. Deux séries ont été faites sur une machine qui n'était pas au repos : le 24/12/2026 (Google Chrome, Firefox Developer Edition, Lucium 1.1.27 ; voir « Série du 24/12/2026 ») et le 01/01/2027 (Chrome et Firefox seuls ; voir « Résultats »). Aucune ne donne une mesure exploitable de Lucium.**
 
 **Arc n'a pas été mesuré** et n'apparaîtra pas dans le tableau des résultats : il n'était pas installé sur le Mac de mesure (constaté le 22/12/2026, puis le 01/01/2027, dans `/Applications` et `~/Applications`). Le banc sait le suivre en mode passif (§ 2), mais ne l'a jamais fait. Ce document ne dit donc rien de sa consommation, ni en bien ni en mal.
 
@@ -48,6 +48,15 @@ Pour compléter, machine au repos et quelqu'un devant l'écran au premier lancem
 ```
 node scripts/compare-browsers.mjs --run --browsers chrome,firefox,lucium --app "lucium=<chemin de Lucium Essai.app>" --own-home lucium
 ```
+
+## Série du 24/12/2026 (inutilisable, chiffres non reproduits)
+
+Le banc a aussi été lancé le 24/12/2026 avec les trois navigateurs : Google Chrome, Firefox Developer Edition et Lucium 1.1.27 (Electron 45.5.0+wvcus). Ses chiffres ne sont pas repris ici et ses fichiers bruts ne sont pas dans le dépôt :
+
+- la machine n'était pas au repos : 536 % d'un cœur occupés sans navigateur avant la série, 797 % après, dérive de 28 % ;
+- des passes ont été écartées pour les trois navigateurs. Pour Lucium, aucune passe à 10 onglets n'est valide, et une seule sur trois à 30 onglets.
+
+Ce qu'elle apprend sur le banc, sans rien dire de la consommation : Lucium 1.1.27 a chargé les 30 pages aux passes 2 et 3, et les 10 pages à la passe 2. Les autres passes n'ont chargé aucune page, fenêtre cachée derrière une autre.
 
 ## 1. Ce que le banc mesure
 
@@ -161,10 +170,10 @@ Vérifié (tests dans `src/shared/bench-core.test.ts`, `bench-pages.test.ts`, `s
 
 **Non vérifié, à contrôler au premier essai avec un vrai navigateur** (une commande par navigateur, § 4, et lire la colonne « Pages chargées ») :
 
-- que chaque navigateur ouvre bien **10 puis 30 onglets** avec ces arguments (vu pour `chrome` et `firefox` le 01/01/2027) : `chrome` et `brave` (seconde commande vers l'instance ouverte) sont le cas courant ; `safari` (`open -a` en onglets d'une seule fenêtre) et Lucium (seconde instance) ne l'ont pas été. Le banc détecte un échec (pages manquantes, passe écartée) ; `--fresh` est le repli ;
+- que chaque navigateur ouvre bien **10 puis 30 onglets** avec ces arguments (vu pour `chrome` et `firefox` le 01/01/2027) : `chrome` et `brave` (seconde commande vers l'instance ouverte) sont le cas courant ; `safari` (`open -a` en onglets d'une seule fenêtre) ne l'a pas été ; Lucium (seconde instance) l'a été en partie le 24/12/2026 (« Série du 24/12/2026 »). Le banc détecte un échec (pages manquantes, passe écartée) ; `--fresh` est le repli ;
 - le comportement de `safari` à la fermeture et la rouverture de fenêtres (§ 7) ;
 - `top` et `ioreg` sur un autre modèle que celui des essais (un MacBook Pro Apple M4 Max sous macOS 27) : sur un Mac de bureau, la batterie est absente et le banc le dit (« pas de batterie lisible ») ;
-- toute valeur chiffrée publiable : la seule série faite l'a été sur une machine qui n'était pas au repos (« Résultats ») ;
+- toute valeur chiffrée publiable : les séries du 24/12/2026 et du 01/01/2027 ont été faites sur une machine qui n'était pas au repos ;
 - Lucium jusqu'au bout : elle chiffre ses cookies avec une clé du trousseau. Faire le premier essai devant l'écran ; à une boîte « Trousseau introuvable », répondre « Annuler », jamais « Rétablir les valeurs par défaut ».
 
 ## 7. Limites
