@@ -64,7 +64,8 @@ import {
   menuEntriesOn,
   onMac,
   windowOfPage,
-  keyboardIn
+  keyboardIn,
+  waitForBubble,
 } from './smoke-kit'
 import { tempDir } from './temp-dir'
 
@@ -1208,6 +1209,42 @@ describe('the checks that wait for a window or a bubble', () => {
     const media = source('smoke-iso-media.ts')
     for (const step of ['draw asked', 'drawn', 'placed', 'shown']) expect(media).toContain(`noteStep('${step}')`)
     expect(media).toContain('window ${JSON.stringify(steps)}')
+  })
+})
+
+describe('waitForBubble', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  /** The bubble on screen over time: each entry is [from which millisecond, the text it shows]. */
+  const bubbleOver = (...shown: Array<[number, string]>) => {
+    const from = Date.now()
+    return async () => shown.filter(([at]) => Date.now() - from >= at).at(-1)?.[1] ?? null
+  }
+  const run = async (shown: () => Promise<string | null>) => {
+    const said = waitForBubble(shown, 'no previous track')
+    await vi.runAllTimersAsync()
+    return said
+  }
+
+  // 1.5 s of wait of the interface, then 2.55 s to draw: what Smoke run 53009572634 measured.
+  it('waits for a bubble its window draws late', async () => {
+    expect(await run(bubbleOver([4100, 'no previous track']))).toMatchObject({ ok: true, seen: 'no previous track' })
+  })
+
+  it('does not take the bubble of another button for the one it waits for', async () => {
+    const said = await run(bubbleOver([0, 'no video'], [1500, 'no previous track']))
+    expect(said.ok).toBe(true)
+    expect(said.ms).toBeGreaterThanOrEqual(1500)
+  })
+
+  it('fails when the bubble never says it, and keeps what it said', async () => {
+    expect(await run(bubbleOver([0, 'no video']))).toMatchObject({ ok: false, seen: 'no video' })
+    expect(await run(bubbleOver())).toMatchObject({ ok: false, seen: null })
+  })
+
+  it('is what the check of a dimmed button waits with', () => {
+    expect(readFileSync(join(__dirname, 'smoke-iso-media.ts'), 'utf8')).toMatch(/waitForBubble\([^\n]*MEDIA_TEXT\.noPrevious\)/)
   })
 })
 
