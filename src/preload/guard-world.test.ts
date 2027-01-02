@@ -520,6 +520,41 @@ describe('the scriptlets', () => {
       expect(page.logs.warn).toEqual([])
     })
 
+    it('get_watch: the first entry is given, pruned, before the rest of the answer has arrived', async () => {
+      // The player entry, then a pause: YouTube asks for the video as soon as it has that entry.
+      const cut = ANSWER.indexOf(',{"watchNextResponse"')
+      let source!: ReadableStreamDefaultController<Uint8Array>
+      const { page } = streaming(() => new ReadableStream({ start: (controller) => void (source = controller) }))
+      const reader = (await fetched(page)).body!.getReader()
+      source.enqueue(new TextEncoder().encode(ANSWER.slice(0, cut)))
+      const first = await Promise.race([reader.read(), new Promise<'nothing'>((resolve) => setTimeout(() => resolve('nothing'), 100))])
+      expect(first).not.toBe('nothing')
+      expect(Buffer.from((first as { value: Uint8Array }).value).toString('utf8')).toBe('[{"playerResponse":{"videoDetails":{"title":"é"}}}')
+      source.enqueue(new TextEncoder().encode(ANSWER.slice(cut)))
+      source.close()
+      expect(Buffer.from((await reader.read()).value!).toString('utf8')).toBe(',{"watchNextResponse":{"items":[1]}}')
+      expect(Buffer.from((await reader.read()).value!).toString('utf8')).toBe(']')
+      expect((await reader.read()).done).toBe(true)
+    })
+
+    it('get_watch: brackets and quotes inside strings do not cut an entry, whatever the size of the pieces', async () => {
+      const answer = '[{"playerResponse":{"videoDetails":{"title":"a\\"}]{[ \\\\"},"adSlots":[{"x":"]}"}]}} , 2,"}" ,{"playerResponse":{"playerAds":[1],"k":"é"}}]'
+      const expected = [{ playerResponse: { videoDetails: { title: 'a"}]{[ \\' } } }, 2, '}', { playerResponse: { k: 'é' } }]
+      const bytes = new TextEncoder().encode(answer)
+      for (const size of [1, 7, bytes.length]) {
+        const { page } = streaming(
+          () =>
+            new ReadableStream({
+              start(controller) {
+                for (let at = 0; at < bytes.length; at += size) controller.enqueue(bytes.slice(at, at + size))
+                controller.close()
+              }
+            })
+        )
+        expect(JSON.parse(await drain((await fetched(page)).body!)), String(size)).toEqual(expected)
+      }
+    })
+
     it('a clone of the answer is pruned too, and so is the original read after it was cloned', async () => {
       const { page } = streaming(() => ANSWER)
       const response = await fetched(page)
@@ -551,7 +586,7 @@ describe('the scriptlets', () => {
     })
 
     it('an answer with no ad entry, or that is not JSON, comes out byte for byte; an empty one just ends', async () => {
-      for (const text of ['[ {"playerResponse" :  {"videoDetails":{"title":"é"}}} ]', '<html>adPlacements</html>', '']) {
+      for (const text of ['[ {"playerResponse" :  {"videoDetails":{"title":"é"}}} ]', '  {"videoDetails":{"title":"[é]"}}', '[{"cut":[1', '<html>adPlacements</html>', '']) {
         const { page } = streaming(() => text)
         expect(await drain((await fetched(page)).body!), text).toBe(text)
       }
@@ -572,6 +607,17 @@ describe('the scriptlets', () => {
       const cancelled: unknown[] = []
       const { page } = streaming(() => new ReadableStream({ cancel: (reason) => void cancelled.push(reason) }))
       await (await fetched(page)).body!.cancel('left the page')
+      expect(cancelled).toEqual(['left the page'])
+    })
+
+    it('a page that cancels after the first entry cancels the download', async () => {
+      const cancelled: unknown[] = []
+      const { page } = streaming(
+        () => new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode('[{"a":1},')), cancel: (reason) => void cancelled.push(reason) })
+      )
+      const reader = (await fetched(page)).body!.getReader()
+      await reader.read()
+      await reader.cancel('left the page')
       expect(cancelled).toEqual(['left the page'])
     })
 
