@@ -54,7 +54,7 @@ export class FakeContents extends EventEmitter {
   canGoBack = false
   /** What the document that answered an error status says about itself (an Error: the script fails). */
   facts: unknown = { textLength: 0, hasContent: false, hasScript: false }
-  readonly session = {}
+  readonly session = { persistent: true, isPersistent(): boolean { return this.persistent } }
   readonly navigationHistory = { canGoBack: (): boolean => this.canGoBack }
   readonly scripts: string[] = []
   readonly loadURL = vi.fn(async (_url: string) => undefined)
