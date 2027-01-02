@@ -18,7 +18,7 @@ import { Channel, PANE_BAR_HEIGHT } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { SHOT_DELAYS_MS } from './shell/thumbnails'
-import { noBlankTab, noteCheck, openedSince, recorderOf, settledValue, sleep, veilReady, waiterOf, primaryModifier } from './smoke-kit'
+import { noBlankTab, noteCheck, openedSince, recorderOf, settledValue, sleep, veilReady, waiterOf, primaryModifier, backAccelerator } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -216,7 +216,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => noBlankTab(tabsHere()))
       check('back-closes: the new tab is at the end of Today, not next to its origin (Arc)', tabsHere().at(-1)?.id === b1)
       await waitFor(async () => (await backButtonDisabled()) === false)
-      check('back-closes: the Back button is enabled on its first page, and so is the entry of the Historique menu (⌘[)', (await backButtonDisabled()) === false && backItem()?.enabled === true && backItem()?.accelerator === 'CmdOrCtrl+[', JSON.stringify({ button: await backButtonDisabled(), menu: backItem()?.enabled, accelerator: backItem()?.accelerator }))
+      check('back-closes: the Back button is enabled on its first page, and so is the entry of the Historique menu (⌘[)', (await backButtonDisabled()) === false && backItem()?.enabled === true && backItem()?.accelerator === backAccelerator(), JSON.stringify({ button: await backButtonDisabled(), menu: backItem()?.enabled, accelerator: backItem()?.accelerator }))
       check('back-closes: the runtime says Back would close the tab', browser.snapshot().runtime.backCloses === true && runtimeOf(b1!)?.backCloses === true)
       const bounds = await rectIn(chrome, '.page-toolbar [aria-label="Précédent"]')
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) {
