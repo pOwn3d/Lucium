@@ -734,8 +734,8 @@ describe('a vault that no longer opens', () => {
     expect(names().map((name) => readFileSync(join(dir, name), 'utf8'))).toContain(copy)
   })
 
-  // A folder that refuses a rename is made with its mode, which Windows does not hold for a folder.
-  it.skipIf(process.platform === 'win32')('is not created when what an earlier one left cannot be kept apart', async () => {
+  // A folder that refuses a rename is made with its mode, which Windows does not hold for a folder, and root ignores.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('is not created when what an earlier one left cannot be kept apart', async () => {
     writeFileSync(`${path}.bak`, 'copy of the earlier vault')
     chmodSync(dir, 0o500)
     try {
