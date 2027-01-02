@@ -511,6 +511,7 @@ describe('the passes by date and the clock', () => {
     for (const line of ["this.datedPass('archive', ARCHIVE_PASS_GAP_MS,", "this.datedPass('history', FINAL_PASS_GAP_MS,", "this.datedPass('permissions', FINAL_PASS_GAP_MS,"]) expect(browser).toContain(line)
     const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
     expect(index).toContain('setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)')
+    expect(index).toContain('() => heldGapMs(sharedStore.get().settings)')
     expect(index).toContain("app.on('will-quit', () => clockWatch.note())")
   })
 })

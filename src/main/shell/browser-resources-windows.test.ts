@@ -211,6 +211,36 @@ describe('the pages with input not sent, asked about at the quit', () => {
     expect(untouched.thawPage).not.toHaveBeenCalled()
   })
 
+  // The task manager ends a process with no question when no page of it holds input: a frozen one answered nothing, and so held none.
+  it('tells the task manager what was typed in a frozen page, and holds one that stays silent to have input', async () => {
+    const make = (frozenPage: { typed: boolean; thaws?: boolean; touched?: boolean }) => {
+      const frozen = new Set(['a'])
+      let runs = false
+      const thawPage = vi.fn(async (id: string) => {
+        frozen.delete(id)
+        runs = frozenPage.thaws !== false
+      })
+      const publish = vi.fn()
+      const page = { processId: () => 11, touched: () => frozenPage.touched !== false, probeForSleep: async () => (runs ? { pictureInPicture: false, unsentInput: frozenPage.typed } : null) }
+      const group = new Set<unknown>()
+      const browser = fakeBrowser({ group, frozen, thawPage, publish, pages: new Map<string, unknown>([['a', page]]) })
+      group.add(browser.self)
+      return { thawPage, publish, holds: (pid: number) => methods.holdsUnsentInput!.call(browser.self, pid) as Promise<boolean> }
+    }
+    const typed = make({ typed: true })
+    expect(await typed.holds(11)).toBe(true)
+    expect(typed.thawPage).toHaveBeenCalledExactlyOnceWith('a')
+    expect(typed.publish).toHaveBeenCalledOnce()
+    expect(await make({ typed: false }).holds(11)).toBe(false)
+    expect(await make({ typed: true, thaws: false }).holds(11)).toBe(true)
+    // Nothing of another process is thawed, nor a page nobody touched.
+    for (const [spec, pid] of [[{ typed: true }, 12], [{ typed: false, touched: false }, 11]] as const) {
+      const left = make(spec)
+      expect(await left.holds(pid)).toBe(false)
+      expect(left.thawPage).not.toHaveBeenCalled()
+    }
+  })
+
   it('does not hold an awake page that cannot answer to have input', async () => {
     const silent = { probeForSleep: async () => null, touched: () => true }
     expect(await inGroup([['a', silent], ['b', holding(true)]])).toEqual(['b.example'])
