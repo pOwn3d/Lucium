@@ -187,6 +187,69 @@ describe('a page that leaves full screen while a box of the system hangs on the 
   })
 })
 
+describe('a window the user put in full screen is theirs, whatever a page did before', () => {
+  /** The window leaves by another way than the command of the shell (⌃⌘F, the green button, another exit of the shell). */
+  const leaves = (win: Win): void => {
+    win.full = false
+    win.emit('leave-full-screen')
+  }
+
+  it('is not toggled out after the user left under a box, then came back once it was closed', () => {
+    const { win, report, box } = opened()
+    report(true)
+    win.full = true
+    box.open()
+    report(false)
+    leaves(win)
+    box.close()
+    win.full = true
+    report(true)
+    box.open()
+    report(false)
+    box.close()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('is not toggled out when the user left and came back while the box was still there', () => {
+    const { win, report, box } = opened()
+    report(true)
+    win.full = true
+    box.open()
+    report(false)
+    leaves(win)
+    win.full = true
+    box.close()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('is not toggled out for a page that came after one that went without saying so', () => {
+    const { win, report, box, fake } = opened()
+    report(true)
+    win.full = true
+    // The page is gone: the layout forgets it and the window is given back, with no report from it.
+    fake.self['fullscreenTab'] = null
+    leaves(win)
+    win.full = true
+    report(true, 'other')
+    box.open()
+    report(false, 'other')
+    box.close()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('is not taken out after the box that a page of its own Space was waiting for', () => {
+    const { win, report, box } = opened({ ownSpace: true })
+    report(true)
+    win.full = true
+    box.open()
+    report(false)
+    leaves(win)
+    win.full = true
+    box.close()
+    expect(win.setFullScreen.mock.calls).toEqual([[true]])
+  })
+})
+
 describe('a page that leaves full screen while the window is still moving into it', () => {
   it('is sized again once the window is out, so that it is told it left', () => {
     const { win, page, other, report } = opened()

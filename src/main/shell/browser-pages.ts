@@ -943,7 +943,11 @@ export abstract class BrowserPages extends BrowserTools {
     if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     if (this.spaceFullscreen(tabId, on)) return
     // Read before the window has had the time to move: a page of its own Space does not move it, the window follows it (followOwnSpacePage).
-    if (on && this.pages.get(tabId)?.ownSpace !== true && !this.win.isFullScreen()) this.pageTookWindow = true
+    if (on && this.pages.get(tabId)?.ownSpace !== true && !this.win.isFullScreen()) {
+      this.pageTookWindow = true
+      // Once out, by whatever way (the user, the system, a page gone without a word), the window is no longer a page's.
+      this.win.once('leave-full-screen', () => (this.pageTookWindow = false))
+    }
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab
@@ -978,7 +982,8 @@ export abstract class BrowserPages extends BrowserTools {
   /** The command goes to the window that has the keyboard: this one is waited for. Nothing is done if a page holds it again, or it is out already. */
   private toggleWhenFocused(): void {
     if (this.win.isDestroyed()) return
-    if (this.fullscreenTab === null && this.win.isFullScreen()) {
+    // Not a window that got out meanwhile: if it is in full screen again, the user put it there.
+    if (this.fullscreenTab === null && this.pageTookWindow && this.win.isFullScreen()) {
       if (!this.win.isFocused()) return void this.win.once('focus', () => this.toggleWhenFocused())
       this.pageTookWindow = false
       Menu.sendActionToFirstResponder('toggleFullScreen:')
@@ -1002,9 +1007,11 @@ export abstract class BrowserPages extends BrowserTools {
       this.win.setFullScreen(true)
     } else if (tabId === null && this.followedFullscreen) {
       this.followedFullscreen = false
-      // After the boxes of the system that hang on the window: macOS would drop the request.
+      // After the boxes of the system that hang on the window: macOS would drop the request. A window that got out meanwhile is left as the user has it.
+      let out = false
+      this.win.once('leave-full-screen', () => (out = true))
       onceWithoutSheet(this.win, (free) => {
-        if (!free || this.win.isDestroyed()) return
+        if (!free || out || this.win.isDestroyed()) return
         // Another page took the window while the box was there: the window is still following one.
         if (this.fullscreenTab) this.followedFullscreen = true
         else this.win.setFullScreen(false)
