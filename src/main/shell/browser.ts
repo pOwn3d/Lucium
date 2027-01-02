@@ -570,6 +570,7 @@ export class Browser extends BrowserLayout {
     // Closing a window publishes nothing by itself: its pages leave the number on the Dock icon here (the main window has already dropped its badge).
     this.leader.dockBadge?.refresh()
     this.releasePrivateContext(true)
+    this.releaseGates()
     // A prompt nobody can answer any more is a refusal; the page waiting for it must not hang.
     for (const answer of this.permissionAnswers.values()) answer(false)
     this.permissionAnswers.clear()
