@@ -4,14 +4,14 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const made = vi.hoisted(() => [] as Array<{ visible: boolean; destroyed: boolean; destroy: () => void }>)
+const made = vi.hoisted(() => [] as Array<{ visible: boolean; destroyed: boolean; destroy: () => void; options?: { webPreferences?: { backgroundThrottling?: boolean } } }>)
 const scripts = vi.hoisted(() => [] as string[])
 vi.mock('electron', () => {
   class FakeWindow {
     visible = false
     destroyed = false
     readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async (script: string) => (scripts.push(script), { width: 120, height: 24 }) }
-    constructor() {
+    constructor(readonly options?: { webPreferences?: { backgroundThrottling?: boolean } }) {
       made.push(this)
     }
     isDestroyed = (): boolean => this.destroyed
@@ -37,6 +37,8 @@ vi.mock('electron', () => {
 const { TooltipWindow, TOOLTIP_IDLE_CLOSE_MS, TOOLTIP_PAGE } = await import('./tooltip')
 const { AA_TEXT, contrastRatio } = await import('@shared/contrast')
 const { BrowserWindow } = await import('electron')
+const { TOOLTIP } = await import('@shared/ipc')
+const { MEDIA_BUBBLE } = await import('@shared/media-player')
 
 const parent = (): never => {
   const window = new BrowserWindow() as unknown as { visible: boolean }
@@ -60,7 +62,24 @@ describe('a capsule with a second line', () => {
   })
 })
 
+describe('the capsule of the media player', () => {
+  it('opens at its own distance from the pointer', async () => {
+    const { placeTooltip } = await import('./tooltip')
+    const box = { x: 0, y: 0, width: 1200, height: 800 }
+    const at = { text: 'a', x: 100, y: 100 }
+    expect(placeTooltip({ ...at, variant: 'media' }, 100, box, box).x - placeTooltip(at, 100, box, box).x).toBe(MEDIA_BUBBLE.offsetX - TOOLTIP.offsetX)
+    expect(MEDIA_BUBBLE.offsetX).not.toBe(TOOLTIP.offsetX)
+  })
+})
+
 describe('the window of the tooltip', () => {
+  // A hidden page is slowed down by the system: on a loaded machine the capsule was drawn seconds late.
+  it('does not let its page be throttled while it is hidden', async () => {
+    const tooltip = new TooltipWindow(parent())
+    await tooltip.show(request)
+    expect(made.at(-1)!.options?.webPreferences?.backgroundThrottling).toBe(false)
+  })
+
   it('goes a minute after the tooltip was last hidden, and a new one is made for the next tooltip', async () => {
     const tooltip = new TooltipWindow(parent())
     await tooltip.show(request)
