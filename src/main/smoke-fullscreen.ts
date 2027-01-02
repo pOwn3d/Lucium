@@ -17,6 +17,7 @@ import { answerWithin, noteCheck, recorderOf, waiterOf } from './smoke-kit'
 type Check = (name: string, ok: boolean, detail?: string) => void
 
 const waitFor = waiterOf(10_000, 80)
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The longest the page is given to leave full screen: `exitFullscreen()` settles in well under a second where the window follows. */
 const LEAVE_WITHIN_MS = 8000
@@ -25,6 +26,10 @@ const LEAVE_WITHIN_MS = 8000
  * (shell/fullscreen-notice.ts): a loaded machine draws it late, never not at all.
  */
 const NOTICE_WITHIN_MS = 10_000
+/** How long the box stays after the page left: closed at once, macOS still took the exit, with or without the shell (run 53262976274). */
+const BOX_STAYS_MS = 4000
+/** When the page leaves, counted from its entry, while the window is still on its way: asked at once, it was often told it left without the shell. */
+const LEAVE_WHILE_ENTERING_MS = 400
 /** The longest the page is given to take the window. */
 const ENTER_WITHIN_MS = 15_000
 /** What `leave` answers when the page did not settle in time (the checks that follow say what was seen). */
@@ -103,6 +108,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
   /** A page that leaves while macOS still animates the window into full screen: Electron tells it it is still in it, and the shell sizes it again once the window is out. */
   const leftWhileEntering = async (page: WebContents): Promise<void> => {
     const entered = await enter(page)
+    await pause(LEAVE_WHILE_ENTERING_MS)
     const early = !win.isFullScreen()
     const left = await leave(page)
     check('fullscreen: a page that leaves while the window is still moving into full screen is told it left', entered === true && left === true && (await waitFor(() => out(page))), JSON.stringify({ entered, beforeTheWindowWasThere: early, left, window: win.isFullScreen() }))
@@ -119,6 +125,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     try {
       await waitFor(() => hasSheet(win), 5000)
       const left = await leave(page)
+      await pause(BOX_STAYS_MS)
       closing.abort()
       await closed
       check('fullscreen: a window whose page left under a box of the system leaves full screen once the box is closed', entered === true && there && (await waitFor(() => out(page))), JSON.stringify({ entered, there, left, window: win.isFullScreen() }))
@@ -200,7 +207,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     await waitFor(() => !win.isFullScreen(), 5000)
     if (process.platform === 'darwin') {
       // A page of its own for each: none starts from what the one before left.
-      for (const scenario of [askedUnderBox, leftUnderBox, leftWhileEntering]) {
+      for (const scenario of [askedUnderBox, leftWhileEntering, leftUnderBox]) {
         const fresh = await openPage()
         if (!fresh) {
           check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
