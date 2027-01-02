@@ -105,8 +105,8 @@ function WindowGroups({ snapshot, update }: PaneProps) {
     <>
       <Group title={t('menu.fenetre')} className="with-icons">
         <Check settingKey="dragWindowFromToolbar" icon={<RowIcon color="green">{ROW_ICONS.drag}</RowIcon>} label={t('settings.autoriser-le-deplacement-de-la-fenetre')} hint={t('features.la-fenetre-se-deplace-en-tirant-la-barre-d')} checked={settings.dragWindowFromToolbar} onChange={(dragWindowFromToolbar) => update({ dragWindowFromToolbar })} />
-        {snapshot.platform === 'linux' && <Check settingKey="showMenuBar" label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-la-touche-alt')} checked={settings.showMenuBar} onChange={(showMenuBar) => update({ showMenuBar })} />}
-        {snapshot.platform === 'win32' && <Check settingKey="windowsMenuBar" label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-les-menus-sous-le-bouton')} checked={settings.windowsMenuBar} onChange={(windowsMenuBar) => update({ windowsMenuBar })} />}
+        {snapshot.platform === 'linux' && <Check settingKey="showMenuBar" icon={<RowIcon color="green">{ROW_ICONS.menuBar}</RowIcon>} label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-la-touche-alt')} checked={settings.showMenuBar} onChange={(showMenuBar) => update({ showMenuBar })} />}
+        {snapshot.platform === 'win32' && <Check settingKey="windowsMenuBar" icon={<RowIcon color="green">{ROW_ICONS.menuBar}</RowIcon>} label={t('settings.toujours-afficher-la-barre-des-menus')} hint={t('settings.sans-elle-les-menus-sous-le-bouton')} checked={settings.windowsMenuBar} onChange={(windowsMenuBar) => update({ windowsMenuBar })} />}
       </Group>
 
       <Group title={t('settings.autres-reglages-des-fenetres')}>

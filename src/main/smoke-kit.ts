@@ -880,6 +880,12 @@ export function checkPrivateFile(check: CheckFn, name: string, file: string, wan
   check(name, wanted === 'owner' ? (mode & 0o777) === 0o600 : (mode & 0o077) === 0, (mode & 0o777).toString(8))
 }
 
+/**
+ * How many times a suite that opened `opened` files that can run must have been asked before: Linux alone asks (browser-downloads.ts, `openDownload`).
+ * The suite answers the question itself (`confirmOpen`): the real one is a box that nobody closes, and nothing is opened behind it.
+ */
+export const asksBeforeOpening = (opened: number, system: PlatformId = SYSTEM): number => (system === 'linux' ? opened : 0)
+
 // ---- what the suites expect of each system, where a check was written on macOS ----
 // A check keeps its name everywhere: on a Mac it is made as it was; elsewhere it expects what that system shows, or it is written as skipped with why.
 

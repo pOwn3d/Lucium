@@ -12,7 +12,8 @@ import { join, relative } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, session, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, cookiePartitionOf, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
+import { setDownloadUi } from './shell/download-ui'
+import { asksBeforeOpening, clickThePageGets, cookiePartitionOf, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { t } from '@shared/i18n'
 import { EMPTY_ACTIONS } from '@shared/command-bar'
@@ -689,6 +690,8 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     openedPaths.push(p)
     return ''
   }
+  const askedToOpen: string[] = []
+  const restoreAsk = setDownloadUi({ confirmOpen: async (_win, filename) => askedToOpen.push(filename) > 0 })
   let trayClick: Awaited<ReturnType<typeof clickThePageGets>> | undefined
   if (trayPage) {
     // The page of the window may still be loading when its bar has gone: its link is waited for (a run once reached it before it existed).
@@ -715,12 +718,13 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     await click(tray.webContents, buttons[0]!.x + 13, buttons[0]!.y + 13)
     check('little tray: "Afficher dans le Finder" reveals the file', await waitFor(() => revealed.length === 1 && revealed[0]!.startsWith(downloadsFolder) && revealed[0]!.endsWith('little-smoke.bin'), 3000), JSON.stringify(revealed))
     await click(tray.webContents, buttons[1]!.x + 13, buttons[1]!.y + 13)
-    check('little tray: "Ouvrir" opens it', await waitFor(() => openedPaths.length === 1 && openedPaths[0]!.endsWith('little-smoke.bin'), 3000), JSON.stringify(openedPaths))
+    check('little tray: "Ouvrir" opens it', await waitFor(() => openedPaths.length === 1 && openedPaths[0]!.endsWith('little-smoke.bin'), 3000) && askedToOpen.length === asksBeforeOpening(1), JSON.stringify({ openedPaths, askedToOpen }))
     await click(tray.webContents, buttons[2]!.x + 13, buttons[2]!.y + 13)
     check('little tray: the cross takes the file out of the tray, which goes away with its last file', (await waitFor(() => trayView() === undefined, 3000)) && little.states().find((st) => st.id === trayId)?.downloads.length === 0)
   }
   ;(shell as unknown as { showItemInFolder: typeof realReveal }).showItemInFolder = realReveal
   ;(shell as unknown as { openPath: typeof realOpenPath }).openPath = realOpenPath
+  restoreAsk()
   little.close(trayId)
   await waitFor(() => little.count() === 0, 4000)
   browser.dispatch({ type: 'settings/update', patch: { profiles: profilesBefore } })

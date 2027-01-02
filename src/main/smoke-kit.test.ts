@@ -8,6 +8,7 @@ import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import { effectiveAccelerator } from '@shared/keybindings'
 import {
+  asksBeforeOpening,
   opensslCommand,
   cookiePartitionOf,
   testArchive,
@@ -1290,6 +1291,16 @@ describe('a click that closes its own window', () => {
 
   it('is rejected when there is nothing to click', async () => {
     await expect(clickThatCloses(closingWindow(false).contents, 'item')).rejects.toThrow('nothing to click')
+  })
+})
+
+describe('asksBeforeOpening', () => {
+  it('counts one question for each file that can run on Linux, and none elsewhere', () => {
+    expect(PLATFORM_IDS.map((platform) => [platform, asksBeforeOpening(2, platform)])).toEqual([
+      ['darwin', 0],
+      ['win32', 0],
+      ['linux', 2]
+    ])
   })
 })
 

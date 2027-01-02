@@ -318,7 +318,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('« À propos et mises à jour » starts with the automatic updates', byHand ? await evaluate<boolean>(about, `document.querySelector('.settings-content .pref-section .pref-row')?.getAttribute('data-role') === 'updates-by-hand'`) : (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
     // One line under the switch, the whole text (the request, what the server sees) behind « En savoir plus ».
     // Off macOS the switch is off by default and its line says only that; what it does each day is behind the « i » (settings-structure.test.ts).
-    const autoUpdateRow = onMac(/chaque jour.* \| Chaque jour, .*sans cookie ni identifiant/, /^Éteint par défaut\. \| .*chaque jour.*une fois par jour/)
+    const autoUpdateRow = onMac(/chaque jour.* \| Chaque jour, .*sans cookie ni identifiant/, /^Désactivé par défaut\..*chaque jour.* \| .*lit chaque jour le fichier des versions.*sans cookie ni identifiant/)
     switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(autoUpdateRow) !== null)
     switchCheck('the “automatic update” switch changes the setting', !byHand && (await flips(about, 'Rechercher les mises à jour automatiquement', autoKey)))
     const tabs = await openPane('tabs')

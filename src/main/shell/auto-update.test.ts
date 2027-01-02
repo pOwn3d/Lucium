@@ -8,7 +8,7 @@ import type { FeedTarget } from '@shared/update-target'
 
 vi.mock('electron', () => ({ app: { getVersion: () => '0.2.1', isPackaged: false, on: vi.fn(), off: vi.fn() }, autoUpdater: {}, BrowserWindow: {}, dialog: {}, net: {}, shell: {} }))
 
-const { AutoUpdater, AUTO_UPDATE_CLOCK_MS } = await import('./auto-update')
+const { AutoUpdater, AUTO_UPDATE_CLOCK_MS, autoUpdateGate } = await import('./auto-update')
 const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 // Each launch starts its updater (the focus is listened to from there); its timers are the test's, and never run unless the test says so.
@@ -670,5 +670,11 @@ describe('the daily look', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('autoUpdateGate: the feature that commands the look on a system', () => {
+  it('is the one of Windows on Windows and Linux, and the one of macOS on a Mac', () => {
+    expect(['darwin', 'win32', 'linux'].map((platform) => autoUpdateGate(platform))).toEqual(['auto-update', 'auto-update-windows', 'auto-update-windows'])
   })
 })
