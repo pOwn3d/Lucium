@@ -12,7 +12,8 @@ import { STORE_VIEW_URL, storeViewShows } from '@shared/store-view'
 import { containerSessionKey } from '@shared/private-route'
 import { ownSpaceWanted, takesSpace } from '@shared/video-space'
 import type { SpaceOwner } from './video-space'
-import { screen, shell } from 'electron'
+import { Menu, screen, shell } from 'electron'
+import { hasSheet, onceWithoutSheet } from '../engine/window-sheets'
 import { linkBubbleText } from '@shared/link-bubble'
 import { copyTextOfImage } from './image-text'
 import { LinkBubble } from './link-bubble'
@@ -941,15 +942,48 @@ export abstract class BrowserPages extends BrowserTools {
     // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
     if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     if (this.spaceFullscreen(tabId, on)) return
+    // Read before the window has had the time to move: a page of its own Space does not move it, the window follows it (followOwnSpacePage).
+    if (on && this.pages.get(tabId)?.ownSpace !== true && !this.win.isFullScreen()) this.pageTookWindow = true
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab
     this.followOwnSpacePage(step.tab)
     if (step.leave !== null) void this.leaveHtmlFullscreen(step.leave)
+    if (!on && step.tab === null && this.pageTookWindow) this.pageLeftWindow(tabId)
     if (changed) {
       this.layout()
       this.publish()
     }
+  }
+
+  /**
+   * The page of `tabId` left the full screen it had taken the window into, and Electron asked the window out. Two cases where that is not enough:
+   * - the window is still moving into full screen: Electron tells the page it is in it until the window is out, and nothing tells it afterwards;
+   * - a box of the system hangs on the window: macOS drops the exit without a word, and Electron waits for its end for good, queueing every later
+   *   request. Only the command of the system (⌃⌘F) still moves the window: it is sent once the box is gone.
+   */
+  private pageLeftWindow(tabId: string): void {
+    this.win.once('leave-full-screen', () => this.pages.get(tabId)?.sendSizeAgain?.())
+    if (this.windowOwed) return
+    if (!hasSheet(this.win)) {
+      this.pageTookWindow = false
+      return
+    }
+    this.windowOwed = true
+    onceWithoutSheet(this.win, (free) => {
+      if (free) this.toggleWhenFocused()
+    })
+  }
+
+  /** The command goes to the window that has the keyboard: this one is waited for. Nothing is done if a page holds it again, or it is out already. */
+  private toggleWhenFocused(): void {
+    if (this.win.isDestroyed()) return
+    if (this.fullscreenTab === null && this.win.isFullScreen()) {
+      if (!this.win.isFocused()) return void this.win.once('focus', () => this.toggleWhenFocused())
+      this.pageTookWindow = false
+      Menu.sendActionToFirstResponder('toggleFullScreen:')
+    }
+    this.windowOwed = false
   }
 
   /** Whether a page made now is prepared for a Space of its own. Never in a private window: it has no window of that kind, so its pages keep the usual full screen. */
@@ -968,7 +1002,13 @@ export abstract class BrowserPages extends BrowserTools {
       this.win.setFullScreen(true)
     } else if (tabId === null && this.followedFullscreen) {
       this.followedFullscreen = false
-      if (!this.win.isDestroyed()) this.win.setFullScreen(false)
+      // After the boxes of the system that hang on the window: macOS would drop the request.
+      onceWithoutSheet(this.win, (free) => {
+        if (!free || this.win.isDestroyed()) return
+        // Another page took the window while the box was there: the window is still following one.
+        if (this.fullscreenTab) this.followedFullscreen = true
+        else this.win.setFullScreen(false)
+      })
     }
   }
 
@@ -1008,7 +1048,10 @@ export abstract class BrowserPages extends BrowserTools {
       console.warn(`[fullscreen] page ${tabId} could not be asked to leave full screen (${reason}): the window leaves it`)
       // A page in a Space of its own is taken back from there; the browser window keeps its own full screen.
       if (this.leader.videoSpace?.tab() === tabId) return this.leader.videoSpace.release(tabId)
-      if (!this.win.isDestroyed() && this.win.isFullScreen()) this.win.setFullScreen(false)
+      if (this.win.isDestroyed() || !this.win.isFullScreen()) return
+      onceWithoutSheet(this.win, (free) => {
+        if (free && !this.win.isDestroyed()) this.win.setFullScreen(false)
+      })
     }
     if (!page) return giveBack('no page')
     let timer: ReturnType<typeof setTimeout> | undefined

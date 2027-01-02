@@ -431,6 +431,10 @@ export abstract class BrowserBase {
   protected fullscreenTab: string | null = null
   /** The window went full screen to follow a page prepared for a Space of its own (`followOwnSpacePage`). */
   protected followedFullscreen = false
+  /** A page took the window into full screen (it was not in it): Electron takes it out again when the page leaves. */
+  protected pageTookWindow = false
+  /** The exit of the window was dropped under a box of the system: it is made once the box is gone. */
+  protected windowOwed = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
   /** The notice of a closed tab was shown in this session (browser-actions.ts): it is not repeated at each ⌘W. Public for the engine checks, which ask for it again. */
