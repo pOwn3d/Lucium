@@ -6,12 +6,14 @@ import { runInNewContext } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
+import { effectiveAccelerator } from '@shared/keybindings'
 import {
   opensslCommand,
   cookiePartitionOf,
   testArchive,
   readArchiveEntry,
   primaryModifier,
+  backAccelerator,
   removeScratchDir,
   focusForMenu,
   checkPrivateFile,
@@ -1288,5 +1290,19 @@ describe('a click that closes its own window', () => {
 
   it('is rejected when there is nothing to click', async () => {
     await expect(clickThatCloses(closingWindow(false).contents, 'item')).rejects.toThrow('nothing to click')
+  })
+})
+
+describe('the shortcut the menu shows for Back', () => {
+  it('is ⌘[ on a Mac and Alt+Left elsewhere', () => {
+    expect(PLATFORM_IDS.map((platform) => [platform, backAccelerator(platform)])).toEqual([
+      ['darwin', 'CmdOrCtrl+['],
+      ['win32', 'Alt+Left'],
+      ['linux', 'Alt+Left']
+    ])
+  })
+
+  it('is the one the application menu takes', () => {
+    for (const platform of PLATFORM_IDS) expect(backAccelerator(platform)).toBe(effectiveAccelerator('back', {}, platform))
   })
 })

@@ -9,7 +9,7 @@ import { win32 } from 'node:path'
 import type { SidebarState } from '@shared/model'
 import type { ElectronPage } from './engine/electron-page'
 import { spacedWindowTitle } from '@shared/window-names'
-import { PLATFORM_FACTS, platformOf, type PlatformFacts, type PlatformId } from '@shared/platform'
+import { defaultAcceleratorFor, PLATFORM_FACTS, platformOf, type PlatformFacts, type PlatformId } from '@shared/platform'
 
 /** The part of the window a check needs to look at the card of a hovered tab, which is drawn in a view of its own beside the sidebar (renderer/tab-card.tsx). */
 interface CardOwner {
@@ -852,6 +852,11 @@ function ofGitOnWindows(name: string, platform: string, env: Readonly<Record<str
 /** The key that is ⌘ on a Mac in a synthesized click or key press: Control everywhere else. */
 export function primaryModifier(platform: string = process.platform): 'meta' | 'control' {
   return platform === 'darwin' ? 'meta' : 'control'
+}
+
+/** What the menu entry of Back shows with no shortcut of the user's: ⌘[ on a Mac, the key of the browsers elsewhere (`NON_MAC_DEFAULTS`). */
+export function backAccelerator(platform: string = process.platform): string {
+  return defaultAcceleratorFor(platformOf(platform), 'back', 'CmdOrCtrl+[')
 }
 
 /**
