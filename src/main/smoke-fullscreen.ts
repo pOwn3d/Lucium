@@ -4,6 +4,7 @@
 // leave full screen (the lock of the keyboard is refused to pages): the notice says so.
 // `LUCIUM_SMOKE_ONLY=fullscreen`: only these checks, with their own report.
 
+import type { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dialog, type WebContents } from 'electron'
@@ -16,6 +17,7 @@ import { answerWithin, noteCheck, recorderOf, waiterOf } from './smoke-kit'
 type Check = (name: string, ok: boolean, detail?: string) => void
 
 const waitFor = waiterOf(10_000, 80)
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The longest the page is given to leave full screen: `exitFullscreen()` settles in well under a second where the window follows. */
 const LEAVE_WITHIN_MS = 8000
@@ -24,6 +26,10 @@ const LEAVE_WITHIN_MS = 8000
  * (shell/fullscreen-notice.ts): a loaded machine draws it late, never not at all.
  */
 const NOTICE_WITHIN_MS = 10_000
+/** How long the box stays after the page left: closed at once, macOS still took the exit, with or without the shell (run 53262976274). */
+const BOX_STAYS_MS = 4000
+/** When the page leaves, counted from its entry, while the window is still on its way: asked at once, it was often told it left without the shell. */
+const LEAVE_WHILE_ENTERING_MS = 400
 /** The longest the page is given to take the window. */
 const ENTER_WITHIN_MS = 15_000
 /** What `leave` answers when the page did not settle in time (the checks that follow say what was seen). */
@@ -80,6 +86,88 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
       check('fullscreen: once the box is closed, the page and the window are in full screen together', together, `${JSON.stringify(await state())}, the page was answered: ${String(await asked)}`)
     } finally {
       closing.abort()
+    }
+  }
+
+  const out = async (page: WebContents): Promise<boolean> => !win.isFullScreen() && !(await pageInFullScreen(page))
+
+  /** Resolves when the window next says `event`: the end of an animation of macOS, which `isFullScreen()` does not wait for. */
+  const windowSays = (event: 'enter-full-screen' | 'leave-full-screen'): Promise<void> => new Promise((resolve) => (win as unknown as EventEmitter).once(event, () => resolve()))
+
+  /**
+   * Brings the window back for the next scenario, and waits for the end of the exit: the window says it is out of full screen as soon as macOS starts it,
+   * and a page that asks during it can be lost, with the window left stuck for the scenarios after (run 53259764098).
+   */
+  const windowBack = async (page: WebContents): Promise<void> => {
+    const gone = win.isFullScreen() ? windowSays('leave-full-screen') : Promise.resolve()
+    await leave(page)
+    const back = (await answerWithin(gone, 10_000)).answered
+    if (!back) check('fullscreen: the window is back before the next page asks', false, JSON.stringify({ window: win.isFullScreen() }))
+  }
+
+  /** A page that leaves while macOS still animates the window into full screen: Electron tells it it is still in it, and the shell sizes it again once the window is out. */
+  const leftWhileEntering = async (page: WebContents): Promise<void> => {
+    const entered = await enter(page)
+    await pause(LEAVE_WHILE_ENTERING_MS)
+    const early = !win.isFullScreen()
+    const left = await leave(page)
+    check('fullscreen: a page that leaves while the window is still moving into full screen is told it left', entered === true && left === true && (await waitFor(() => out(page))), JSON.stringify({ entered, beforeTheWindowWasThere: early, left, window: win.isFullScreen() }))
+  }
+
+  /** A page that leaves while a box of the system hangs on the window: macOS drops the exit, and the shell sends the command of the system once the box is gone. */
+  const leftUnderBox = async (page: WebContents): Promise<void> => {
+    const arrived = windowSays('enter-full-screen')
+    const entered = await enter(page)
+    // The box is put on a window that is in full screen, not on one still on its way.
+    const there = (await answerWithin(arrived, 10_000)).answered
+    const closing = new AbortController()
+    const closed = dialog.showMessageBox(win, { message: 'fullscreen', buttons: ['OK'], signal: closing.signal })
+    try {
+      await waitFor(() => hasSheet(win), 5000)
+      const left = await leave(page)
+      await pause(BOX_STAYS_MS)
+      closing.abort()
+      await closed
+      check('fullscreen: a window whose page left under a box of the system leaves full screen once the box is closed', entered === true && there && (await waitFor(() => out(page))), JSON.stringify({ entered, there, left, window: win.isFullScreen() }))
+    } finally {
+      closing.abort()
+    }
+  }
+
+  /**
+   * A box that comes before macOS has started to move the window drops the entry: the page is told it is in full screen in a window that is not, and the
+   * shell sends the command of the system once the box is gone. The box is asked for as the page is told, and does not always come first: the scenario is
+   * played until it did, and says so.
+   */
+  const boxedAsItEnters = async (askOut: boolean): Promise<void> => {
+    let hit = false
+    for (let turn = 1; turn <= 5 && !hit; turn++) {
+      const page = await openPage()
+      if (!page) break
+      const closing = new AbortController()
+      let closed: Promise<unknown> = Promise.resolve()
+      const sheet = (): void => void (hit = !win.isFullScreen())
+      ;(win as unknown as EventEmitter).once('sheet-begin', sheet)
+      page.once('enter-html-full-screen', () => (closed = dialog.showMessageBox(win, { message: 'fullscreen', buttons: ['OK'], signal: closing.signal })))
+      try {
+        const entered = await enter(page)
+        await waitFor(() => hasSheet(win), 5000)
+        await pause(BOX_STAYS_MS)
+        // Asked under the box: on a dropped entry it is not answered before the window has moved.
+        const left = askOut ? leave(page) : null
+        closing.abort()
+        await closed
+        const agreed = await waitFor(async () => (askOut ? await out(page) : win.isFullScreen() && (await pageInFullScreen(page))))
+        const answered = left ? await left : await leave(page)
+        const back = await waitFor(() => out(page))
+        const name = `fullscreen: a box that comes as the page enters, ${askOut ? 'left under it' : 'kept'}: the page and the window agree once it is closed, and the page can leave`
+        if (hit || turn === 5 || !(entered === true && agreed && answered === true && back)) check(name, entered === true && agreed && answered === true && back, JSON.stringify({ turn, beforeTheWindowMoved: hit, entered, agreed, answered, window: win.isFullScreen() }))
+        console.log(`[smoke fullscreen] box as the page enters (left under it: ${askOut}), turn ${turn}: the window had not moved yet: ${hit}`)
+      } finally {
+        closing.abort()
+        ;(win as unknown as EventEmitter).removeListener('sheet-begin', sheet)
+      }
+      await windowBack(page)
     }
   }
 
@@ -155,10 +243,17 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     // ---- a box of the system on the window (a question, a save box: a sheet on macOS) ----
     await waitFor(() => !win.isFullScreen(), 5000)
     if (process.platform === 'darwin') {
-      // A page of its own: the one above, asked to leave while the window was still moving, can go on saying it is in full screen (`leaving` in the detail above).
-      const fresh = await openPage()
-      if (fresh) await askedUnderBox(fresh)
-      else check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+      // A page of its own for each: none starts from what the one before left.
+      for (const scenario of [askedUnderBox, leftWhileEntering, leftUnderBox]) {
+        const fresh = await openPage()
+        if (!fresh) {
+          check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+          continue
+        }
+        await scenario(fresh)
+        await windowBack(fresh)
+      }
+      for (const askOut of [false, true]) await boxedAsItEnters(askOut)
     }
   } finally {
     // The next suites start from a window that is not in full screen.
