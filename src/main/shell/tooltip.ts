@@ -109,7 +109,8 @@ export class TooltipWindow {
       fullscreenable: false,
       focusable: false,
       skipTaskbar: true,
-      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+      // Not throttled: the window is hidden between two tooltips, and on a loaded machine its page then took seconds to draw the next one.
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, backgroundThrottling: false }
     })
     // Nothing of a tooltip is ever clicked: the pointer goes through it to whatever is under.
     window.setIgnoreMouseEvents(true)
