@@ -15,6 +15,7 @@ import {
   readArchiveEntry,
   primaryModifier,
   backAccelerator,
+  lostWorkers,
   removeScratchDir,
   focusForMenu,
   checkPrivateFile,
@@ -1330,5 +1331,21 @@ describe('the shortcut the menu shows for Back', () => {
 
   it('is the one the application menu takes', () => {
     for (const platform of PLATFORM_IDS) expect(backAccelerator(platform)).toBe(effectiveAccelerator('back', {}, platform))
+  })
+})
+
+describe('lostWorkers', () => {
+  it('counts a worker that starts again as still there, and names the ones that do not with why', async () => {
+    const answers = lostWorkers(
+      [
+        { scope: 'chrome-extension://idle/', start: async () => ({}) },
+        { scope: 'chrome-extension://erased/', start: () => Promise.reject(new Error('no registration')) },
+        { scope: 'chrome-extension://silent/', start: () => new Promise(() => undefined) }
+      ],
+      20
+    )
+    await vi.advanceTimersByTimeAsync(20)
+    const lost = await answers
+    expect(lost).toEqual(['chrome-extension://erased/: no registration', 'chrome-extension://silent/: no answer in 20 ms'])
   })
 })
