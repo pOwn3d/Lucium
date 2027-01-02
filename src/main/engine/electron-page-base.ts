@@ -311,6 +311,14 @@ export abstract class ElectronPageBase {
     this.reader.place(bounds, radius)
   }
 
+  sendSizeAgain(): void {
+    const bounds = this.shownBounds()
+    if (!bounds) return
+    // The engine sends a page its window's state only along with a change of its size (or of that state, when asked to): another size, then its own.
+    this.view.setBounds({ ...bounds, height: bounds.height - 1 })
+    this.view.setBounds(bounds)
+  }
+
   borderRadius(): number {
     return this.radius
   }
