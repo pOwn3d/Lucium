@@ -705,6 +705,26 @@ describe('a vault that no longer opens', () => {
     expect(old.count()).toBe(2)
   })
 
+  it.each(['put aside', 'removed by hand'])('keeps what an earlier vault left behind (%s) when the new one is deleted', async (how) => {
+    const earlier = { [`passwords.vault.corrupt-${Date.now()}`]: 'damaged file of the earlier vault', [`passwords.vault.dropped-${Date.now()}`]: 'copy of logins left out' }
+    const v = await closed()
+    for (const [name, text] of Object.entries(earlier)) writeFileSync(join(dir, name), text)
+    if (how === 'put aside') await v.setAside()
+    else {
+      rmSync(path)
+      rmSync(`${path}.bak`)
+    }
+    await v.create('another long enough phrase')
+    await v.save(OTHER)
+    await v.destroy('another long enough phrase')
+    const kept = names().map((name) => readFileSync(join(dir, name), 'utf8'))
+    for (const text of Object.values(earlier)) expect(kept).toContain(text)
+    // Nothing of the new vault stays.
+    expect(existsSync(path)).toBe(false)
+    expect(existsSync(`${path}.bak`)).toBe(false)
+    expect(existsSync(`${path}.attempts`)).toBe(false)
+  })
+
   it('is not put aside while it is open, nor when there is none', async () => {
     const v = vault()
     expect(await errorOf(v.setAside())).toMatchObject({ kind: 'missing' })

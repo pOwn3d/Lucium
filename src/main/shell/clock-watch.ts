@@ -3,7 +3,7 @@
 // move, so that the next launch asks again rather than taking the wrong date for the last one.
 
 import { readFileSync } from 'node:fs'
-import { clockGapMs, gapDays, parseLastSeen } from '@shared/clock-jump'
+import { FINAL_PASS_GAP_MS, clockGapMs, gapDays, parseLastSeen } from '@shared/clock-jump'
 import { replaceFileDurably } from '../durable-write'
 
 export const LAST_SEEN_FILE = 'last-seen.time'
@@ -35,7 +35,8 @@ export class ClockWatch {
   private readonly waiting = new Map<string, () => void>()
   private asked = false
 
-  constructor(private readonly io: ClockIo) {
+  /** `heldFrom`: the gap from which a pass that is on waits (shared/clock-jump.ts `heldGapMs`), read at each beat. */
+  constructor(private readonly io: ClockIo, private readonly heldFrom: () => number = () => FINAL_PASS_GAP_MS) {
     this.lastSeen = parseLastSeen(io.read() ?? '')
   }
 
@@ -57,13 +58,20 @@ export class ClockWatch {
     const passes = [...this.waiting.values()]
     this.waiting.clear()
     this.asked = false
-    this.note()
+    this.keep()
     for (const pass of passes) pass()
   }
 
-  /** Keeps the time of now, at each beat and at the end of the run. Not while a pass waits: that date is the one in doubt. */
+  /**
+   * Keeps the time of now, at each beat and at the end of the run. Not while a pass waits, nor after a jump a pass would wait for: that date is the one in
+   * doubt. The beat comes before the passes: taking the date then would hide from them a clock set ahead while Lucium runs.
+   */
   note(): void {
-    if (this.waiting.size > 0) return
+    if (this.waiting.size > 0 || clockGapMs(this.lastSeen, this.io.now()) >= this.heldFrom()) return
+    this.keep()
+  }
+
+  private keep(): void {
     this.lastSeen = this.io.now()
     try {
       this.io.write(String(this.lastSeen))

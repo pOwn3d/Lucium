@@ -81,6 +81,7 @@ import { initTabHistory } from './tab-history-store'
 import { initDownloadHistory } from './download-history-store'
 import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
+import { heldGapMs } from '@shared/clock-jump'
 import { ClockWatch, LAST_SEEN_EVERY_MS, LAST_SEEN_FILE, diskClockIo, setClockWatch } from './shell/clock-watch'
 import { shownState } from './shell/lock-state'
 import { offerableTabCount } from '@shared/session-restore'
@@ -397,7 +398,7 @@ async function main(): Promise<void> {
   const lastRun = noteLaunch(app.getPath('userData'))
   // When Lucium last ran, so that a clock set ahead does not archive or purge everything at once (shell/clock-watch.ts).
   if (!smoke && !demo) {
-    const clockWatch = new ClockWatch(diskClockIo(join(app.getPath('userData'), LAST_SEEN_FILE)))
+    const clockWatch = new ClockWatch(diskClockIo(join(app.getPath('userData'), LAST_SEEN_FILE)), () => heldGapMs(sharedStore.get().settings))
     setClockWatch(clockWatch)
     setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)
     app.on('will-quit', () => clockWatch.note())

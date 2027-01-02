@@ -2,7 +2,9 @@
 
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ARCHIVE_PASS_GAP_MS, FINAL_PASS_GAP_MS, clockGapMs, parseLastSeen } from '@shared/clock-jump'
+import { purgeCutoff } from '@shared/history-range'
+import { defaultSettings } from '@shared/model'
+import { ARCHIVE_PASS_GAP_MS, FINAL_PASS_GAP_MS, clockGapMs, heldGapMs, parseLastSeen } from '@shared/clock-jump'
 import { tempDir } from '../temp-dir'
 import { ClockWatch, diskClockIo, runDatedPass, setClockWatch } from './clock-watch'
 
@@ -65,6 +67,50 @@ describe('the passes by date and the clock', () => {
     expect(w.pass).toHaveBeenCalledTimes(1)
     w.watch.note()
     expect(w.clock.file).toBe(String(T0 + 60_000))
+  })
+
+  // The beat runs before the hourly purge: it took the jumped date for the last one, and the purge then saw no jump.
+  it('purge nothing when the clock is set ahead while Lucium runs, and purge the old pages while it is right', () => {
+    vi.useFakeTimers()
+    const HOUR = 60 * 60_000
+    const w = run(null, T0)
+    let pages = [T0 - 40 * DAY, T0 - DAY]
+    const purge = () => {
+      pages = pages.filter((visited) => visited >= purgeCutoff(30, w.clock.now)!)
+    }
+    const beat = setInterval(() => w.watch.note(), HOUR)
+    const pass = setInterval(() => w.watch.run('history', FINAL_PASS_GAP_MS, purge, w.ask), HOUR)
+    const tick = (ahead = 0) => {
+      w.clock.now += HOUR + ahead
+      vi.advanceTimersByTime(HOUR)
+    }
+    tick()
+    expect(pages).toEqual([T0 - DAY])
+    tick(90 * DAY)
+    tick()
+    expect(pages).toEqual([T0 - DAY])
+    expect(w.ask).toHaveBeenCalledExactlyOnceWith(90, expect.any(Function))
+    w.answers[0]!()
+    expect(pages).toEqual([])
+    expect(w.clock.file).toBe(String(w.clock.now))
+    clearInterval(beat)
+    clearInterval(pass)
+    vi.useRealTimers()
+  })
+
+  it('keep the time after a jump no pass that is on would wait for: nothing would ever ask to move it again', () => {
+    const off = { ...defaultSettings(), autoArchiveHours: 0, historyKeepDays: 0, forgetUnusedPermissionsDays: 0, profiles: {} }
+    expect(heldGapMs(off)).toBe(Number.POSITIVE_INFINITY)
+    expect(heldGapMs({ ...off, autoArchiveHours: 12 })).toBe(ARCHIVE_PASS_GAP_MS)
+    expect(heldGapMs({ ...off, autoArchiveHours: 12, historyKeepDays: 30 })).toBe(FINAL_PASS_GAP_MS)
+    expect(heldGapMs({ ...off, forgetUnusedPermissionsDays: 90 })).toBe(FINAL_PASS_GAP_MS)
+    const clock = { now: T0 + FINAL_PASS_GAP_MS, file: String(T0) }
+    const io = { read: () => clock.file, write: (text: string) => void (clock.file = text), now: () => clock.now }
+    for (const [held, kept] of [[FINAL_PASS_GAP_MS, T0], [ARCHIVE_PASS_GAP_MS, clock.now], [Number.POSITIVE_INFINITY, clock.now]] as const) {
+      clock.file = String(T0)
+      new ClockWatch(io, () => held).note()
+      expect(clock.file, String(held)).toBe(String(kept))
+    }
   })
 
   it('say when the time cannot be kept, and go on', () => {
