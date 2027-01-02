@@ -6,7 +6,7 @@ import { purgeCutoff } from '@shared/history-range'
 import { defaultSettings } from '@shared/model'
 import { ARCHIVE_PASS_GAP_MS, FINAL_PASS_GAP_MS, clockGapMs, heldGapMs, parseLastSeen } from '@shared/clock-jump'
 import { tempDir } from '../temp-dir'
-import { ClockWatch, diskClockIo, runDatedPass, setClockWatch } from './clock-watch'
+import { ClockWatch, diskClockIo, runDatedPass, setClockWatch, startClockWatch } from './clock-watch'
 
 const DAY = 24 * 60 * 60 * 1000
 const T0 = 1_800_000_000_000
@@ -96,6 +96,57 @@ describe('the passes by date and the clock', () => {
     clearInterval(beat)
     clearInterval(pass)
     vi.useRealTimers()
+  })
+
+  it('keep the time as the watch starts: an absence just under the gap does not grow by the hour until the first beat', () => {
+    const HOUR = 60 * 60_000
+    const clock = { now: T0, file: String(T0 - FINAL_PASS_GAP_MS + HOUR / 2) }
+    const watch = startClockWatch({ read: () => clock.file, write: (text) => void (clock.file = text), now: () => clock.now }, () => FINAL_PASS_GAP_MS)
+    const pass = vi.fn()
+    const ask = vi.fn()
+    runDatedPass('history', FINAL_PASS_GAP_MS, pass, ask)
+    clock.now += HOUR
+    watch.note()
+    runDatedPass('history', FINAL_PASS_GAP_MS, pass, ask)
+    expect(ask).not.toHaveBeenCalled()
+    expect(pass).toHaveBeenCalledTimes(2)
+  })
+
+  it('ask again at the next jump when the clock was put right without an answer', () => {
+    const w = run(String(T0), T0 + 90 * DAY)
+    w.watch.run('history', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    w.clock.now = T0 + 60_000
+    w.watch.run('history', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    w.watch.note()
+    w.clock.now += 5 * DAY
+    w.watch.run('history', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    expect(w.pass).toHaveBeenCalledTimes(1)
+    expect(w.ask.mock.calls.map(([days]) => days)).toEqual([90, 5])
+  })
+
+  // The function was switched off since, or its pass comes once a day only: it must not keep the time from moving.
+  it('keep the time again once the clock is right, even when a pass that waited does not come back', () => {
+    const w = run(String(T0), T0 + 90 * DAY)
+    w.watch.run('permissions', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    w.clock.now = T0 + 60_000
+    w.watch.note()
+    expect(w.clock.file).toBe(String(T0 + 60_000))
+    expect(w.pass).not.toHaveBeenCalled()
+    w.clock.now += 5 * DAY
+    w.watch.run('history', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    expect(w.ask).toHaveBeenCalledTimes(2)
+  })
+
+  it('keep a pass waiting while the clock is right for the archive only', () => {
+    const w = run(String(T0), T0 + 5 * DAY)
+    const archive = vi.fn()
+    w.watch.run('history', FINAL_PASS_GAP_MS, w.pass, w.ask)
+    w.watch.run('archive', ARCHIVE_PASS_GAP_MS, archive, w.ask)
+    w.watch.note()
+    expect(archive).toHaveBeenCalledTimes(1)
+    expect(w.clock.file).toBe(String(T0))
+    w.answers[0]!()
+    expect(w.pass).toHaveBeenCalledTimes(1)
   })
 
   it('keep the time after a jump no pass that is on would wait for: nothing would ever ask to move it again', () => {
