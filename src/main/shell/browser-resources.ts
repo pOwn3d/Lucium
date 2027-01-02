@@ -13,6 +13,7 @@ import { tabCloseAction } from '@shared/tab-close'
 import { UNSENT_PAGES_MIN } from '@shared/quit-decision'
 import { tabName } from '@shared/model'
 import { t } from '@shared/i18n'
+import type { Page } from '../engine/types'
 import { BrowserCommands } from './browser-commands'
 import { LAUNCH_WAKE_GAP_MS } from './browser-base'
 import { revealResourceSnapshot, saveResourceSnapshot } from './resource-snapshot-export'
@@ -46,16 +47,28 @@ export abstract class BrowserResources extends BrowserCommands {
 
   /** Whether a tab whose page runs in this process holds input not sent (the watcher that also keeps such a tab awake). A page that cannot answer is not held to have any. */
   async holdsUnsentInput(pid: number): Promise<boolean> {
-    const pages = [...this.group].flatMap((browser) => [...browser.pages.values()]).filter((page) => page.processId() === pid)
-    const probes = await Promise.all(
-      pages.map((page) =>
-        page.probeForSleep().catch((error: unknown) => {
+    const pages = [...this.group].flatMap((browser) => [...browser.pages].filter(([, page]) => page.processId() === pid).map(([id, page]) => ({ browser, id, page })))
+    const answers = await Promise.all(
+      pages.map(({ browser, id, page }) =>
+        BrowserResources.heldInput(browser, id, page).catch((error: unknown) => {
           console.warn('[task manager] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
-          return null
+          return false
         })
       )
     )
-    return probes.some((probe) => probe?.unsentInput === true)
+    return answers.includes(true)
+  }
+
+  /** Whether this page holds input not sent. A frozen page answers nothing: one the user touched runs again first; still silent after that, it is held to have some. */
+  private static async heldInput(browser: BrowserResources, id: string, page: Page): Promise<boolean> {
+    const wasFrozen = browser.frozen.has(id) && page.touched?.() !== false
+    if (wasFrozen) {
+      await browser.thawPage(id)
+      // The page may stay open: the row of the tab no longer says it is frozen.
+      browser.publish()
+    }
+    const probe = await page.probeForSleep()
+    return probe === null ? wasFrozen : probe.unsentInput
   }
 
   /**
@@ -77,15 +90,8 @@ export abstract class BrowserResources extends BrowserCommands {
     if (open.length < (closing === undefined ? UNSENT_PAGES_MIN : 1)) return null
     return Promise.all(
       open.map(async ({ browser, id, site, page }) => {
-        const wasFrozen = browser.frozen.has(id) && page.touched?.() !== false
         try {
-          if (wasFrozen) {
-            await browser.thawPage(id)
-            // The window may stay open: the row of the tab no longer says it is frozen.
-            browser.publish()
-          }
-          const probe = await page.probeForSleep()
-          return (probe === null ? wasFrozen : probe.unsentInput) ? [site] : []
+          return (await BrowserResources.heldInput(browser, id, page)) ? [site] : []
         } catch (error: unknown) {
           console.warn('[unsent] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
           return []

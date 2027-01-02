@@ -705,6 +705,49 @@ describe('a vault that no longer opens', () => {
     expect(old.count()).toBe(2)
   })
 
+  it.each(['put aside', 'removed by hand'])('keeps what an earlier vault left behind (%s) when the new one is deleted', async (how) => {
+    const earlier = { [`passwords.vault.corrupt-${Date.now()}`]: 'damaged file of the earlier vault', [`passwords.vault.dropped-${Date.now()}`]: 'copy of logins left out' }
+    const v = await closed()
+    for (const [name, text] of Object.entries(earlier)) writeFileSync(join(dir, name), text)
+    if (how === 'put aside') await v.setAside()
+    else {
+      rmSync(path)
+      rmSync(`${path}.bak`)
+    }
+    await v.create('another long enough phrase')
+    await v.save(OTHER)
+    await v.destroy('another long enough phrase')
+    const kept = names().map((name) => readFileSync(join(dir, name), 'utf8'))
+    for (const text of Object.values(earlier)) expect(kept).toContain(text)
+    // Nothing of the new vault stays.
+    expect(existsSync(path)).toBe(false)
+    expect(existsSync(`${path}.bak`)).toBe(false)
+    expect(existsSync(`${path}.attempts`)).toBe(false)
+  })
+
+  it('keeps the previous copy of a vault removed by hand: the first save of the new one does not replace it', async () => {
+    const v = await closed()
+    const copy = readFileSync(`${path}.bak`, 'utf8')
+    rmSync(path)
+    await v.create('another long enough phrase')
+    await v.save(OTHER)
+    expect(names().map((name) => readFileSync(join(dir, name), 'utf8'))).toContain(copy)
+  })
+
+  // A folder that refuses a rename is made with its mode, which Windows does not hold for a folder, and root ignores.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('is not created when what an earlier one left cannot be kept apart', async () => {
+    writeFileSync(`${path}.bak`, 'copy of the earlier vault')
+    chmodSync(dir, 0o500)
+    try {
+      const refused = await errorOf(vault().create(PHRASE))
+      expect(refused).toMatchObject({ kind: 'write', message: expect.stringContaining('could not be kept apart') })
+    } finally {
+      chmodSync(dir, 0o700)
+    }
+    expect(names()).toEqual(['passwords.vault.bak'])
+    expect(readFileSync(`${path}.bak`, 'utf8')).toBe('copy of the earlier vault')
+  })
+
   it('is not put aside while it is open, nor when there is none', async () => {
     const v = vault()
     expect(await errorOf(v.setAside())).toMatchObject({ kind: 'missing' })
