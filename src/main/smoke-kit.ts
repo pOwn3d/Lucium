@@ -880,6 +880,12 @@ export function checkPrivateFile(check: CheckFn, name: string, file: string, wan
   check(name, wanted === 'owner' ? (mode & 0o777) === 0o600 : (mode & 0o077) === 0, (mode & 0o777).toString(8))
 }
 
+/**
+ * How many times a suite that opened `opened` files that can run must have been asked before: Linux alone asks (browser-downloads.ts, `openDownload`).
+ * The suite answers the question itself (`confirmOpen`): the real one is a box that nobody closes, and nothing is opened behind it.
+ */
+export const asksBeforeOpening = (opened: number, system: PlatformId = SYSTEM): number => (system === 'linux' ? opened : 0)
+
 // ---- what the suites expect of each system, where a check was written on macOS ----
 // A check keeps its name everywhere: on a Mac it is made as it was; elsewhere it expects what that system shows, or it is written as skipped with why.
 
@@ -921,13 +927,41 @@ export function cookiePartitionOf(relativePath: string): string | null {
 }
 
 /**
- * Removes a scratch folder of a suite. On Windows a file that was just read can keep its folder for a moment (ENOTEMPTY): tried again, without
- * blocking the loop that lets this process close it. A folder that stays is logged and does not throw, so that it never hides the failure of a check.
+ * The service workers that can no longer be started, each with why. Asking which ones run is not enough to say one is still there: Chromium stops an
+ * idle extension worker after about 30 s. A start brings such a worker back, and fails for a registration that was erased.
  */
-export async function removeScratchDir(path: string, remove: (path: string) => Promise<void> = (dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })): Promise<void> {
-  try {
-    await remove(path)
-  } catch (error) {
-    console.warn(`[smoke] cannot remove the scratch folder ${path}:`, error)
+export async function lostWorkers(workers: Array<{ scope: string; start: () => Promise<unknown> }>, limitMs = 10_000): Promise<string[]> {
+  const answers = await Promise.all(
+    workers.map(async ({ scope, start }) => {
+      let timer: NodeJS.Timeout | undefined
+      const late = new Promise<never>((_resolve, reject) => (timer = setTimeout(() => reject(new Error(`no answer in ${limitMs} ms`)), limitMs)))
+      try {
+        await Promise.race([start(), late])
+        return null
+      } catch (error) {
+        return `${scope}: ${error instanceof Error ? error.message : String(error)}`
+      } finally {
+        clearTimeout(timer)
+      }
+    })
+  )
+  return answers.filter((answer) => answer !== null)
+}
+
+/**
+ * Removes a scratch folder of a suite. On Windows a file that was just read can keep its folder for a moment (ENOTEMPTY): the whole removal is tried
+ * again, without blocking the loop that lets this process close it. Not with the retries of `rm`: they are made again at every level of the tree, so a
+ * folder whose files stay open (the storage of a live session) held a suite past its 600 s. A folder that stays is logged and does not throw, so that it
+ * never hides the failure of a check.
+ */
+export async function removeScratchDir(path: string, remove: (path: string) => Promise<void> = (dir) => rm(dir, { recursive: true, force: true }), wait: (ms: number) => Promise<void> = sleep): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await remove(path)
+    } catch (error) {
+      if (attempt === SCRATCH_ATTEMPTS) return console.warn(`[smoke] cannot remove the scratch folder ${path}:`, error)
+      await wait(attempt * 200)
+    }
   }
 }
+const SCRATCH_ATTEMPTS = 6

@@ -363,8 +363,10 @@ export class PageErrors {
       safeGate.get()?.allow(shown.url)
       this.host.reload()
     } else if (action === 'unsafe-except' && shown.kind === 'unsafe') {
-      // The lasting way through: the host joins the exceptions of the settings, then the address that was refused is asked for again.
-      safeGate.get()?.except(shown.url)
+      // The lasting way through: the host joins the exceptions of the settings, then the address that was refused is asked for again. A page whose
+      // session is not kept (a private window) writes nothing: the gate may be the one of another window, which saves its settings.
+      if (this.wc.session.isPersistent()) safeGate.get()?.except(shown.url)
+      else safeGate.get()?.allow(shown.url)
       this.host.reload()
     } else if (action === 'retry' && shown.kind !== 'crash') {
       this.host.reload()

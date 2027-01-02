@@ -3,6 +3,7 @@
 // load is the ordinary one.
 
 import type { SafeVerdict } from '@shared/safe-browsing'
+import { windowGate } from './window-gate'
 
 export interface SafeGate {
   /** The list the address is on (and the host), or null: not listed, excepted, or let through for this session. */
@@ -13,13 +14,4 @@ export interface SafeGate {
   except(url: string): void
 }
 
-let current: SafeGate | null = null
-
-export const safeGate = {
-  set(gate: SafeGate | null): void {
-    current = gate
-  },
-  get(): SafeGate | null {
-    return current
-  }
-}
+export const safeGate = windowGate<SafeGate>()

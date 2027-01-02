@@ -178,7 +178,7 @@ export abstract class BrowserNetwork extends BrowserPublish {
         const exceptions = this.store.get().settings.safeBrowsingExceptions
         if (!exceptions.includes(host)) this.dispatch({ type: 'settings/update', patch: { safeBrowsingExceptions: cleanSafeBrowsingExceptions([...exceptions, host]) } })
       }
-    })
+    }, this)
   }
 
   /**
@@ -203,7 +203,13 @@ export abstract class BrowserNetwork extends BrowserPublish {
         return { until: hit.state.until, slotEnd: hit.state.until === null ? this.store.get().settings.focusTo : null }
       },
       pause: () => this.dispatch({ type: 'settings/update', patch: pauseFocusPatch(Date.now()) })
-    })
+    }, this)
+  }
+
+  /** A window that closes takes back what it gave the engine's error pages (engine/window-gate.ts). */
+  protected releaseGates(): void {
+    safeGate.release(this)
+    focusGate.release(this)
   }
 
   /**

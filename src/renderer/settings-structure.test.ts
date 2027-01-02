@@ -304,6 +304,15 @@ describe('what the categories draw', () => {
     expect(titles(markup('about', darwin, 'more'))).not.toContain('Mises à jour')
   })
 
+  // The card « Fenêtre » is a card of rows with icons: a row of one system only must have its own too (the engine check of the Settings counts them).
+  it.each(['darwin', 'win32', 'linux'] as const)('gives every row of the card « Fenêtre » its icon on %s', (platform) => {
+    const html = markup('tabs', snapshotWith({}, { platform }))
+    const card = [...html.matchAll(/<section class="pref-section"[\s\S]*?<\/section>/g)].map((match) => match[0]).find((section) => section.includes('data-setting="dragWindowFromToolbar"'))!
+    const rows = card.match(/class="pref-label"/g)?.length ?? 0
+    expect(rows).toBe(platform === 'darwin' ? 1 : 2)
+    expect(card.match(/class="pref-icon/g)?.length).toBe(rows)
+  })
+
   it('draws the macOS switch of the daily look on macOS, a switch of its own on Windows and on Linux (off by default, the macOS one never drawn there), and a sentence on a Linux copy that has no update path', () => {
     const linux = frenchSpaces('Cette version ne se met pas à jour toute seule : téléchargez la dernière sur lucium.app.')
     // macOS, and a snapshot that does not say its system: the switch it always had, and no switch of Windows.

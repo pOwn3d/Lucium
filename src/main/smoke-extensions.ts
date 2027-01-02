@@ -11,7 +11,7 @@ import { dirname, join, basename } from 'node:path'
 import { app, Menu, webContents as allWebContents } from 'electron'
 import type { SmokeContext } from './smoke'
 import { platformOf, splitPathList } from '@shared/platform'
-import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, onMac, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
 import { ruleCheck } from './smoke-probe-kit'
 import { writeStandInHost } from './smoke-native-host-kit'
 
@@ -166,7 +166,7 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   step('alarms.onAlarm reaches the worker, which is how an agent stays connected', 'alarms.onAlarm', (v) => v >= 1)
   step('runtime.onInstalled reaches the worker once, as an install, and onStartup does not on a first install', 'runtime.lifecycle', (v) => v.installed.length === 1 && v.installed[0] === 'install' && v.startups === 0)
   step('action badge, title and settings answer', 'action', (v) => v.isOnToolbar === true)
-  step('commands.getAll gives the shortcut of the manifest as Chrome shows it', 'commands.getAll', (v) => v[0]?.name === 'toggle-side-panel' && v[0]?.shortcut === '⇧⌘9')
+  step('commands.getAll gives the shortcut of the manifest as Chrome shows it', 'commands.getAll', (v) => v[0]?.name === 'toggle-side-panel' && v[0]?.shortcut === onMac('⇧⌘9', 'Ctrl+Shift+9'))
   {
     // The same rule as `dnr.session.modifyHeaders.request` of the probes suite, asked by a worker instead of a page, and judged the same way
     // (smoke-probe-kit.ts): a rule that is not applied is a failure, and so is a probe that did not answer.
@@ -279,7 +279,7 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   // The shortcut of the manifest is a menu item with its key, and pressing it runs the command: the panel opens, and closes when pressed again.
   const extensionsMenu = Menu.getApplicationMenu()?.items.find((m) => m.label === 'Extensions')?.submenu?.items ?? []
   const shortcutItem = extensionsMenu.find((item) => item.label.includes('Toggle the probe side panel'))
-  check('the Extensions menu gives the command its shortcut', shortcutItem?.accelerator === 'Shift+Cmd+9', extensionsMenu.map((i) => `${i.label}[${i.accelerator ?? ''}]`).join(' | '))
+  check('the Extensions menu gives the command its shortcut', shortcutItem?.accelerator === onMac('Shift+Cmd+9', 'Ctrl+Shift+9'), extensionsMenu.map((i) => `${i.label}[${i.accelerator ?? ''}]`).join(' | '))
   if (probeTab) browser.dispatch({ type: 'tab/select', id: probeTab.id })
   browser.closeSidePanel()
   shortcutItem?.click()

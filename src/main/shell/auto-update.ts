@@ -273,10 +273,14 @@ export class AutoUpdater {
   }
 }
 
+/** The feature that commands the look on this system: Windows and Linux have a switch of their own (shared/platform.ts, `autoUpdateKey`). */
+export const autoUpdateGate = (platform: string = process.platform): 'auto-update' | 'auto-update-windows' =>
+  autoUpdateKey(platform) === 'windowsAutoUpdate' ? 'auto-update-windows' : 'auto-update'
+
 /** The looks (a timer at launch and one a day) run only while "Rechercher les mises à jour automatiquement" is on (the switch of the system: `autoUpdateOn`): the setting off owns no timer. */
 export function gateAutoUpdate(gates: FeatureGates, updater: AutoUpdater, platform: string = process.platform): void {
   // Windows and Linux follow their own switch, off by default; macOS follows the one it always had. The other feature is never gated: the unused switch commands nothing.
-  gates.gate(autoUpdateKey(platform) === 'windowsAutoUpdate' ? 'auto-update-windows' : 'auto-update', {
+  gates.gate(autoUpdateGate(platform), {
     start: () => {
       updater.start()
       return () => updater.stop()
