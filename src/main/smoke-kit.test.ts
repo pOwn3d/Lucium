@@ -1259,10 +1259,25 @@ describe('removeScratchDir', () => {
     expect(existsSync(dir)).toBe(false)
   })
 
-  it('says which folder stays and why, and does not throw', async () => {
+  it('tries the whole removal again after a pause, and stops once it works', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const remove = vi.fn().mockRejectedValueOnce(new Error('ENOTEMPTY')).mockResolvedValue(undefined)
+    const waits: number[] = []
+    await removeScratchDir('/scratch/busy', remove, async (ms) => void waits.push(ms))
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(waits).toEqual([200])
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('says which folder stays and why, and does not throw, after a bounded number of tries', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const refused = new Error('ENOTEMPTY')
-    await expect(removeScratchDir('/scratch/stuck', () => Promise.reject(refused))).resolves.toBeUndefined()
+    const remove = vi.fn(() => Promise.reject(refused))
+    const waits: number[] = []
+    await expect(removeScratchDir('/scratch/stuck', remove, async (ms) => void waits.push(ms))).resolves.toBeUndefined()
+    expect(remove).toHaveBeenCalledTimes(6)
+    expect(waits.reduce((sum, ms) => sum + ms, 0)).toBe(3000)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('/scratch/stuck'), refused)
     warn.mockRestore()
   })

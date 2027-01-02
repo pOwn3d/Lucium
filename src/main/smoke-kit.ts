@@ -927,13 +927,19 @@ export function cookiePartitionOf(relativePath: string): string | null {
 }
 
 /**
- * Removes a scratch folder of a suite. On Windows a file that was just read can keep its folder for a moment (ENOTEMPTY): tried again, without
- * blocking the loop that lets this process close it. A folder that stays is logged and does not throw, so that it never hides the failure of a check.
+ * Removes a scratch folder of a suite. On Windows a file that was just read can keep its folder for a moment (ENOTEMPTY): the whole removal is tried
+ * again, without blocking the loop that lets this process close it. Not with the retries of `rm`: they are made again at every level of the tree, so a
+ * folder whose files stay open (the storage of a live session) held a suite past its 600 s. A folder that stays is logged and does not throw, so that it
+ * never hides the failure of a check.
  */
-export async function removeScratchDir(path: string, remove: (path: string) => Promise<void> = (dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })): Promise<void> {
-  try {
-    await remove(path)
-  } catch (error) {
-    console.warn(`[smoke] cannot remove the scratch folder ${path}:`, error)
+export async function removeScratchDir(path: string, remove: (path: string) => Promise<void> = (dir) => rm(dir, { recursive: true, force: true }), wait: (ms: number) => Promise<void> = sleep): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await remove(path)
+    } catch (error) {
+      if (attempt === SCRATCH_ATTEMPTS) return console.warn(`[smoke] cannot remove the scratch folder ${path}:`, error)
+      await wait(attempt * 200)
+    }
   }
 }
+const SCRATCH_ATTEMPTS = 6

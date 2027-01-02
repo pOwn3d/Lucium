@@ -195,7 +195,8 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     const cdn = `https://${ATTACHMENTS_HOST}/main-workspace`
     check(
       'translate: the panel then lists the files with their addresses and the size, the engine first, and downloaded none',
-      await waitFor(async () => (await ui.executeJavaScript(`[...document.querySelectorAll('.translate-files li')].map((li) => li.title).join(' ')`)) === `${cdn}/translations-wasm/engine.zst ${cdn}/translations-models/model.zst ${cdn}/translations-models/vocab.zst`),
+      // The address as drawn: the capsule of a name under the pointer empties the `title` of the line meanwhile (tip-delegate.ts).
+      await waitFor(async () => (await ui.executeJavaScript(`[...document.querySelectorAll('.translate-files li code')].map((code) => code.textContent).join(' ')`)) === `${cdn}/translations-wasm/engine.zst ${cdn}/translations-models/model.zst ${cdn}/translations-models/vocab.zst`),
       // Failed once on a Windows runner with nothing said of what the panel showed: its text then tells a late list from a lost one.
       String(await ui.executeJavaScript(`document.querySelector('[data-sheet="translate"]')?.textContent ?? 'no panel'`))
     )
