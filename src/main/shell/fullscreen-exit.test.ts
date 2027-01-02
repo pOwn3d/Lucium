@@ -108,6 +108,21 @@ describe('a page that leaves full screen while a box of the system hangs on the 
     expect(sent).toHaveBeenCalledOnce()
   })
 
+  it('still owes the window when a page comes and goes while the keyboard is waited for', () => {
+    const { win, report, box } = opened()
+    report(true)
+    win.full = true
+    box.open()
+    report(false)
+    win.focused = false
+    box.close()
+    report(true)
+    report(false)
+    win.focused = true
+    win.emit('focus')
+    expect(sent).toHaveBeenCalledOnce()
+  })
+
   it('leaves the window as it is when a page holds it again, and still owes it for the exit after', () => {
     const { win, report, box } = opened()
     report(true)
