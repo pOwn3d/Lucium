@@ -22,7 +22,7 @@ vi.mock('./battery-saver', () => ({ batterySaver: () => ({ active: () => false }
 
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
-const SLEEP_METHODS = ['sweepOnce', 'sleepFacts', 'autoVerdict', 'sleepRules', 'sweepEntries', 'sweepPlan', 'frozenMayGo', 'freezeFirst', 'freezePage', 'isShown', 'releasePage', 'showSleepToast'] as const
+const SLEEP_METHODS = ['sweepOnce', 'sleepFacts', 'autoVerdict', 'sleepRules', 'sweepEntries', 'sweepPlan', 'frozenMayGo', 'freezeFirst', 'freezePage', 'isShown', 'releasePage', 'showSleepToast', 'sleepBlockerOf'] as const
 
 const MINUTE = 60_000
 const CLEAN: PageProbe = { pictureInPicture: false, unsentInput: false }
@@ -233,5 +233,20 @@ describe('the sleep sweep of a window', () => {
     expect(await sweep(window)).toEqual([])
     expect([...(window.self['frozen'] as Set<string>)]).toEqual(['byHand'])
     expect(window.destroyed).toEqual([])
+  })
+
+  it('leaves awake a tab whose page did not answer in time, and takes it at the next sweep (the engine check waits for that one)', async () => {
+    const slow = page()
+    const answers = slow.probeForSleep
+    slow.probeForSleep = () => {
+      slow.probeForSleep = answers
+      return Promise.resolve(null)
+    }
+    const window = windowWith(stateWith(['a']), { a: { minutes: 90, page: slow } })
+    group(window)
+    expect(await sweep(window)).toEqual([])
+    // Asked again once the page answers: nothing keeps it, which is what the check printed (« left awake: null »).
+    expect(await (shell['sleepBlockerOf']!.call(window.self, 'a') as Promise<unknown>)).toBeNull()
+    expect(await sweep(window)).toEqual(['a'])
   })
 })

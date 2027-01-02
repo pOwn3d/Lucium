@@ -33,7 +33,7 @@ import { smokeIsoMedia } from './smoke-iso-media'
 import { menuItems } from './shell/context-menus'
 import type { LittleArc } from './shell/little'
 import type { StateStore } from './store'
-import { checkExtensionFolder, findMenuEntry, readSkips, recorderOf, reportFact, requestOf, requireProbes, skippedBecause, sleep, submenuLabels, waiterOf } from './smoke-kit'
+import { checkExtensionFolder, findMenuEntry, readSkips, recorderOf, reportFact, requestOf, requireProbes, skippedBecause, sleep, submenuLabels, sweptAsleep, waiterOf } from './smoke-kit'
 import { setDownloadUi } from './shell/download-ui'
 import { frenchSpaces } from '@shared/french-typography'
 import { SETTINGS_CATEGORIES } from '@shared/settings-catalog'
@@ -228,9 +228,9 @@ export async function runEngineSmoke(
   // The sweep never takes a page that is still loading, and a title comes before the end of the load.
   await waitFor(() => browser.snapshot().runtime.tabs[first.id]?.loading !== true)
   await sleep(300)
-  await browser.sleepSweep()
+  const sleepProbes = await sweptAsleep(must(browser.pageFor(first.id), 'the page of the tab left'), () => browser.sleepSweep(), () => !browser.livePageIds().includes(first.id))
   const firstAsleep = !browser.livePageIds().includes(first.id)
-  check('idle tabs are put to sleep, the visible tab stays awake', firstAsleep && browser.livePageIds().includes(second.id), firstAsleep ? '' : `left awake: ${await browser.sleepBlockerOf(first.id)}`)
+  check('idle tabs are put to sleep, the visible tab stays awake', firstAsleep && browser.livePageIds().includes(second.id), firstAsleep ? '' : `left awake: ${await browser.sleepBlockerOf(first.id)}; probes of its page: ${sleepProbes.join(' | ') || 'none'}`)
   browser.dispatch({ type: 'settings/update', patch: { sleepAfterMinutes: 0 } })
   browser.dispatch({ type: 'tab/select', id: first.id })
   check('selecting a sleeping tab wakes it', browser.livePageIds().includes(first.id))

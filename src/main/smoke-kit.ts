@@ -188,6 +188,37 @@ export function clickThatCloses(contents: { executeJavaScript(script: string): P
   return contents.executeJavaScript(`((target) => { if (!target) throw new Error('nothing to click'); setTimeout(() => target.click(), 0); return 0 })(${element})`)
 }
 
+/** The most sweeps a check goes through for one tab to fall asleep (the product's own come one a minute, `SLEEP_SWEEP_MS`). */
+export const SWEEPS_MAX = 4
+
+/**
+ * Runs the sleep sweep until `asleep` says the tab went. A page that does not answer its probe in time is left awake and asked again at the next
+ * sweep (shell/browser-sleep.ts), and on a loaded runner a page out of sight can be that slow. Only that is waited out: a sweep that leaves the tab
+ * awake although its page answered, or was not asked, is the last. Resolves what each probe of the page came back with, for the detail of the check.
+ */
+export async function sweptAsleep(page: { probeForSleep(): Promise<unknown> }, sweep: () => Promise<unknown>, asleep: () => boolean): Promise<string[]> {
+  const probe = page.probeForSleep
+  const asked: string[] = []
+  let unanswered = false
+  page.probeForSleep = async () => {
+    const from = Date.now()
+    const answer = await probe.call(page)
+    unanswered ||= answer === null
+    asked.push(`${answer === null ? 'no answer' : JSON.stringify(answer)} after ${Date.now() - from} ms`)
+    return answer
+  }
+  try {
+    for (let made = 0; made < SWEEPS_MAX; made++) {
+      unanswered = false
+      await sweep()
+      if (asleep() || !unanswered) break
+    }
+  } finally {
+    page.probeForSleep = probe
+  }
+  return asked
+}
+
 /**
  * A script for a page of the interface that unfolds every folded section of the site panel (the site control center keeps its sections folded until a
  * person opens one, and the rows the checks look for are inside them). Answers how many sections the panel has.

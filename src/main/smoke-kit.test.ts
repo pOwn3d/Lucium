@@ -18,6 +18,8 @@ import {
   focusForMenu,
   checkPrivateFile,
   answerWithin,
+  sweptAsleep,
+  SWEEPS_MAX,
   clickThatCloses,
   arrowTo,
   beginLedger,
@@ -1304,5 +1306,43 @@ describe('the shortcut the menu shows for Back', () => {
 
   it('is the one the application menu takes', () => {
     for (const platform of PLATFORM_IDS) expect(backAccelerator(platform)).toBe(effectiveAccelerator('back', {}, platform))
+  })
+})
+
+describe('the sweep a check of the sleep waits for', () => {
+  /** A page whose probes answer in this order (the last answer stays), and a sweep that takes it once it answers, unless it is to be kept awake. */
+  const swept = (answers: Array<object | null>, kept = false, asks = true) => {
+    let sweeps = 0
+    let gone = false
+    const probe = async (): Promise<object | null> => (answers.length > 1 ? answers.shift()! : answers[0]!)
+    const page = { probeForSleep: probe }
+    const sweep = async (): Promise<void> => {
+      sweeps++
+      if (asks && (await page.probeForSleep()) !== null && !kept) gone = true
+    }
+    return { page, probe, sweep, asleep: () => gone, sweeps: () => sweeps }
+  }
+
+  it('goes through one more sweep for a page that did not answer in time, and says so', async () => {
+    const made = swept([null, { unsentInput: false }])
+    const asked = await sweptAsleep(made.page, made.sweep, made.asleep)
+    expect(made.asleep()).toBe(true)
+    expect(made.sweeps()).toBe(2)
+    expect(asked).toEqual([expect.stringMatching(/^no answer after \d+ ms$/), expect.stringMatching(/^\{"unsentInput":false\} after \d+ ms$/)])
+    expect(made.page.probeForSleep).toBe(made.probe)
+  })
+
+  it('stops at the first sweep that leaves awake a page that answered, or that never asks it', async () => {
+    for (const made of [swept([{}], true), swept([{}], false, false)]) {
+      await sweptAsleep(made.page, made.sweep, made.asleep)
+      expect(made.sweeps()).toBe(1)
+      expect(made.asleep()).toBe(false)
+    }
+  })
+
+  it('gives up on a page that never answers', async () => {
+    const made = swept([null])
+    expect(await sweptAsleep(made.page, made.sweep, made.asleep)).toHaveLength(SWEEPS_MAX)
+    expect(made.asleep()).toBe(false)
   })
 })

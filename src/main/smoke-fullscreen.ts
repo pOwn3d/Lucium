@@ -61,6 +61,15 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
   }
 
   /**
+   * How far a notice that did not come got, for the detail of its check: run 53295619507 waited for one in vain and left nothing to say why. Whether
+   * the shell heard the page take the window (`held`), whether a view was made for the notice, and whether its page had loaded.
+   */
+  const noticeStage = async (page: WebContents): Promise<string> => {
+    const shell = browser as unknown as { fullscreenTab: string | null; fullscreenNotice: { view: unknown; loaded: boolean } }
+    return JSON.stringify({ held: shell.fullscreenTab === tabId, viewMade: shell.fullscreenNotice.view !== null, loaded: shell.fullscreenNotice.loaded, window: win.isFullScreen(), page: await pageInFullScreen(page) })
+  }
+
+  /**
    * macOS takes no window that carries a sheet into full screen, and says nothing (engine/window-sheets.ts). Run 52606644079: the question of the second download of
    * a site had stayed on the window since an earlier suite; the page was told it was in full screen, the window was not, and nothing brought the page back.
    */
@@ -100,7 +109,8 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     // ---- a page takes the window: the notice is over it ----
     const entered = await enter(wc)
     check('fullscreen: the page takes the window in full screen after a gesture', entered === true && (await waitFor(() => pageInFullScreen(wc))), String(entered))
-    check('fullscreen: a notice is drawn when a page takes the window', await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS))
+    const drawn = await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS)
+    check('fullscreen: a notice is drawn when a page takes the window', drawn, drawn ? undefined : await noticeStage(wc))
     const drawnAt = Date.now()
     const view = browser.fullscreenNoticeForTest()
     if (view) {
