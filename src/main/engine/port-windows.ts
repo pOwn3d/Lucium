@@ -41,6 +41,8 @@ export interface PageView {
   borderRadius(): number
   /** Where the page is in its window now (the bounds of the last `show`), null while it is not attached. */
   shownBounds?(): Bounds | null
+  /** Gives the page its size again: it is then told whether it is in full screen, when it missed the news (browser-pages.ts, `pageLeftWindow`). */
+  sendSizeAgain?(): void
   /** Brings an attached page above every other view of the window. */
   raise(): void
   hide(): void

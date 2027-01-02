@@ -70,7 +70,7 @@ describe('a private window', () => {
 
 describe('a prepared page that stays in the browser window', () => {
   function windowWith(full: boolean, ownSpace = true) {
-    const win = { full, asked: [] as boolean[], isFullScreen: () => win.full, isDestroyed: () => false, setFullScreen: (on: boolean) => ((win.full = on), win.asked.push(on)) }
+    const win = { full, asked: [] as boolean[], isFullScreen: () => win.full, isDestroyed: () => false, once: () => {}, on: () => {}, setFullScreen: (on: boolean) => ((win.full = on), win.asked.push(on)) }
     const self = { win, pages: new Map([['tab', { ownSpace }]]), followedFullscreen: false }
     return { self, follow: (tab: string | null) => pages['followOwnSpacePage']!.call(self, tab) }
   }

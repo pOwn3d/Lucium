@@ -674,7 +674,7 @@ export async function smokeSec1Late(ctx: SmokeContext, check: Check): Promise<vo
   const gc = runInNewContext('gc') as () => void
 
   // Everything that holds the window strongly stays inside this function: once it returns, only the weak reference is left.
-  const openAndClose = async (): Promise<{ browser: WeakRef<object>; ses: Electron.Session | undefined; key: string | undefined }> => {
+  const openAndClose = async (): Promise<{ ses: Electron.Session | undefined; key: string | undefined }> => {
     const record = manager.openPrivate()
     const privateSurfaces = () => allWebContents.getAllWebContents().filter((wc) => !wc.isDestroyed() && isAppUrl(wc.getURL(), roots) && wc.getURL().includes('private=1'))
     // Its session, and its surfaces once they have loaded their pages.
@@ -697,20 +697,23 @@ export async function smokeSec1Late(ctx: SmokeContext, check: Check): Promise<vo
     check('(the control: the private session has its download listener while the window is open)', hooksOpen > 0, String(hooksOpen))
 
     const win = record.win
-    const weak = new WeakRef<object>(record.browser)
+    collected.register(record.browser, key)
     win.close()
     await waitFor(() => win.isDestroyed(), 6000)
     await waitFor(() => !scopeKeys().includes(key ?? ''), 6000)
-    return { browser: weak, ses, key }
+    return { ses, key }
   }
+
+  // Not a WeakRef: the engine keeps the target of one alive until its list of kept objects is emptied, which the loop of the main process does on macOS
+  // and not on Windows or Linux, where a browser that nothing holds was reported as held.
+  let released = false
+  const collected = new FinalizationRegistry<unknown>(() => (released = true))
 
   const closed = await openAndClose()
   check('closing a private window takes the download listener off its session', !!closed.ses && (await waitFor(() => closed.ses!.listenerCount('will-download') === 0)), String(closed.ses?.listenerCount('will-download')))
-  let released = false
   for (let attempt = 0; attempt < 30 && !released; attempt++) {
     gc()
     await sleep(150)
-    released = closed.browser.deref() === undefined
   }
   check('...and the browser of the private window can be collected once it is closed: the hooks of its session no longer hold it', released)
   server.closeAllConnections()

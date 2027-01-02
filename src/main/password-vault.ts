@@ -323,6 +323,7 @@ export class PasswordVault {
       if (this.exists()) throw new VaultError('exists', 'a vault exists already')
       const keys = await newSealKeys(phrase, { params: this.options.params ?? SCRYPT_DEFAULT, random: this.options.random })
       try {
+        this.setEarlierApart()
         // A new vault holds no details, whatever an earlier one held (its file may have been removed while it was open).
         this.write([], keys, undefined, null)
       } catch (error) {
@@ -335,6 +336,24 @@ export class PasswordVault {
       this.contactDroppedAtOpen = false
       this.forgetAttempts()
     })
+  }
+
+  /**
+   * What an earlier vault left beside the place of the file (its previous copy, its damaged files, its copies of logins left out) takes another name before
+   * a new vault is made there: the first save would replace the copy, and deleting the new vault would take the others. Nothing is deleted.
+   */
+  private setEarlierApart(): void {
+    const { path } = this.options
+    const earlier = `${path}.earlier-${this.now()}`
+    try {
+      for (const file of [this.previousPath, ...sideFiles(path, 'corrupt'), ...sideFiles(path, 'dropped')]) {
+        if (existsSync(file)) renameSync(file, firstFree(`${earlier}${file.slice(path.length)}`))
+      }
+    } catch (error) {
+      // No folder yet: nothing is left behind, and the write says what is wrong with the place.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      throw new VaultError('write', `the files of an earlier vault could not be kept apart (${(error as NodeJS.ErrnoException).code ?? 'error'})`)
+    }
   }
 
   /** Opens the vault with `phrase`. Throws `ExportCryptoError` ('wrong-passphrase', 'tampered', 'too-costly'…) or a `VaultError` ('missing', 'corrupt'). */

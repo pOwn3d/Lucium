@@ -17,7 +17,8 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BrowserWindow as ElectronWindow, Menu, nativeTheme, systemPreferences, type MenuItem, type WebContents, type WebContentsView } from 'electron'
 import { MIN_TARGET_PX, auditAxTree, composite, contrastRatio, parseColor, requiredContrast, type AxFinding, type AxNode, type Rgba } from '@shared/a11y-audit'
-import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { MENU_BAR_HEIGHT, PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { menuBarShown } from '@shared/window-controls'
 import type { OverlayRequest } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { systemScrollBars } from './shell/system-scroll-bars'
@@ -576,8 +577,8 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       return r ? { top: r.y, left: r.x, right: c.width - (r.x + r.width), bottom: c.height - (r.y + r.height) } : null
     }
     const at = margins()
-    // Linux draws its menu bar above the toolbar only when asked to (Settings), which is not the default.
-    const menuRow = 0
+    // Windows draws its menu bar above the toolbar by default, Linux only when asked to (Settings).
+    const menuRow = menuBarShown(FACTS, settings()) ? MENU_BAR_HEIGHT : 0
     check('a11y window: by default the page is inset 10 px from the right and the bottom', !!at && at.right === PAGE_MARGIN && at.bottom === PAGE_MARGIN, JSON.stringify(at))
     const barHeight = at ? at.top - PAGE_MARGIN - menuRow : 0
     check('a11y window: …and the bar above it starts 10 px from the top', barHeight === TOOLBAR_BAR_HEIGHT || barHeight === TOOLBAR_BAR_HEIGHT + 1, String(barHeight))
