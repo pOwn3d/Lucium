@@ -46,7 +46,7 @@ describe('the bubble of a hovered link', () => {
   function hovered(own: Record<string, unknown> = {}) {
     const asked: Array<[string, ...unknown[]]> = []
     const linkBubble = { show: (...args: unknown[]) => void asked.push(['show', ...args]), hide: () => void asked.push(['hide']) }
-    const host = syncHost(['https://journal.example/'], (tab, pages) => void pages.set(tab.id, { shownBounds: () => PAGE }), { linkBubble, fullscreenTab: null, win: { getContentBounds: () => ({ x: 100, y: 50, width: 1600, height: 900 }), isFullScreen: () => false, once: () => {} }, ...own })
+    const host = syncHost(['https://journal.example/'], (tab, pages) => void pages.set(tab.id, { shownBounds: () => PAGE }), { linkBubble, fullscreenTab: null, win: { getContentBounds: () => ({ x: 100, y: 50, width: 1600, height: 900 }), isFullScreen: () => false, once: () => {}, on: () => {} }, ...own })
     shell['sync']!.call(host.fake.self)
     asked.length = 0
     return { host, asked, id: host.active()!.id, hover: (id: string, url: string) => shell['hoverLink']!.call(host.fake.self, id, url) }
