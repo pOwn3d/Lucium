@@ -7,7 +7,7 @@
 import type { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { dialog, type WebContents } from 'electron'
+import { dialog, Menu, type WebContents } from 'electron'
 import { FULLSCREEN_NOTICE_MS, fullscreenNoticeLines } from '@shared/fullscreen-notice'
 import { t } from '@shared/i18n'
 import { hasSheet } from './engine/window-sheets'
@@ -134,6 +134,46 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     }
   }
 
+  /** TEMPORARY (LUC-1176): what macOS does when a box comes as the window starts to move into full screen. */
+  const probe = async (delay: number, askOut: boolean): Promise<void> => {
+    const page = await openPage()
+    if (!page) return
+    const start = Date.now()
+    const lines: string[] = []
+    const note = (what: string): void => void lines.push(`${Date.now() - start}ms ${what} [window=${win.isFullScreen()} box=${hasSheet(win)} focus=${win.isFocused()}]`)
+    const events = ['enter-full-screen', 'leave-full-screen', 'sheet-begin', 'sheet-end', 'resize'] as const
+    const heard = events.map((name) => [name, () => note(`event ${name}`)] as const)
+    for (const [name, listener] of heard) (win as unknown as EventEmitter).on(name, listener)
+    const closing = new AbortController()
+    let closed: Promise<unknown> = Promise.resolve()
+    page.once('enter-html-full-screen', () => {
+      note('page in')
+      setTimeout(() => (closed = dialog.showMessageBox(win, { message: 'fullscreen', buttons: ['OK'], signal: closing.signal })), delay)
+    })
+    page.once('leave-html-full-screen', () => note('page out'))
+    const state = async (what: string): Promise<void> => note(`${what}: page=${String(await pageInFullScreen(page))}`)
+    note(`asked: ${String(await enter(page))}`)
+    await pause(2500)
+    await state('under the box')
+    if (askOut) note(`left: ${String(await leave(page))}`)
+    await pause(1500)
+    closing.abort()
+    await closed
+    await pause(4000)
+    await state('after the box')
+    for (let turn = 1; turn <= 2 && (win.isFullScreen() || (await pageInFullScreen(page))); turn++) {
+      note(`command ${turn}`)
+      Menu.sendActionToFirstResponder('toggleFullScreen:')
+      await pause(3000)
+      await state(`after command ${turn}`)
+      note(`left ${turn}: ${String(await leave(page))}`)
+      await pause(2000)
+    }
+    await state('end')
+    for (const [name, listener] of heard) (win as unknown as EventEmitter).removeListener(name, listener)
+    console.log(`PROBE delay=${delay} askOut=${askOut}\n  ${lines.join('\n  ')}`)
+  }
+
   /** Opens the page of the test in a new tab, in place of the one before. */
   const openPage = async (): Promise<WebContents | undefined> => {
     if (tabId !== null) browser.dispatch({ type: 'tab/close', id: tabId })
@@ -145,6 +185,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
   }
 
   try {
+    for (const [delay, askOut] of [[0, true], [100, true], [300, true], [0, false], [100, false], [300, false]] as const) await probe(delay, askOut)
     const wc = await openPage()
     if (!wc) return check('fullscreen: the page of the test opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
 
