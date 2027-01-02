@@ -18,7 +18,8 @@ import { LITTLE_TRAY } from '@shared/little-tray'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, SYSTEM, waiterOf, primaryModifier } from './smoke-kit'
+import { setDownloadUi } from './shell/download-ui'
+import { asksBeforeOpening, clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, SYSTEM, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -106,6 +107,8 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
   const profileId = activeProfileId(state())
   const profilesBefore = state().settings.profiles
   const openedPaths: string[] = []
+  const asked: string[] = []
+  let restoreAsk = (): void => undefined
   const revealed: string[] = []
   const realReveal = shell.showItemInFolder
   const realOpenPath = shell.openPath
@@ -122,6 +125,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
       openedPaths.push(p)
       return ''
     }
+    restoreAsk = setDownloadUi({ confirmOpen: async (_win, filename) => asked.push(filename) > 0 })
 
     // ============================== ⌥⌘ + clic opens a link in a mini window (little-modifier) ==============================
     // Electron gives the shell no keys for a mouse event: ⌥⌘ is recognised by the disposition Chromium gives the window ("other", measured).
@@ -324,7 +328,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     }
     const open = await buttonAt(0)
     await clickAt(trayView()!.webContents, open.x, open.y)
-    check('bubble: "Ouvrir" opens the file that just came, and the bubble goes', (await waitFor(() => openedPaths.length === 1 && openedPaths[0]!.endsWith('bubble-2.bin'), 4000)) && (await waitFor(() => stateOf(bubbleId)?.bubble === undefined, 3000)), JSON.stringify({ openedPaths, bubble: stateOf(bubbleId)?.bubble }))
+    check('bubble: "Ouvrir" opens the file that just came, and the bubble goes', (await waitFor(() => openedPaths.length === 1 && openedPaths[0]!.endsWith('bubble-2.bin'), 4000)) && asked.length === asksBeforeOpening(1) && (await waitFor(() => stateOf(bubbleId)?.bubble === undefined, 3000)), JSON.stringify({ openedPaths, asked, bubble: stateOf(bubbleId)?.bubble }))
     check('bubble: ...and the tray gets its height back', await waitFor(() => near(trayView()?.getBounds().height, 66 + 54), 3000), JSON.stringify(trayView()?.getBounds()))
 
     await clickDownload('#dl3')
@@ -438,6 +442,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     patch({ guestProfile: false })
     check('guest: switched off again, no guest window opens and the entry is hidden', manager.openGuest() === null && (await waitFor(() => findMenuItem('Nouvelle fenêtre invité')?.visible === false)))
   } finally {
+    restoreAsk()
     ;(shell as unknown as { showItemInFolder: typeof realReveal }).showItemInFolder = realReveal
     ;(shell as unknown as { openPath: typeof realOpenPath }).openPath = realOpenPath
     for (const st of little.states()) little.close(st.id)

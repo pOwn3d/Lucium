@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, type MenuItemConstructorOptions, type WebContents } from 'electron'
+import { app, BrowserWindow, session, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import { CUSTOM_LISTS_MAX } from '@shared/custom-filter-lists'
 import { defaultSettings, type Settings } from '@shared/model'
 import type { Action } from '@shared/sidebar'
@@ -21,8 +21,10 @@ import { menuItems } from './shell/context-menus'
 import { QUIT_CLEAR_MARKER, markQuitClear, replayQuitClear } from './shell/quit-clear'
 import { getWindowManager } from './shell/windows'
 import { clickOn, evaluate, waitFor } from './smoke-sitedata'
-import { findMenuEntry, noteCheck, openSiteSections, recorderOf, sleep } from './smoke-kit'
+import { findMenuEntry, lostWorkers, noteCheck, openSiteSections, recorderOf, sleep } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
+import { knownProfiles } from '@shared/profiles'
+import { profilePartition } from './engine/profile-partition'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -212,6 +214,13 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
   }
   const extensionWorkers = (): string[] => engine.runningExtensionWorkers().filter((scope) => scope.startsWith('chrome-extension://'))
   const workersBefore = extensionWorkers()
+  // Each with the session of its profile, to start it again at the end.
+  const heldBefore = knownProfiles(store.get()).flatMap((profileId) => {
+    const { serviceWorkers } = session.fromPartition(profilePartition(profileId, 'reading its service workers'))
+    return Object.values(serviceWorkers.getAllRunning())
+      .filter(({ scope }) => scope.startsWith('chrome-extension://'))
+      .map(({ scope }) => ({ scope, start: () => serviceWorkers.startWorkerForScope(scope) }))
+  })
   const dir = mkdtempSync(join(tmpdir(), 'lucium-privacy2-'))
   const realClearSiteData = engine.clearSiteData.bind(engine)
   const realError = console.error
@@ -690,8 +699,8 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
     }
 
     // ---- the extensions of the profile never lost their service workers ----
-    const workersAfter = extensionWorkers()
-    check('the extensions loaded in the profile still have their service workers after all the erasures', workersAfter.length >= workersBefore.length, JSON.stringify([workersBefore, workersAfter]))
+    const lost = await lostWorkers(heldBefore)
+    check('the extensions loaded in the profile still have their service workers after all the erasures', heldBefore.length === workersBefore.length && lost.length === 0, JSON.stringify({ before: workersBefore.length, held: heldBefore.length, lost }))
   } finally {
     console.error = realError
     engine.clearSiteData = realClearSiteData

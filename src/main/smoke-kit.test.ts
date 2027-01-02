@@ -8,12 +8,14 @@ import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import { effectiveAccelerator } from '@shared/keybindings'
 import {
+  asksBeforeOpening,
   opensslCommand,
   cookiePartitionOf,
   testArchive,
   readArchiveEntry,
   primaryModifier,
   backAccelerator,
+  lostWorkers,
   removeScratchDir,
   focusForMenu,
   checkPrivateFile,
@@ -1258,10 +1260,25 @@ describe('removeScratchDir', () => {
     expect(existsSync(dir)).toBe(false)
   })
 
-  it('says which folder stays and why, and does not throw', async () => {
+  it('tries the whole removal again after a pause, and stops once it works', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const remove = vi.fn().mockRejectedValueOnce(new Error('ENOTEMPTY')).mockResolvedValue(undefined)
+    const waits: number[] = []
+    await removeScratchDir('/scratch/busy', remove, async (ms) => void waits.push(ms))
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(waits).toEqual([200])
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('says which folder stays and why, and does not throw, after a bounded number of tries', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const refused = new Error('ENOTEMPTY')
-    await expect(removeScratchDir('/scratch/stuck', () => Promise.reject(refused))).resolves.toBeUndefined()
+    const remove = vi.fn(() => Promise.reject(refused))
+    const waits: number[] = []
+    await expect(removeScratchDir('/scratch/stuck', remove, async (ms) => void waits.push(ms))).resolves.toBeUndefined()
+    expect(remove).toHaveBeenCalledTimes(6)
+    expect(waits.reduce((sum, ms) => sum + ms, 0)).toBe(3000)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('/scratch/stuck'), refused)
     warn.mockRestore()
   })
@@ -1293,6 +1310,16 @@ describe('a click that closes its own window', () => {
   })
 })
 
+describe('asksBeforeOpening', () => {
+  it('counts one question for each file that can run on Linux, and none elsewhere', () => {
+    expect(PLATFORM_IDS.map((platform) => [platform, asksBeforeOpening(2, platform)])).toEqual([
+      ['darwin', 0],
+      ['win32', 0],
+      ['linux', 2]
+    ])
+  })
+})
+
 describe('the shortcut the menu shows for Back', () => {
   it('is ⌘[ on a Mac and Alt+Left elsewhere', () => {
     expect(PLATFORM_IDS.map((platform) => [platform, backAccelerator(platform)])).toEqual([
@@ -1304,5 +1331,21 @@ describe('the shortcut the menu shows for Back', () => {
 
   it('is the one the application menu takes', () => {
     for (const platform of PLATFORM_IDS) expect(backAccelerator(platform)).toBe(effectiveAccelerator('back', {}, platform))
+  })
+})
+
+describe('lostWorkers', () => {
+  it('counts a worker that starts again as still there, and names the ones that do not with why', async () => {
+    const answers = lostWorkers(
+      [
+        { scope: 'chrome-extension://idle/', start: async () => ({}) },
+        { scope: 'chrome-extension://erased/', start: () => Promise.reject(new Error('no registration')) },
+        { scope: 'chrome-extension://silent/', start: () => new Promise(() => undefined) }
+      ],
+      20
+    )
+    await vi.advanceTimersByTimeAsync(20)
+    const lost = await answers
+    expect(lost).toEqual(['chrome-extension://erased/: no registration', 'chrome-extension://silent/: no answer in 20 ms'])
   })
 })

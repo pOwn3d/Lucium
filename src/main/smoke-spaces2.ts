@@ -25,6 +25,7 @@ import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, tabCardProbe, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
+import { menuBarShown, menuButtonNeeded } from '@shared/window-controls'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -219,8 +220,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // toggle follows it. Nowhere else, and never in the pages' toolbar at the same time.
     const menu = await rectOf(chrome, '.sidebar .sidebar-menu')
     const menuButtons = await evaluate<number>(chrome, `document.querySelectorAll('.app-menu-button').length`)
-    const menuPlaced = FACTS.controlsOverlay ? menuButtons === 1 && near(menu?.x, 9, 0.6) : menuButtons === 0
-    const toggleAt = FACTS.controlsOverlay ? (menu?.x ?? Number.NaN) + (menu?.width ?? Number.NaN) + 2 : onMac(77, 9)
+    const underButton = menuButtonNeeded(FACTS, settings())
+    const menuPlaced = underButton ? menuButtons === 1 && near(menu?.x, 9, 0.6) : menuButtons === 0
+    const toggleAt = underButton ? (menu?.x ?? Number.NaN) + (menu?.width ?? Number.NaN) + 2 : onMac(77, 9)
     check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', menuPlaced && !!toggle && near(toggle.x, toggleAt, 0.6), `${show(toggle)} | menu ${show(menu)} (${menuButtons})`)
     const back = await rectOf(chrome, 'button[aria-label="Précédent"]')
     check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5, 0.6), show(back))
@@ -565,8 +567,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // The row is mirrored: what starts it (☰, where there is one) is at its right end, short of the system's buttons, and the toggle comes next.
     const menu2 = await rectOf(chrome, '.sidebar .sidebar-menu')
     const rowEnd = W - 9 - (await controlsRoom())
-    const menu2Placed = !FACTS.controlsOverlay || (!!menu2 && near(menu2.x + menu2.width, rowEnd, 1))
-    const toggle2End = FACTS.controlsOverlay ? (menu2?.x ?? Number.NaN) - 2 : rowEnd
+    const underButton2 = menuButtonNeeded(FACTS, settings())
+    const menu2Placed = !underButton2 || (!!menu2 && near(menu2.x + menu2.width, rowEnd, 1))
+    const toggle2End = underButton2 ? (menu2?.x ?? Number.NaN) - 2 : rowEnd
     check('mirror: the sidebar button is at the right end of the sidebar\'s top row (the traffic lights are not in it)', menu2Placed && !!toggle2 && near(toggle2.x + toggle2.width, toggle2End, 1), `${show(toggle2)} | menu ${show(menu2)} | row end ${rowEnd}`)
     const bar = await rectOf(chrome, '.page-toolbar')
     const back2 = await rectOf(chrome, 'button[aria-label="Précédent"]')
@@ -664,7 +667,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('mirror: the strip that opens the floating sidebar is at the right edge', !!edge && near(edge.x + edge.width, W, 0.6), show(edge))
     const showButton = await rectOf(chrome, '.page-toolbar .tb-button.show-sidebar')
     const bar2 = await rectOf(chrome, '.page-toolbar')
-    check('mirror: the toolbar\'s button for the sidebar ends the bar (at its right), not the start', !!showButton && !!bar2 && near(showButton.x + showButton.width, bar2.x + bar2.width - 5 - Math.max(0, (await controlsRoom()) - PAGE_MARGIN - 5), 1), `${show(showButton)} in ${show(bar2)}`)
+    check('mirror: the toolbar\'s button for the sidebar ends the bar (at its right), not the start', !!showButton && !!bar2 && near(showButton.x + showButton.width, bar2.x + bar2.width - 5 - (menuBarShown(FACTS, settings()) ? 0 : Math.max(0, (await controlsRoom()) - PAGE_MARGIN - 5)), 1), `${show(showButton)} in ${show(bar2)}`)
     if (darwin) check('mirror: the traffic lights are still shown with the sidebar hidden (they belong to the window)', browser.trafficLights().visible === true)
     mouse(chrome, 'mouseMove', W / 2, 400)
     await sleep(100)

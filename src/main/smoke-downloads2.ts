@@ -22,7 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, downloadAsClicked, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
+import { asksBeforeOpening, chooseInDropDown, downloadAsClicked, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 interface Rect {
@@ -185,7 +185,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
   // ---- what the engine test replaces: the boxes of the system and the opening of files ----
-  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], openWith: [] as Array<[string, string]>, drag: [] as string[], refusal: [] as string[] }
+  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], asked: [] as string[], openWith: [] as Array<[string, string]>, drag: [] as string[], refusal: [] as string[] }
   /** What the person answers to the warning before a file that can run is saved (true: « Enregistrer »; false: « Annuler »). */
   let warnAnswer = false
   let saveAnswer: (request: SaveRequest) => string | null | Promise<string | null> = () => null
@@ -210,6 +210,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       calls.refusal.push(appPath)
       return installed.has(appPath) ? null : `${appPath} is not an application`
     },
+    confirmOpen: async (_win, filename) => {
+      calls.asked.push(filename)
+      return true
+    },
     openFile: async (path) => {
       calls.openFile.push(path)
       return ''
@@ -233,6 +237,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   const profileFolder = join(root, 'profile')
   mkdirSync(profileFolder)
   const stagingRoot = stagingRootFor(app.getPath('userData'), app.getPath('temp'))
+  const listStaged = (): string[] => (existsSync(stagingRoot) ? readdirSync(stagingRoot) : [])
+  const stagedBefore = listStaged()
+  /** Whether this suite has left nothing of its own waiting in the temporary folder. */
+  const nothingStaged = (): boolean => listStaged().every((name) => stagedBefore.includes(name))
   const profilesBefore = settingsNow().profiles
   const original: Partial<Settings> = { profiles: profilesBefore }
   const patch = (changes: Partial<Settings>) => {
@@ -386,7 +394,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     // ====================================================================================================================
     const plainId = await start('/doc.pdf')
     check('ask: with the setting off a file goes straight to the folder of the profile, with no question (Arc)', plainId !== null && (await finished(plainId)) && calls.save.length === 0 && dlById(plainId!)?.path === join(profileFolder, 'doc.pdf') && sha(readFileSync(join(profileFolder, 'doc.pdf'))) === sha(DOC), JSON.stringify(dlById(plainId!)))
-    check('ask: ...and the temporary folder was not touched', !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0)
+    check('ask: ...and the temporary folder was not touched', nothingStaged())
 
     // Electron writes no "downloaded from the Internet" mark itself (download-quarantine.ts): a finished file must carry it before anyone opens it.
     if (process.platform === 'darwin' && plainId !== null) {
@@ -449,11 +457,11 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     check('ask: with it on the box is asked once, with the clean name and the folder of the profile', askedId !== null && (await waitFor(() => calls.save.length === 1)) && calls.save[0]!.filename === 'doc.pdf' && calls.save[0]!.folder === profileFolder && calls.save[0]!.url.endsWith('/doc.pdf'), JSON.stringify(calls.save))
     check('ask: ...the file lands where the user put it (folders made), whole, under the name they gave', (await finished(askedId!)) && dlById(askedId!)?.state === 'completed' && dlById(askedId!)?.path === chosenPath && dlById(askedId!)?.filename === 'Mon document.pdf' && sha(readFileSync(chosenPath)) === sha(DOC), JSON.stringify(dlById(askedId!)))
     check('ask: ...while they were asked it waited in the temporary folder, not in the downloads', seen.filter((d) => d.id === askedId).some((d) => d.path.startsWith(`${stagingRoot}${sep}`)) && profileFiles() === filesAtStart)
-    check('ask: ...and nothing is left in the temporary folder', await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000))
+    check('ask: ...and nothing is left in the temporary folder', await waitFor(nothingStaged, 3000))
 
     saveAnswer = () => null
     const gaveUp = await start('/doc.pdf')
-    check('ask: giving up cancels the download and leaves no file', (await finished(gaveUp!)) && dlById(gaveUp!)?.state === 'cancelled' && profileFiles() === filesAtStart && (await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000)))
+    check('ask: giving up cancels the download and leaves no file', (await finished(gaveUp!)) && dlById(gaveUp!)?.state === 'cancelled' && profileFiles() === filesAtStart && (await waitFor(nothingStaged, 3000)))
 
     errors.length = 0
     saveAnswer = () => {
@@ -507,7 +515,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const refused = await start('/warn.sh')
     check('warn: a file that can run asks first, with its name and the site it comes from', refused !== null && (await waitFor(() => calls.warn.length === warnsBefore + 1)) && calls.warn.at(-1)?.filename === 'warn.sh' && calls.warn.at(-1)?.host.startsWith('127.0.0.1') === true, JSON.stringify(calls.warn.at(-1)))
     check('warn: « Annuler » saves nothing: the download is cancelled and the downloads folder is as it was', (await finished(refused!)) && dlById(refused!)?.state === 'cancelled' && profileFiles() === beforeWarn && !existsSync(join(profileFolder, 'warn.sh')), JSON.stringify({ state: dlById(refused!)?.state, files: profileFiles() }))
-    check('warn: ...while it was asked the file waited in the temporary folder, and nothing is left there', seen.filter((d) => d.id === refused).every((d) => d.path.startsWith(`${stagingRoot}${sep}`)) && (await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000)))
+    check('warn: ...while it was asked the file waited in the temporary folder, and nothing is left there', seen.filter((d) => d.id === refused).every((d) => d.path.startsWith(`${stagingRoot}${sep}`)) && (await waitFor(nothingStaged, 3000)))
     warnAnswer = true
     const accepted = await start('/warn.sh')
     check('warn: « Enregistrer » keeps the file, whole, in the downloads folder', accepted !== null && (await finished(accepted)) && dlById(accepted)?.state === 'completed' && calls.warn.length === warnsBefore + 2 && existsSync(join(profileFolder, 'warn.sh')) && sha(readFileSync(join(profileFolder, 'warn.sh'))) === sha('#!/bin/sh\necho never run\n'), JSON.stringify({ state: dlById(accepted!)?.state, asked: calls.warn.length - warnsBefore }))
@@ -566,8 +574,9 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     patch({ openWithApps: { jpg: applicationOf('Preview') } })
     calls.openFile.length = 0
     calls.openWith.length = 0
+    calls.asked.length = 0
     await open(jpgId!)
-    check('open-with: a file the server says is a program is not handed to the remembered application, whatever its name', (await waitFor(() => calls.openFile.length === 1)) && calls.openWith.length === 0, JSON.stringify(calls))
+    check('open-with: a file the server says is a program is not handed to the remembered application, whatever its name', (await waitFor(() => calls.openFile.length === 1)) && calls.openWith.length === 0 && calls.asked.length === asksBeforeOpening(1), JSON.stringify(calls))
     patch({ openWithApps: {} })
 
     // A private window opens with the chosen application once and remembers nothing.

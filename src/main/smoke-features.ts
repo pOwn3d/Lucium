@@ -26,7 +26,7 @@ import { defaultSettings, type Settings } from '@shared/model'
 import { categoryResetPlan, FEATURE_ONLY_SWITCHES, isResettable, SETTINGS_KEYS, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { BackupFiles } from './backup-store'
 import type { SmokeContext } from './smoke'
-import { AutoUpdater, gateAutoUpdate } from './shell/auto-update'
+import { AutoUpdater, autoUpdateGate, gateAutoUpdate } from './shell/auto-update'
 import { SessionBackups, gateBackups } from './shell/backups'
 import { FeatureGates, runningGates } from './shell/feature-gate'
 import { SessionWriter, gateWindowMemory } from './shell/session'
@@ -380,7 +380,9 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
       remember: () => undefined
     })
     // The two timers the gate of the function starts, whatever their callbacks look like.
-    const UPDATE_TIMERS = /^gate:auto-update\n(timeout|interval)\n/
+    // The feature that commands the look has its own name off macOS (auto-update.ts, `gateAutoUpdate`).
+    const updateGate = autoUpdateGate(process.platform)
+    const UPDATE_TIMERS = new RegExp(`^gate:${updateGate}\n(timeout|interval)\n`)
     set({ [autoUpdateKey(process.platform)]: false })
     // No wait: the gate decides as it is made (feature-gate.ts), and the feed is asked only from the two timers it would start, counted here.
     gateAutoUpdate(gates, updater)
@@ -447,9 +449,9 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     set({ sleepAfterMinutes: 0, littleArcArchiveHours: 0, hoverCards: false, resolveFavicons: false, autoBackup: false, autoUpdate: false, restoreWindows: false, autoArchiveHours: 0 })
     // As for each feature above: a moment for what the stops end.
     await sleep(50)
-    const all = /^gate:(sleep|auto-archive|little-archive|hover-cards|favicons|auto-backup|auto-update)\n|sleepSweep|littleArcSweep|Thumbnails|FaviconService|SessionBackups|this\.check\(\)|archiveSweepTick/
+    const all = /^gate:(sleep|auto-archive|little-archive|hover-cards|favicons|auto-backup|auto-update|auto-update-windows)\n|sleepSweep|littleArcSweep|Thumbnails|FaviconService|SessionBackups|this\.check\(\)|archiveSweepTick/
     check('all off: no timer and no subscription of any gated feature remains', tracker.count(all) === 0, tracker.describe(all))
-    const stillGated = runningGates().filter((id) => ['sleep', 'auto-archive', 'little-archive', 'hover-cards', 'favicons', 'auto-backup', 'auto-update', 'restore-windows'].includes(id))
+    const stillGated = runningGates().filter((id) => ['sleep', 'auto-archive', 'little-archive', 'hover-cards', 'favicons', 'auto-backup', 'auto-update', 'auto-update-windows', 'restore-windows'].includes(id))
     check('all off: no gate reports its feature as running', stillGated.length === 0, stillGated.join())
     set({ sleepAfterMinutes: 30, littleArcArchiveHours: 12, hoverCards: true, resolveFavicons: true, autoBackup: true, autoUpdate: true, restoreWindows: true, autoArchiveHours: 12 })
     const back = { sleep: madeBy('sleep', 'sleepSweep'), archive: madeBy('auto-archive', 'archiveSweepTick'), little: madeBy('little-archive', 'littleArcSweep'), cards: madeBy('hover-cards', 'Thumbnails'), favicons: madeBy('favicons', 'FaviconService'), backups: madeBy('auto-backup', 'SessionBackups') }

@@ -588,8 +588,10 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const picked = sheet && (await click('.import-row', 'Safari'))
     await sleep(200)
     const pressed = picked && (await click('[data-sheet="import"] .lu-btn.primary', 'Importer'))
-    check('the sheet explains full disk access when macOS refuses Safari’s files', pressed && (await waitFor(async () => onMac(/Accès complet au disque/, /Le système refuse l’accès à ce dossier/).test(await reportText()), 10_000)), `${sheet} ${picked} ${pressed} → ${await reportText()}`)
-    check('…and offers the System Settings pane and the file chooser', String(await run(`[...document.querySelectorAll('[data-sheet="import"] .lu-btn')].map((b) => b.textContent).join('|')`)).includes('Ouvrir Réglages Système'))
+    // The refusal is made with a file mode, which Windows does not have: the files stay readable there, and nothing is refused.
+    const refusalCheck = checkWhere(check, SYSTEM !== 'win32', 'Windows has no file mode that refuses a read')
+    refusalCheck('the sheet explains full disk access when macOS refuses Safari’s files', pressed && (await waitFor(async () => onMac(/Accès complet au disque/, /Le système refuse l’accès à ce dossier/).test(await reportText()), 10_000)), `${sheet} ${picked} ${pressed} → ${await reportText()}`)
+    refusalCheck('…and offers the System Settings pane and the file chooser', String(await run(`[...document.querySelectorAll('[data-sheet="import"] .lu-btn')].map((b) => b.textContent).join('|')`)).includes('Ouvrir Réglages Système'))
     chmodSync(denied, 0o644)
     chmodSync(join(home, 'Library/Safari/Bookmarks.plist'), 0o644)
     browser.closeOverlay()

@@ -2,6 +2,8 @@
 // right now, and the way out of the block page. Set once by the shell while the feature is on; absent, nothing is blocked and the page of a
 // refused load is the ordinary one.
 
+import { windowGate } from './window-gate'
+
 export interface FocusBlockInfo {
   /** When the timer ends (ms since the epoch), or null when a weekly slot is what blocks. */
   until: number | null
@@ -16,13 +18,4 @@ export interface FocusGate {
   pause(): void
 }
 
-let current: FocusGate | null = null
-
-export const focusGate = {
-  set(gate: FocusGate | null): void {
-    current = gate
-  },
-  get(): FocusGate | null {
-    return current
-  }
-}
+export const focusGate = windowGate<FocusGate>()

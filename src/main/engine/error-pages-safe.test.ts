@@ -73,6 +73,15 @@ describe('the warning page of safe browsing', () => {
     expect(host.reload).toHaveBeenCalledTimes(1)
   })
 
+  it('writes nothing for a page whose session is not kept: « Ne plus prévenir » there opens the site for the run only', () => {
+    const { wc } = page()
+    wc.session.persistent = false
+    wc.fail('https://phish.example/login', BLOCKED, 'ERR_BLOCKED_BY_CLIENT')
+    wc.click('unsafe-except')
+    expect(except).not.toHaveBeenCalled()
+    expect(allow).toHaveBeenCalledWith('https://phish.example/login')
+  })
+
   it('ignores the buttons of a page that is not the warning', () => {
     const { wc, host } = page()
     wc.fail('https://absent.example/', -105, 'ERR_NAME_NOT_RESOLVED')

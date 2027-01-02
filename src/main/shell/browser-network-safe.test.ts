@@ -108,3 +108,16 @@ describe('the gate the warning page uses', () => {
     expect(safeListsLoaded()).toBe(true)
   })
 })
+
+describe('a window that closes', () => {
+  it('gives the warning page back to the window that had it: the closed one is not kept, nor asked', () => {
+    const main = windowWith({ safeBrowsing: true })
+    const closed = windowWith({ safeBrowsing: true })
+    shell['configureSafeBrowsing']!.call(main.self)
+    const ofMain = safeGate.get()
+    shell['configureSafeBrowsing']!.call(closed.self)
+    expect(safeGate.get()).not.toBe(ofMain)
+    shell['releaseGates']!.call(closed.self)
+    expect(safeGate.get()).toBe(ofMain)
+  })
+})
