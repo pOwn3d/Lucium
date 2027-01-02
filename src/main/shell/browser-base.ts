@@ -433,6 +433,8 @@ export abstract class BrowserBase {
   protected followedFullscreen = false
   /** A page took the window into full screen (it was not in it): Electron takes it out again when the page leaves. */
   protected pageTookWindow = false
+  /** What listens for the end of the window's full screen since the last page took it: only one at a time. */
+  protected pageOut: (() => void) | null = null
   /** The exit of the window was dropped under a box of the system: it is made once the box is gone. */
   protected windowOwed = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }

@@ -947,6 +947,8 @@ export abstract class BrowserPages extends BrowserTools {
       this.pageTookWindow = true
       let entered = false
       this.win.once('enter-full-screen', () => (entered = true))
+      // The one of the page before would take a late end of its own exit for this page's, and forget that the window is owed.
+      if (this.pageOut) this.win.removeListener('leave-full-screen', this.pageOut)
       // Once out, by whatever way (the user, the system, a page gone without a word), the window is no longer a page's.
       const out = (): void => {
         // Not the end of an exit still under way when the page asked (the window says it is out as soon as one starts): this page's turn comes after it.
@@ -954,6 +956,7 @@ export abstract class BrowserPages extends BrowserTools {
         this.win.removeListener('leave-full-screen', out)
         this.pageTookWindow = false
       }
+      this.pageOut = out
       this.win.on('leave-full-screen', out)
     }
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)

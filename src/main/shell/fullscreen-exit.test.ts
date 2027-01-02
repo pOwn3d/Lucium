@@ -53,6 +53,7 @@ function opened(options: { ownSpace?: boolean; full?: boolean } = {}) {
     fullscreenTab: null,
     followedFullscreen: false,
     pageTookWindow: false,
+    pageOut: null,
     windowOwed: false,
     leader: { callWindow: null, videoSpace: null },
     linkBubble: { hide: () => {} },
@@ -203,17 +204,23 @@ describe('a page that leaves full screen while a box of the system hangs on the 
 })
 
 describe('a page that takes the window while the exit of the one before is still under way', () => {
-  it('is still owed the window: the end of that exit is not its own', () => {
+  it('is still owed the window: the end of that exit is neither its own nor the business of the page before', () => {
     const { win, report, box } = opened()
-    // The window says it is out as soon as its exit starts: the page asks then, and the end of that exit comes after.
+    // The first page goes all the way in, then out.
     report(true)
+    win.emit('enter-full-screen')
+    win.full = true
+    report(false)
+    // The window says it is out as soon as its exit starts: the other page asks then, and the end of that exit comes after.
+    win.full = false
+    report(true, 'other')
     win.emit('leave-full-screen')
     win.emit('enter-full-screen')
     win.full = true
     box.open()
-    report(false)
+    report(false, 'other')
     box.close()
-    expect(sent).toHaveBeenCalledOnce()
+    expect(sent.mock.calls).toEqual([['toggleFullScreen:']])
   })
 })
 
