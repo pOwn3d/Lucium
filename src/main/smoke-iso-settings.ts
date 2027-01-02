@@ -802,6 +802,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     if ((await count(wc, '.task-manager tbody tr[data-kind=tab]')) > 0) {
       let on = false
       for (let attempt = 0; attempt < 4 && !on; attempt++) {
+        // Centred first: a row above the view (the order follows the process ids) would be brought in under the sticky header, and the click would sort the list.
+        await evaluate(wc, `document.querySelector('.task-manager tbody tr[data-kind=tab]')?.scrollIntoView({ block: 'center' })`)
         await clickOn(wc, '.task-manager tbody tr[data-kind=tab]')
         on = await waitFor(async () => !(await evaluate<boolean>(wc, `document.querySelector('.task-actions .button.danger').disabled`)), 1500)
       }
