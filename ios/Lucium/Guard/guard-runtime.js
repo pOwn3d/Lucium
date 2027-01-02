@@ -451,32 +451,114 @@
 						});
 					});
 				};
-				// YouTube reads `get_watch` (the next video) as a stream, with neither `text()` nor `json()`: the page gets a stream of its own, which reads
-				// the whole answer, then gives it pruned in one piece. The browser's stream is not touched before the page reads.
+				// YouTube reads `get_watch` (the next video) as a stream, with neither `text()` nor `json()`: the page gets a stream of its own. The answer
+				// is a list, and its player entry comes first, long before the rest: each entry is pruned and given as soon as it is whole, because YouTube
+				// asks for the video as soon as it has that one. Any other answer is read to its end, then given pruned in one piece. The browser's stream is
+				// not touched before the page reads.
 				const NativeResponse = w.Response;
 				const NativeStream = w.ReadableStream;
-				const readAll = NativeResponse && NativeResponse.prototype ? describe(NativeResponse.prototype, "arrayBuffer")?.value : undefined;
-				if (NativeStream && readAll) {
+				// Taken before any script of the page, like the other readers: what it redefines later is not what reads the answer.
+				const getReader = NativeStream && NativeStream.prototype ? describe(NativeStream.prototype, "getReader")?.value : undefined;
+				if (NativeResponse && NativeResponse.prototype && getReader) {
 					const Encoder = w.TextEncoder;
 					const Decoder = w.TextDecoder;
+					const readerProto = Object.getPrototypeOf(apply(getReader, new NativeStream(), []));
+					const read = describe(readerProto, "read").value;
+					const cancelRead = describe(readerProto, "cancel").value;
+					const join = (parts) => {
+						const all = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+						let at = 0;
+						for (const part of parts) {
+							all.set(part, at);
+							at += part.length;
+						};
+						return all;
+					};
 					// One stream of ours per stream of the browser (a `clone()` gives the response a new one), so `body` reads the same each time.
 					const streams = new WeakMap();
-					const prunedStream = (source) => new NativeStream(
-						{
-							// A download that fails rejects here, which errors the stream with the same reason: the page sees it.
-							async pull(controller) {
-								const bytes = await apply(readAll, new NativeResponse(source), []);
-								const text = new Decoder().decode(bytes);
-								const out = pruneText(text);
-								controller.enqueue(out === text ? new Uint8Array(bytes) : new Encoder().encode(out));
-								controller.close();
+					const prunedStream = (source) => {
+						let reader;
+						// The bytes received and not given yet, and how many they are.
+						let held = [];
+						let size = 0;
+						// Where the reading stands in the JSON: whether the answer is a list (unknown until its first character), how deep the brackets are,
+						// and inside a string or not. A bracket, a quote or a backslash is never a byte of a longer UTF-8 character.
+						let list;
+						let depth = 0;
+						let inString = false;
+						let escaped = false;
+						// Where the entry of the list being received starts in the held bytes.
+						let entry = 0;
+						/** The held bytes up to the end of an entry, that entry pruned; the very same bytes when it holds no ad entry. */
+						const prunedEntry = (bytes) => {
+							const text = `[${new Decoder().decode(bytes.subarray(entry))}]`;
+							const out = pruneText(text);
+							return out === text ? bytes : join([bytes.subarray(0, entry), new Encoder().encode(out.slice(1, -1))]);
+						};
+						/** Takes a piece of the download in; true when it completed at least one entry of the list, given to the page. */
+						const take = (chunk, controller) => {
+							let gave = false;
+							let from = 0;
+							for (let i = 0; list !== false && i < chunk.length; i++) {
+								const byte = chunk[i];
+								if (list === undefined) {
+									if (byte === 32 || byte === 9 || byte === 10 || byte === 13) continue;
+									list = byte === 91;
+									depth = list ? 1 : 0;
+								} else if (inString) {
+									if (escaped) escaped = false;
+									else if (byte === 92) escaped = true;
+									else if (byte === 34) inString = false;
+								} else if (byte === 34) {
+									inString = true;
+								} else if (byte === 91 || byte === 123) {
+									if (depth === 1) entry = size + i - from;
+									depth++;
+								} else if (byte === 93 || byte === 125) {
+									depth--;
+									if (depth === 1) {
+										held.push(chunk.subarray(from, i + 1));
+										controller.enqueue(prunedEntry(join(held)));
+										held = [];
+										size = 0;
+										from = i + 1;
+										gave = true;
+									}
+								}
+							};
+							const rest = chunk.subarray(from);
+							held.push(rest);
+							size += rest.length;
+							return gave;
+						};
+						/** What is left once the download ends: the end of a list, or a whole answer that is not one. */
+						const finish = (controller) => {
+							const bytes = join(held);
+							held = [];
+							// The end of a list (`]`) is not JSON on its own: it goes out as it is.
+							const text = new Decoder().decode(bytes);
+							const out = pruneText(text);
+							controller.enqueue(out === text ? bytes : new Encoder().encode(out));
+							controller.close();
+						};
+						return new NativeStream(
+							{
+								// A download that fails rejects here, which errors the stream with the same reason: the page sees it.
+								async pull(controller) {
+									reader ??= apply(getReader, source, []);
+									// A pull that gives nothing is not asked again: read until there is something to give.
+									for (;;) {
+										const part = await apply(read, reader, []);
+										if (part.done) return finish(controller);
+										if (take(part.value, controller)) return;
+									}
+								},
+								cancel: (reason) => reader ? apply(cancelRead, reader, [reason]) : source.cancel(reason)
 							},
-							// Once the reading has started the download is locked to it: it ends on its own and is dropped.
-							cancel: (reason) => source.locked ? undefined : source.cancel(reason)
-						},
-						// Nothing is read until the page asks: `text()` and `json()` still work on a response whose `body` was only looked at.
-						{ highWaterMark: 0 }
-					);
+							// Nothing is read until the page asks: `text()` and `json()` still work on a response whose `body` was only looked at.
+							{ highWaterMark: 0 }
+						);
+					};
 					wrapGetter(NativeResponse.prototype, "body", (body, thisArg) => {
 						if (!answers.has(thisArg) || !body) return body;
 						const known = streams.get(body);
