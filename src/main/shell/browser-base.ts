@@ -437,6 +437,10 @@ export abstract class BrowserBase {
   protected pageOut: (() => void) | null = null
   /** The exit of the window was dropped under a box of the system: it is made once the box is gone. */
   protected windowOwed = false
+  /** The window is owed its entry into full screen: a box of the system came before macOS started to move it (browser-pages.ts, `watchEntry`). */
+  protected entryOwed = false
+  /** Stops listening for a box that would drop the entry under way. */
+  protected stopWatchingEntry: (() => void) | null = null
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
   /** The notice of a closed tab was shown in this session (browser-actions.ts): it is not repeated at each ⌘W. Public for the engine checks, which ask for it again. */

@@ -958,6 +958,7 @@ export abstract class BrowserPages extends BrowserTools {
       }
       this.pageOut = out
       this.win.on('leave-full-screen', out)
+      this.watchEntry()
     }
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
@@ -987,6 +988,57 @@ export abstract class BrowserPages extends BrowserTools {
     this.windowOwed = true
     onceWithoutSheet(this.win, (free) => {
       if (free) this.toggleWhenFocused()
+    })
+  }
+
+  /**
+   * A box of the system that comes before macOS has started to move the window drops the entry without a word (engine/window-sheets.ts): the page is told
+   * it is in full screen, `exitFullscreen()` is never answered, and the window ignores every later request. Only the command of the system still moves it:
+   * it is sent once the box is gone, and brings the window to where the page was told it is (Electron then runs an exit asked meanwhile).
+   */
+  private watchEntry(): void {
+    this.stopWatchingEntry?.()
+    if (this.entryOwed) return
+    // A window on its way says it is in full screen already: macOS finishes that entry under the box.
+    const dropped = (): boolean => !this.win.isDestroyed() && !this.win.isFullScreen()
+    const boxed = (): void => {
+      if (!dropped()) return
+      stop()
+      this.entryOwed = true
+      this.enterWhenFocused()
+    }
+    const stop = (): void => {
+      clearTimeout(late)
+      this.win.removeListener('sheet-begin', boxed)
+      this.win.removeListener('enter-full-screen', stop)
+    }
+    // The window starts to move within a tenth of a second: a box that comes after this long has dropped nothing.
+    const late = setTimeout(stop, FULLSCREEN_LEAVE_TIMEOUT_MS)
+    this.stopWatchingEntry = stop
+    this.win.on('sheet-begin', boxed)
+    this.win.once('enter-full-screen', stop)
+    if (hasSheet(this.win)) boxed()
+  }
+
+  /** Once the boxes are gone and the window has the keyboard, sends the command for an entry macOS dropped, unless the window moved all the same. */
+  private enterWhenFocused(): void {
+    onceWithoutSheet(this.win, (free) => {
+      if (!free) return void (this.entryOwed = false)
+      // The time for a window that was not dropped after all to start moving.
+      setTimeout(() => {
+        if (this.win.isDestroyed() || this.win.isFullScreen()) return void (this.entryOwed = false)
+        if (hasSheet(this.win)) return this.enterWhenFocused()
+        if (!this.win.isFocused()) return void this.win.once('focus', () => this.enterWhenFocused())
+        this.entryOwed = false
+        console.warn('[fullscreen] a box of the system came before the window moved: the window enters full screen by the command of the system')
+        // A page that left meanwhile has its exit queued in Electron; one that went without a word has not.
+        this.win.once('enter-full-screen', () =>
+          setTimeout(() => {
+            if (this.fullscreenTab === null && !this.win.isDestroyed() && this.win.isFullScreen()) this.win.setFullScreen(false)
+          }, 0)
+        )
+        Menu.sendActionToFirstResponder('toggleFullScreen:')
+      }, FULLSCREEN_LEAVE_TIMEOUT_MS)
     })
   }
 

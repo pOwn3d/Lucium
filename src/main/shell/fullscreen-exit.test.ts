@@ -16,6 +16,7 @@ vi.mock('electron', () => {
 })
 
 const { Browser } = await import('./browser')
+const { FULLSCREEN_LEAVE_TIMEOUT_MS } = await import('./browser-base')
 const shell = methodsOf(Browser.prototype)
 
 beforeEach(() => {
@@ -55,13 +56,15 @@ function opened(options: { ownSpace?: boolean; full?: boolean } = {}) {
     pageTookWindow: false,
     pageOut: null,
     windowOwed: false,
+    entryOwed: false,
+    stopWatchingEntry: null,
     leader: { callWindow: null, videoSpace: null },
     linkBubble: { hide: () => {} },
     spaceFullscreen: () => false,
     layout: () => {},
     publish: () => {}
   })
-  for (const name of ['followOwnSpacePage', 'pageLeftWindow', 'toggleWhenFocused'])
+  for (const name of ['followOwnSpacePage', 'pageLeftWindow', 'toggleWhenFocused', 'watchEntry', 'enterWhenFocused'])
     if (shell[name]) fake.self[name] = shell[name]
   const report = (on: boolean, tab = 'video'): void => void shell['htmlFullscreen']!.call(fake.self, tab, on)
   const box = { open: () => void win.emit('sheet-begin'), close: () => (win.emit('sheet-end'), vi.runAllTimers()) }
@@ -308,5 +311,153 @@ describe('a page that leaves full screen while the window is still moving into i
     report(false)
     win.emit('leave-full-screen')
     expect(page.sendSizeAgain).not.toHaveBeenCalled()
+  })
+})
+
+// Seen on a runner: a box that comes before macOS has started to move the window drops the entry. The window never says it is in full screen, the page is
+// told it is, and only the command of the system still moves the window.
+describe('a box of the system that comes before the window has started to move into full screen', () => {
+  const entered = (win: Win): void => {
+    win.full = true
+    win.emit('enter-full-screen')
+    vi.runAllTimers()
+  }
+
+  it('has the window enter by the command of the system once the box is closed', () => {
+    const { win, report, box } = opened()
+    report(true)
+    box.open()
+    expect(sent).not.toHaveBeenCalled()
+    box.close()
+    expect(sent.mock.calls).toEqual([['toggleFullScreen:']])
+    expect(win.setFullScreen).not.toHaveBeenCalled()
+    entered(win)
+    // The page holds the window still: page and window are in full screen together.
+    expect(win.setFullScreen).not.toHaveBeenCalled()
+  })
+
+  it('gives the window back once it is in, for a page that left meanwhile', () => {
+    const { win, report, box } = opened()
+    report(true)
+    box.open()
+    report(false)
+    box.close()
+    expect(sent).toHaveBeenCalledOnce()
+    entered(win)
+    expect(win.setFullScreen.mock.calls).toEqual([[false]])
+  })
+
+  it('asks once, however many times the page went in and out under the box', () => {
+    const { report, box } = opened()
+    report(true)
+    box.open()
+    report(false)
+    report(true)
+    box.open()
+    box.close()
+    box.close()
+    expect(sent).toHaveBeenCalledOnce()
+  })
+
+  it('sends the command again for a later entry that is dropped too', () => {
+    const { win, report, box } = opened()
+    report(true)
+    box.open()
+    box.close()
+    entered(win)
+    report(false)
+    win.full = false
+    win.emit('leave-full-screen')
+    report(true)
+    box.open()
+    box.close()
+    expect(sent).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for the window to have the keyboard', () => {
+    const { win, report, box } = opened()
+    report(true)
+    box.open()
+    win.focused = false
+    box.close()
+    expect(sent).not.toHaveBeenCalled()
+    win.focused = true
+    win.emit('focus')
+    vi.runAllTimers()
+    expect(sent).toHaveBeenCalledOnce()
+  })
+
+  it('waits for a second box that came while the window was judged', () => {
+    const { win, report, box } = opened()
+    report(true)
+    box.open()
+    win.emit('sheet-end')
+    vi.advanceTimersByTime(0)
+    box.open()
+    vi.runAllTimers()
+    expect(sent).not.toHaveBeenCalled()
+    box.close()
+    expect(sent).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing when the window enters all the same, or closes', () => {
+    const late = opened()
+    late.report(true)
+    late.box.open()
+    late.win.emit('sheet-end')
+    vi.advanceTimersByTime(0)
+    late.win.full = true
+    vi.runAllTimers()
+    const closed = opened()
+    closed.report(true)
+    closed.box.open()
+    closed.win.destroyed = true
+    closed.win.emit('closed')
+    vi.runAllTimers()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('leaves alone a window that was on its way when the box came: macOS finishes that entry', () => {
+    const { win, report, box } = opened()
+    report(true)
+    win.full = true
+    box.open()
+    box.close()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('is not looked for once the window has entered, nor long after the page asked', () => {
+    const done = opened()
+    done.report(true)
+    // Entered, then out again at once: well within the time a dropped entry is looked for.
+    done.win.emit('enter-full-screen')
+    done.win.full = false
+    done.box.open()
+    done.box.close()
+    const later = opened()
+    later.report(true)
+    vi.advanceTimersByTime(FULLSCREEN_LEAVE_TIMEOUT_MS)
+    later.box.open()
+    later.box.close()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('that was on the window already when the page was said to be in is waited for too', () => {
+    const { report, box } = opened()
+    box.open()
+    report(true)
+    box.close()
+    expect(sent).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a page that does not answer in a window that is not in full screen', () => {
+  it('has nothing asked of the window, and the failure is said', async () => {
+    const { win, page, fake } = opened()
+    page.evaluate.mockRejectedValue(new Error('gone'))
+    await shell['leaveHtmlFullscreen']!.call(fake.self, 'video')
+    vi.runAllTimers()
+    expect(win.setFullScreen).not.toHaveBeenCalled()
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('(gone)'))
   })
 })
