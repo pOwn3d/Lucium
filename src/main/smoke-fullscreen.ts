@@ -4,6 +4,7 @@
 // leave full screen (the lock of the keyboard is refused to pages): the notice says so.
 // `LUCIUM_SMOKE_ONLY=fullscreen`: only these checks, with their own report.
 
+import type { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dialog, type WebContents } from 'electron'
@@ -85,6 +86,20 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
 
   const out = async (page: WebContents): Promise<boolean> => !win.isFullScreen() && !(await pageInFullScreen(page))
 
+  /** Resolves when the window next says `event`: the end of an animation of macOS, which `isFullScreen()` does not wait for. */
+  const windowSays = (event: 'enter-full-screen' | 'leave-full-screen'): Promise<void> => new Promise((resolve) => (win as unknown as EventEmitter).once(event, () => resolve()))
+
+  /**
+   * Brings the window back for the next scenario, and waits for the end of the exit: the window says it is out of full screen as soon as macOS starts it,
+   * and a page that asks during it can be lost, with the window left stuck for the scenarios after (run 53259764098).
+   */
+  const windowBack = async (page: WebContents): Promise<void> => {
+    const gone = win.isFullScreen() ? windowSays('leave-full-screen') : Promise.resolve()
+    await leave(page)
+    const back = (await answerWithin(gone, 10_000)).answered
+    if (!back) check('fullscreen: the window is back before the next page asks', false, JSON.stringify({ window: win.isFullScreen() }))
+  }
+
   /** A page that leaves while macOS still animates the window into full screen: Electron tells it it is still in it, and the shell sizes it again once the window is out. */
   const leftWhileEntering = async (page: WebContents): Promise<void> => {
     const entered = await enter(page)
@@ -95,8 +110,10 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
 
   /** A page that leaves while a box of the system hangs on the window: macOS drops the exit, and the shell sends the command of the system once the box is gone. */
   const leftUnderBox = async (page: WebContents): Promise<void> => {
+    const arrived = windowSays('enter-full-screen')
     const entered = await enter(page)
-    const there = await waitFor(() => win.isFullScreen(), 5000)
+    // The box is put on a window that is in full screen, not on one still on its way.
+    const there = (await answerWithin(arrived, 10_000)).answered
     const closing = new AbortController()
     const closed = dialog.showMessageBox(win, { message: 'fullscreen', buttons: ['OK'], signal: closing.signal })
     try {
@@ -184,10 +201,13 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     if (process.platform === 'darwin') {
       // A page of its own for each: none starts from what the one before left.
       for (const scenario of [askedUnderBox, leftUnderBox, leftWhileEntering]) {
-        await waitFor(() => !win.isFullScreen(), 5000)
         const fresh = await openPage()
-        if (fresh) await scenario(fresh)
-        else check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+        if (!fresh) {
+          check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+          continue
+        }
+        await scenario(fresh)
+        await windowBack(fresh)
       }
     }
   } finally {

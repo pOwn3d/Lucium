@@ -202,6 +202,21 @@ describe('a page that leaves full screen while a box of the system hangs on the 
   })
 })
 
+describe('a page that takes the window while the exit of the one before is still under way', () => {
+  it('is still owed the window: the end of that exit is not its own', () => {
+    const { win, report, box } = opened()
+    // The window says it is out as soon as its exit starts: the page asks then, and the end of that exit comes after.
+    report(true)
+    win.emit('leave-full-screen')
+    win.emit('enter-full-screen')
+    win.full = true
+    box.open()
+    report(false)
+    box.close()
+    expect(sent).toHaveBeenCalledOnce()
+  })
+})
+
 describe('a window the user put in full screen is theirs, whatever a page did before', () => {
   /** The window leaves by another way than the command of the shell (⌃⌘F, the green button, another exit of the shell). */
   const leaves = (win: Win): void => {

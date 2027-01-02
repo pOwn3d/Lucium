@@ -945,8 +945,16 @@ export abstract class BrowserPages extends BrowserTools {
     // Read before the window has had the time to move: a page of its own Space does not move it, the window follows it (followOwnSpacePage).
     if (on && this.pages.get(tabId)?.ownSpace !== true && !this.win.isFullScreen()) {
       this.pageTookWindow = true
+      let entered = false
+      this.win.once('enter-full-screen', () => (entered = true))
       // Once out, by whatever way (the user, the system, a page gone without a word), the window is no longer a page's.
-      this.win.once('leave-full-screen', () => (this.pageTookWindow = false))
+      const out = (): void => {
+        // Not the end of an exit still under way when the page asked (the window says it is out as soon as one starts): this page's turn comes after it.
+        if (!entered && this.fullscreenTab !== null) return
+        this.win.removeListener('leave-full-screen', out)
+        this.pageTookWindow = false
+      }
+      this.win.on('leave-full-screen', out)
     }
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
